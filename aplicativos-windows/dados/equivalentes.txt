@@ -1,0 +1,115 @@
+# Programas de Windows que têm versão para Linux ou um parecido na loja.
+# A procura é feita aqui no computador: nenhum nome de arquivo sai dele.
+#
+#   como o programa se chama | igual ou parecido | nome na loja | código na loja | outros códigos do mesmo aplicativo já instalado
+#
+# Cada nome é procurado como palavras inteiras no nome do arquivo, no nome do produto e no nome original. O mais comprido
+# ganha. "testes/equivalentes.py" confere se os códigos existem no Flathub.
+
+7 zip, 7z, 7zip | parecido | File Roller | org.gnome.FileRoller
+winrar, wrar, rarlab | parecido | File Roller | org.gnome.FileRoller
+winzip | parecido | File Roller | org.gnome.FileRoller
+peazip | igual | PeaZip | io.github.peazip.PeaZip
+
+firefox, mozilla firefox | igual | Firefox | org.mozilla.firefox | firefox firefox-esr
+google chrome, chromesetup, chrome | igual | Google Chrome | com.google.Chrome | google-chrome
+microsoft edge, microsoftedge, edgesetup | igual | Microsoft Edge | com.microsoft.Edge | microsoft-edge
+brave, brave browser, bravebrowsersetup | igual | Brave | com.brave.Browser | brave-origin brave-browser
+thunderbird | igual | Thunderbird | org.mozilla.thunderbird | thunderbird
+outlook | parecido | Thunderbird | org.mozilla.thunderbird | thunderbird
+
+discord, discordsetup | igual | Discord | com.discordapp.Discord | discord
+telegram, tsetup, telegram desktop | igual | Telegram | org.telegram.desktop | telegramdesktop
+whatsapp, whatsapp desktop | parecido | ZapZap | com.rtosta.zapzap
+signal, signal desktop | igual | Signal | org.signal.Signal | signal-desktop
+slack, slacksetup | igual | Slack | com.slack.Slack | slack
+zoom, zoominstaller, zoominstallerfull | igual | Zoom | us.zoom.Zoom | Zoom
+teamspeak | igual | TeamSpeak | com.teamspeak.TeamSpeak
+mumble | igual | Mumble | info.mumble.Mumble
+anydesk | igual | AnyDesk | com.anydesk.Anydesk | anydesk
+rustdesk | igual | RustDesk | com.rustdesk.RustDesk
+teamviewer, teamviewer setup | parecido | RustDesk | com.rustdesk.RustDesk
+
+steam, steamsetup, steam setup | igual | Steam | com.valvesoftware.Steam | steam
+epic games launcher, epicinstaller, epicgameslauncherinstaller | parecido | Heroic | com.heroicgameslauncher.hgl
+gog galaxy | parecido | Heroic | com.heroicgameslauncher.hgl
+itch, itch setup | igual | itch | io.itch.itch
+minecraft, minecraftinstaller, minecraft launcher | parecido | Prism Launcher | org.prismlauncher.PrismLauncher
+curseforge | igual | CurseForge | com.overwolf.curseforge
+modrinth, modrinth app | igual | Modrinth App | com.modrinth.ModrinthApp
+roblox, robloxplayerinstaller, robloxplayerlauncher | parecido | Sober | org.vinegarhq.Sober
+osu, osu installer | igual | osu! | sh.ppy.osu
+retroarch | igual | RetroArch | org.libretro.RetroArch
+dolphin, dolphin emulator | igual | Dolphin Emulator | org.DolphinEmu.dolphin-emu
+pcsx2 | igual | PCSX2 | net.pcsx2.PCSX2
+ppsspp, ppssppwindows | igual | PPSSPP | org.ppsspp.PPSSPP
+rpcs3 | igual | RPCS3 | net.rpcs3.RPCS3
+duckstation | igual | DuckStation | org.duckstation.DuckStation
+cemu | igual | Cemu | info.cemu.Cemu
+parsec | igual | Parsec | com.parsecgaming.parsec
+moonlight | igual | Moonlight | com.moonlight_stream.Moonlight
+
+vlc, vlc media player | igual | VLC | org.videolan.VLC | vlc
+spotify, spotifysetup, spotifyfullsetup | igual | Spotify | com.spotify.Client | spotify
+stremio | igual | Stremio | com.stremio.Stremio
+kodi | igual | Kodi | tv.kodi.Kodi | kodi
+plex | igual | Plex | tv.plex.PlexDesktop
+k lite codec pack, media player classic, mpc hc | parecido | VLC | org.videolan.VLC | vlc
+obs, obs studio | igual | OBS Studio | com.obsproject.Studio
+audacity | igual | Audacity | org.audacityteam.Audacity | audacity
+handbrake | igual | HandBrake | fr.handbrake.ghb
+kdenlive | igual | Kdenlive | org.kde.kdenlive
+shotcut | igual | Shotcut | org.shotcut.Shotcut
+capcut, adobe premiere, premiere pro, filmora, sony vegas, vegas pro | parecido | Kdenlive | org.kde.kdenlive
+reaper | igual | Reaper | fm.reaper.Reaper
+lmms | igual | LMMS | io.lmms.LMMS | lmms
+fl studio | parecido | LMMS | io.lmms.LMMS | lmms
+musescore | igual | MuseScore | org.musescore.MuseScore
+
+gimp | igual | GIMP | org.gimp.GIMP | gimp
+photoshop, adobe photoshop | parecido | GIMP | org.gimp.GIMP | gimp
+krita | igual | Krita | org.kde.krita
+paint net | parecido | Krita | org.kde.krita
+inkscape | igual | Inkscape | org.inkscape.Inkscape
+illustrator, adobe illustrator, coreldraw, corel draw | parecido | Inkscape | org.inkscape.Inkscape
+lightroom, adobe lightroom | parecido | darktable | org.darktable.Darktable
+blender | igual | Blender | org.blender.Blender | blender
+freecad | igual | FreeCAD | org.freecad.FreeCAD
+sharex, lightshot | parecido | Flameshot | org.flameshot.Flameshot
+irfanview | parecido | Loupe | org.gnome.Loupe
+
+libreoffice | igual | LibreOffice | org.libreoffice.LibreOffice | libreoffice-startcenter
+microsoft office, office setup, officesetup | parecido | LibreOffice | org.libreoffice.LibreOffice | libreoffice-startcenter
+onlyoffice | igual | ONLYOFFICE | org.onlyoffice.desktopeditors
+adobe reader, acrobat, acrobat reader, readerdc, foxit, foxitreader, sumatrapdf | parecido | Papers | org.gnome.Papers
+calibre | igual | calibre | com.calibre_ebook.calibre
+obsidian | igual | Obsidian | md.obsidian.Obsidian
+notion, notion setup | parecido | Obsidian | md.obsidian.Obsidian
+
+notepad++, npp | parecido | Notepad Next | com.github.dail8859.NotepadNext
+visual studio code, vscode, vscodeusersetup, vscodesetup | igual | Visual Studio Code | com.visualstudio.code | code
+vscodium, vscodiumsetup | igual | VSCodium | com.vscodium.codium
+sublime text | igual | Sublime Text | com.sublimehq.SublimeText
+android studio | igual | Android Studio | com.google.AndroidStudio
+postman | igual | Postman | com.getpostman.Postman
+dbeaver, dbeaver ce | igual | DBeaver | io.dbeaver.DBeaverCommunity
+filezilla | igual | FileZilla | org.filezillaproject.Filezilla
+putty | igual | PuTTY | uk.org.greenend.chiark.sgtatham.putty
+arduino, arduino ide | igual | Arduino IDE | cc.arduino.IDE2
+
+qbittorrent | igual | qBittorrent | org.qbittorrent.qBittorrent
+utorrent, bittorrent | parecido | qBittorrent | org.qbittorrent.qBittorrent
+transmission | igual | Transmission | com.transmissionbt.Transmission
+dropbox, dropboxinstaller | igual | Dropbox | com.dropbox.Client
+nextcloud | igual | Nextcloud | com.nextcloud.desktopclient.nextcloud
+localsend | igual | LocalSend | org.localsend.localsend_app
+keepassxc, keepass | igual | KeePassXC | org.keepassxc.KeePassXC
+bitwarden | igual | Bitwarden | com.bitwarden.desktop
+1password | igual | 1Password | com.onepassword.OnePassword
+cpu z, cpuz | parecido | CPU-X | io.github.thetumultuousunicornofdarkness.cpu-x
+crystaldiskinfo, crystaldisk | parecido | Discos | org.gnome.DiskUtility | org.gnome.DiskUtility
+rufus | parecido | Impression | io.gitlab.adhami3310.Impression
+balenaetcher, etcher | parecido | Impression | io.gitlab.adhami3310.Impression
+openrgb | igual | OpenRGB | org.openrgb.OpenRGB
+msi afterburner, msiafterburner | parecido | LACT | io.github.ilya_zlobintsev.LACT
+logitech g hub, lghub installer | parecido | Piper | org.freedesktop.Piper
