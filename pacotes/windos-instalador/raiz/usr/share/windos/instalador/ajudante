@@ -1,0 +1,155 @@
+#!/usr/bin/python3 -I
+"""O que as telas do instalador precisam saber do computador: redes, aplicativos, fusos e se há um Windows no disco.
+
+Atende só este computador, em uma porta sorteada, e só quem manda a chave que está em /run/windos-instalador/porta.js,
+que é uma pasta do administrador. Não muda nada no disco.
+"""
+import json
+import os
+import re
+import secrets
+import subprocess
+import tempfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+CATALOGO = Path("/var/lib/windos/catalogo.json")
+CHAVE = secrets.token_hex(24)
+
+
+def rodar(*comando, limite=30, entrada=None):
+    try:
+        return subprocess.run(comando, capture_output=True, text=True, timeout=limite, input=entrada, env=os.environ | {"LC_ALL": "C.UTF-8"})
+    except (OSError, subprocess.TimeoutExpired):
+        return subprocess.CompletedProcess(comando, 1, "", "")
+
+
+def campos(linha):
+    """Uma linha do "nmcli -t", que escapa os dois-pontos com barra."""
+    return [re.sub(r"\\(.)", r"\1", c) for c in re.split(r"(?<!\\):", linha)]
+
+
+def redes(_):
+    salvas = {campos(l)[0] for l in rodar("nmcli", "-t", "-f", "NAME,TYPE", "connection").stdout.splitlines() if "wireless" in l}
+    lista = {}
+    for l in rodar("nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device").stdout.splitlines():
+        _, tipo, estado = campos(l)[:3]
+        if tipo == "ethernet" and estado == "connected":
+            lista[""] = {"nome": "", "cabo": True, "usando": True, "trancada": False, "salva": True, "sinal": 100}
+    for l in rodar("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list").stdout.splitlines():
+        usando, nome, sinal, tranca = campos(l)[:4]
+        r = {"nome": nome, "cabo": False, "usando": usando == "*", "trancada": tranca not in ("", "--"), "salva": nome in salvas, "sinal": int(sinal or 0)}
+        # A mesma rede aparece uma vez por antena: fica a que está em uso ou a mais forte.
+        if nome and (nome not in lista or r["usando"] or (not lista[nome]["usando"] and r["sinal"] > lista[nome]["sinal"])):
+            lista[nome] = r
+    return sorted(lista.values(), key=lambda r: (not r["cabo"], not r["usando"], -r["sinal"]))
+
+
+def conectar(d):
+    rede, senha = str(d.get("rede", "")), str(d.get("senha", ""))
+    if not rede or rede.startswith("-"):
+        return {"certo": False}
+    if not senha:
+        return {"certo": rodar("nmcli", "device", "wifi", "connect", rede, limite=60).returncode == 0}
+    # A senha vai pela entrada, e não na linha de comando, que qualquer programa consegue ler.
+    r = rodar("nmcli", "--ask", "device", "wifi", "connect", rede, limite=60, entrada=senha + "\n")
+    if r.returncode:
+        rodar("nmcli", "connection", "delete", "id", rede)
+    return {"certo": r.returncode == 0}
+
+
+def aplicativos(_):
+    lista = []
+    for nome, app in json.loads(CATALOGO.read_text()).items():
+        # Sem internet só existe o que está no pendrive: o básico, e só o que de fato foi instalado nele.
+        o = next((o for o in app["origens"] if o["disponivel"] and o["tipo"] != "flathub"), None)
+        if app["grupo"] == "basico" and o and rodar("dpkg-query", "-W", "-f", "${db:Status-Status}", o["pacotes"][0]).stdout == "installed":
+            lista.append({"id": nome, "nome": app["nome"], "funcao": app["funcao"], "origem": o})
+    return lista
+
+
+def fusos(_):
+    linhas = Path("/usr/share/zoneinfo/zone.tab").read_text().splitlines()
+    return sorted({l.split("\t")[2] for l in linhas if l and not l.startswith("#")})
+
+
+def teclado(d):
+    """O teclado escolhido passa a valer já, para a pessoa testar e para a senha sair certa."""
+    layout, variante = str(d.get("layout", "")), str(d.get("variant", ""))
+    if not re.fullmatch(r"[a-z]{2,10}", layout) or not re.fullmatch(r"[a-z0-9_-]{0,30}", variante):
+        return {"certo": False}
+    Path("/etc/default/keyboard").write_text(f'XKBMODEL="pc105"\nXKBLAYOUT="{layout}"\nXKBVARIANT="{variante}"\nXKBOPTIONS=""\nBACKSPACE="guess"\n')
+    return {"certo": True}
+
+
+def maquina(_):
+    r = {"windows": False, "bitlocker": False, "hibernado": False, "uefi": Path("/sys/firmware/efi").exists()}
+    discos = json.loads(rodar("lsblk", "-J", "-p", "-l", "-o", "NAME,FSTYPE,SIZE,RM,MOUNTPOINT").stdout or '{"blockdevices": []}')["blockdevices"]
+    for d in discos:
+        if d["fstype"] == "BitLocker":
+            r["windows"] = r["bitlocker"] = True
+        if d["fstype"] != "ntfs" or d["mountpoint"]:
+            continue
+        with tempfile.TemporaryDirectory() as pasta:
+            # "ntfs" é o do kernel 7 em diante; "ntfs3", o de antes.
+            if all(rodar("mount", "-t", t, "-o", "ro,noexec,nosuid,nodev", d["name"], pasta).returncode for t in ("ntfs", "ntfs3")):
+                # Só leitura também falha quando o Windows deixou o disco em uso.
+                r["windows"] = r["hibernado"] = True
+                continue
+            try:
+                if any(Path(pasta, n).is_dir() for n in ("Windows", "windows")):
+                    r["windows"] = True
+                    try:
+                        with open(Path(pasta, "hiberfil.sys"), "rb") as f:
+                            r["hibernado"] |= f.read(4).lower() in (b"hibr", b"wake", b"rstr")
+                    except OSError:
+                        pass
+            finally:
+                rodar("umount", pasta)
+    return r
+
+
+LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/maquina": maquina}
+MANDAR = {"/conectar": conectar, "/teclado": teclado}
+
+
+class Atendente(BaseHTTPRequestHandler):
+    def responder(self, acoes, dados):
+        acao = acoes.get(self.path)
+        if not acao or not secrets.compare_digest(self.headers.get("X-Chave", ""), CHAVE):
+            self.send_error(403)
+            return
+        try:
+            corpo = json.dumps(acao(dados)).encode()
+        except Exception as e:  # noqa: BLE001 - a tela trata a falta de resposta; o motivo vai para o diário
+            print(f"{self.path}: {e!r}", flush=True)
+            self.send_error(500)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        self.responder(LER, None)
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        self.responder(MANDAR, json.loads(self.rfile.read(n)) if 0 < n < 10000 else {})
+
+    def log_message(self, *_):
+        pass
+
+
+def main():
+    s = ThreadingHTTPServer(("127.0.0.1", 0), Atendente)
+    pasta = Path("/run/windos-instalador")
+    novo = pasta / "porta.novo"
+    novo.write_text(f'.pragma library\nvar porta = {s.server_port}\nvar chave = "{CHAVE}"\n')
+    novo.replace(pasta / "porta.js")
+    s.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

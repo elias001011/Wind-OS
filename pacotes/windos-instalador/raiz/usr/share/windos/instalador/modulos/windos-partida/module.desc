@@ -1,0 +1,6 @@
+---
+type: job
+name: windos-partida
+interface: python
+script: main.py
+noconfig: true

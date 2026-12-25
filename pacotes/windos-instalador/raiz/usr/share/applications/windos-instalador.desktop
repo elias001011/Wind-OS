@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install WindOS
+Name[pt]=Instalar o WindOS
+Name[pt_BR]=Instalar o WindOS
+Comment=Put WindOS on this computer
+Comment[pt_BR]=Pôr o WindOS neste computador
+Exec=windos-instalador
+Icon=system-software-install
+Categories=System;
+StartupWMClass=io.calamares.calamares

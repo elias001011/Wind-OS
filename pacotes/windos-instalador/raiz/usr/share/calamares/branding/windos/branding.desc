@@ -1,0 +1,31 @@
+---
+componentName: windos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 1000px,730px
+windowPlacement: center
+sidebar: qml,left
+navigation: qml,bottom
+strings:
+    productName: "WindOS"
+    shortProductName: "WindOS"
+    version: ""
+    shortVersion: ""
+    versionedName: "WindOS"
+    shortVersionedName: "WindOS"
+    bootloaderEntryName: "WindOS"
+    productUrl: "https://github.com/elias001011/WindOS"
+    supportUrl: "https://github.com/elias001011/WindOS/issues"
+    knownIssuesUrl: ""
+    releaseNotesUrl: ""
+images:
+    productIcon: "marca.svg"
+    productLogo: "marca.svg"
+style:
+    SidebarBackground: "#000000"
+    SidebarText: "#a3a4ad"
+    SidebarTextCurrent: "#f1f1f4"
+    SidebarBackgroundCurrent: "#1b1b1e"
+slideshow: "andamento.qml"
+slideshowAPI: 2
