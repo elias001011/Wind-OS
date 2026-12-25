@@ -1,0 +1,154 @@
+#!/bin/bash
+# Monta a ISO do WindOS em modo live. Precisa de mmdebstrap, squashfs-tools, xorriso, mtools, dosfstools e rsync, em
+# qualquer Debian ou Ubuntu, e dos pacotes em dist/ (os do WindOS e o da Wind).
+#
+#   sudo iso/montar.sh [pasta de trabalho]        a ISO sai em dist/
+#
+# São três camadas, uma por cima da outra:
+#   sistema   Debian e windos-sistema, sem ambiente gráfico
+#   wind      a Wind e os aplicativos básicos
+#   vivo      só o que o pendrive usa: a conta de teste e as peças de ligar sem instalar
+# O instalador copia "sistema" e "wind", ou só "sistema" quando a pessoa escolhe outro ambiente.
+#
+# Opções por variável: COMPRESSAO (padrão "zstd -Xcompression-level 19"), BASICOS_SEM="nome nome" para deixar aplicativos
+# de fora, EXTRA_KERNEL, CACHE_APT=<pasta> para não baixar de novo, REDE_APT=<arquivo de opções do apt> e REDE_CA=<certificado>
+# para montar atrás de um proxy. Nada das três últimas fica na ISO.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ "$(id -u)" = 0 ] || { echo "Rode com sudo." >&2; exit 1; }
+dist=$PWD/dist iso=$PWD/iso
+t="${1:-/var/tmp/windos-iso}"
+versao=$(cat VERSAO) data=$(date -u +%Y.%m.%d)
+: "${COMPRESSAO:=zstd -Xcompression-level 19}" "${BASICOS_SEM:=}" "${EXTRA_KERNEL:=}"
+passo() { printf '\n== %s (%s s)\n' "$*" "$SECONDS"; }
+
+soltar() { awk -v t="$t/" 'index($2, t) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount -l; }
+trap soltar EXIT
+soltar
+rm -rf "$t"
+mkdir -p "$t"/{wind,vivo}/{cima,obra,junto} "$t/iso"/{live,boot/grub,.disk,EFI/BOOT}
+
+# Liga e desliga uma raiz: o que os scripts dos pacotes esperam encontrar, e a internet de quem monta.
+abrir() {
+    mount -t proc proc "$1/proc"; mount -t sysfs sys "$1/sys"; mount -t devtmpfs dev "$1/dev"; mount -t devpts devpts "$1/dev/pts"
+    mount -t tmpfs tmpfs "$1/run"; mount -t tmpfs tmpfs "$1/tmp"
+    printf '#!/bin/sh\nexit 101\n' > "$1/usr/sbin/policy-rc.d"; chmod +x "$1/usr/sbin/policy-rc.d"
+    cat /etc/resolv.conf > "$1/etc/resolv.conf"
+    [ -z "${REDE_APT:-}" ] || cp "$REDE_APT" "$1/etc/apt/apt.conf.d/99rede"
+    [ -z "${REDE_CA:-}" ] || cp "$REDE_CA" "$1/tmp/ca.crt"
+    [ -z "${CACHE_APT:-}" ] || { mkdir -p "$CACHE_APT/partial"; mount --bind "$CACHE_APT" "$1/var/cache/apt/archives"; }
+    mkdir "$1/tmp/dist"; mount --bind "$dist" "$1/tmp/dist"
+}
+fechar() {
+    awk -v t="$1/" 'index($2, t) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount
+    rm -f "$1/usr/sbin/policy-rc.d" "$1/etc/apt/apt.conf.d/99rede" "$1/etc/resolv.conf"
+    rm -rf "$1"/var/lib/apt/lists/* "$1"/var/cache/apt/*.bin "$1"/var/cache/apt/archives/*.deb "$1"/var/log/{apt,dpkg.log,alternatives.log,bootstrap.log} \
+        "$1"/var/cache/debconf/*-old "$1"/var/lib/dpkg/*-old "$1"/root/.cache "$1"/var/lib/systemd/random-seed
+    # Cada computador cria o próprio número no primeiro início.
+    : > "$1/etc/machine-id"
+}
+dentro() { r="$1"; shift; chroot "$r" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive "$@"; }
+instalar() { r="$1"; shift; dentro "$r" apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install "$@"; }
+
+passo "Camada sistema"
+cat > "$t/debian.sources" <<'F'
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: testing
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: https://deb.debian.org/debian-security
+Suites: testing-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+F
+mmdebstrap --quiet --variant=minbase --format=directory --include=ca-certificates,apt-utils,debian-archive-keyring \
+    ${REDE_APT:+--aptopt="$REDE_APT"} testing "$t/sistema" "$t/debian.sources"
+S="$t/sistema"
+rm -f "$S"/etc/apt/apt.conf.d/99mmdebstrap "$S"/etc/apt/sources.list "$S"/etc/apt/sources.list.d/*
+cp "$t/debian.sources" "$S/etc/apt/sources.list.d/debian.sources"
+# Português e inglês prontos; o instalador gera o idioma que a pessoa escolher.
+printf 'locales locales/locales_to_be_generated multiselect pt_BR.UTF-8 UTF-8, en_US.UTF-8 UTF-8\nlocales locales/default_environment_locale select pt_BR.UTF-8\nkeyboard-configuration keyboard-configuration/xkb-keymap select br\n' > "$S/selecoes"
+abrir "$S"
+dentro "$S" debconf-set-selections /selecoes; rm "$S/selecoes"
+dentro "$S" apt-get -q update
+dentro "$S" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-base_*.deb /tmp/dist/windos-ajustes_*.deb /tmp/dist/windos-aplicativos_*.deb /tmp/dist/windos-sistema_*.deb'
+echo windos > "$S/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\twindos\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$S/etc/hosts"
+# O instalador faz o initrd certo para cada computador; este aqui só ocuparia espaço.
+rm -f "$S"/boot/initrd.img-*
+fechar "$S"
+
+passo "Camada wind"
+W="$t/wind/junto"
+mount -t overlay overlay -o "lowerdir=$S,upperdir=$t/wind/cima,workdir=$t/wind/obra" "$W"
+abrir "$W"
+# Sem isso, cada pacote que mexe no initrd refaria um, só para ser jogado fora.
+printf 'update_initramfs=no\n' > "$W/etc/initramfs-tools/update-initramfs.conf.vivo"
+mv "$W/etc/initramfs-tools/update-initramfs.conf" "$W/tmp/uic"; mv "$W/etc/initramfs-tools/update-initramfs.conf.vivo" "$W/etc/initramfs-tools/update-initramfs.conf"
+dentro "$W" apt-get -q update
+dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/wind_*_amd64.deb'
+sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
+dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
+# De onde vem cada um, para o instalador mostrar também sem internet.
+dentro "$W" windos-aplicativos conferir
+mv "$W/tmp/uic" "$W/etc/initramfs-tools/update-initramfs.conf"
+fechar "$W"
+
+passo "Camada vivo"
+V="$t/vivo/junto"
+mount -t overlay overlay -o "lowerdir=$t/wind/cima:$S,upperdir=$t/vivo/cima,workdir=$t/vivo/obra" "$V"
+abrir "$V"
+dentro "$V" apt-get -q update
+instalar "$V" live-boot live-boot-initramfs-tools rsync shim-signed grub-efi-amd64-signed grub-pc-bin grub-common
+rsync -rl --chmod=D755,Fu=rwX,Fgo=rX "$iso/vivo/" "$V/"
+chmod 440 "$V/etc/sudoers.d/vivo"
+dentro "$V" useradd --create-home --shell /bin/bash --comment "WindOS" --groups sudo,audio,video,netdev,plugdev,input windos
+dentro "$V" passwd --quiet --delete windos
+ln -sf /usr/share/zoneinfo/America/Sao_Paulo "$V/etc/localtime"
+dentro "$V" update-initramfs -c -k all
+cp "$V"/boot/vmlinuz-* "$t/iso/live/vmlinuz"
+cp "$V"/boot/initrd.img-* "$t/iso/live/initrd"
+rm "$V"/boot/initrd.img-*
+
+passo "Partida"
+# Secure Boot: o shim da Microsoft e o GRUB assinado do Debian para mídias, que procura /boot/grub ao lado de /.disk/info.
+cp "$V/usr/lib/shim/shimx64.efi.signed" "$t/iso/EFI/BOOT/BOOTX64.EFI"
+cp "$V/usr/lib/shim/mmx64.efi" "$t/iso/EFI/BOOT/mmx64.efi" 2>/dev/null || cp "$V/usr/lib/shim/mmx64.efi.signed" "$t/iso/EFI/BOOT/mmx64.efi"
+cp "$V/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" "$t/iso/EFI/BOOT/grubx64.efi"
+sed "s|@EXTRA@|$EXTRA_KERNEL|" "$iso/grub.cfg" > "$t/iso/boot/grub/grub.cfg"
+echo "WindOS $versao ($data)" > "$t/iso/.disk/info"
+mkdir -p "$t/iso/boot/grub/fonts" "$t/iso/boot/grub/i386-pc"
+cp "$V/usr/share/grub/unicode.pf2" "$t/iso/boot/grub/fonts/"
+cp "$V"/usr/lib/grub/i386-pc/*.{mod,lst} "$t/iso/boot/grub/i386-pc/"
+dentro "$V" grub-mkimage -O i386-pc-eltorito -p /boot/grub -o /tmp/eltorito.img biosdisk iso9660 part_msdos part_gpt normal search linux all_video gfxterm font
+cp "$V/tmp/eltorito.img" "$t/iso/boot/grub/i386-pc/eltorito.img"
+cp "$V/usr/lib/grub/i386-pc/boot_hybrid.img" "$t/boot_hybrid.img"
+truncate -s 8M "$t/efi.img"
+mkfs.vfat -n WINDOS_EFI "$t/efi.img" >/dev/null
+mcopy -s -i "$t/efi.img" "$t/iso/EFI" ::
+fechar "$V"
+
+passo "Comprimir"
+comprimir() { # <pasta> <nome>
+    # shellcheck disable=SC2086
+    mksquashfs "$1" "$t/iso/live/$2.squashfs" -comp $COMPRESSAO -b 1M -noappend -quiet -no-progress -wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*'
+}
+umount "$V" "$W"
+comprimir "$S" 1-sistema
+comprimir "$t/wind/cima" 2-wind
+comprimir "$t/vivo/cima" 3-vivo
+printf '1-sistema.squashfs\n2-wind.squashfs\n3-vivo.squashfs\n' > "$t/iso/live/filesystem.module"
+(cd "$t/iso" && find . -type f ! -name sha256sum.txt ! -path './boot/grub/i386-pc/eltorito.img' -print0 | sort -z | xargs -0 sha256sum > sha256sum.txt)
+
+passo "ISO"
+saida="$dist/windos-$versao-$data-amd64.iso"
+xorriso -as mkisofs -quiet -iso-level 3 -r -J -joliet-long -V WINDOS -o "$saida" \
+    --grub2-mbr "$t/boot_hybrid.img" -partition_offset 16 --mbr-force-bootable \
+    -append_partition 2 0xef "$t/efi.img" -appended_part_as_gpt \
+    -c boot/boot.cat -b boot/grub/i386-pc/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
+    -eltorito-alt-boot -e '--interval:appended_partition_2:all::' -no-emul-boot "$t/iso"
+passo "Pronto"
+du -h --apparent-size "$t"/iso/live/* "$saida"

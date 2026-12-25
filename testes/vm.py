@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Liga a ISO ou um disco em uma máquina virtual e manda nela. Usado pelos testes.
+
+  vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede]
+  vm.py foto PASTA arquivo.png
+  vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
+  vm.py digitar PASTA "texto"
+  vm.py clicar PASTA X Y [LARGURA ALTURA]
+  vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive
+  vm.py desligar PASTA
+
+A pasta guarda os soquetes, a memória da UEFI e o texto da porta serial. Com --seguro, o Secure Boot vem ligado com as
+chaves da Microsoft. A porta serial só tem conta se a ISO foi montada com EXTRA_KERNEL="console=ttyS0 console=tty0".
+"""
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+class Qmp:
+    def __init__(self, pasta):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.connect(str(pasta / "qmp"))
+        self.f = self.s.makefile("rw")
+        self.f.readline()
+        self("qmp_capabilities")
+
+    def __call__(self, comando, **argumentos):
+        self.f.write(json.dumps({"execute": comando, "arguments": argumentos}) + "\n")
+        self.f.flush()
+        while True:
+            r = json.loads(self.f.readline())
+            if "return" in r:
+                return r["return"]
+            if "error" in r:
+                sys.exit(r["error"]["desc"])
+
+
+def ligar(pasta, args):
+    pasta.mkdir(parents=True, exist_ok=True)
+    op = {"--mem": "4096"}
+    discos, i = [], 0
+    while i < len(args):
+        if args[i] in ("--bios", "--seguro", "--sem-rede"):
+            op[args[i]] = True
+            i += 1
+        else:
+            if args[i] == "--disco":
+                discos.append(args[i + 1])
+            op[args[i]] = args[i + 1]
+            i += 2
+    kvm = os.access("/dev/kvm", os.W_OK)
+    c = ["qemu-system-x86_64", "-machine", "q35,smm=on" if op.get("--seguro") else "q35", "-smp", str(min(4, os.cpu_count())),
+         "-m", op["--mem"], *(["-enable-kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", "max"]),
+         "-device", "virtio-vga,xres=1280,yres=800", "-display", "none", "-device", "virtio-tablet", "-device", "virtio-keyboard",
+         "-audiodev", f"wav,id=som,path={pasta}/som.wav", "-device", "intel-hda", "-device", "hda-duplex,audiodev=som",
+         "-qmp", f"unix:{pasta}/qmp,server,nowait", "-chardev", f"socket,id=ser,path={pasta}/serial,server=on,wait=off,logfile={pasta}/serial.txt", "-serial", "chardev:ser",
+         "-device", "virtio-rng-pci", "-pidfile", f"{pasta}/pid", "-daemonize"]
+    c += ["-nic", "none"] if op.get("--sem-rede") else ["-nic", "user,model=virtio-net-pci"]
+    if not op.get("--bios"):
+        base = Path("/usr/share/OVMF")
+        seguro = bool(op.get("--seguro"))
+        codigo = base / ("OVMF_CODE_4M.ms.fd" if seguro else "OVMF_CODE_4M.fd")
+        if not (pasta / "uefi").exists():
+            shutil.copy(base / ("OVMF_VARS_4M.ms.fd" if seguro else "OVMF_VARS_4M.fd"), pasta / "uefi")
+        if seguro:
+            c += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
+        c += ["-drive", f"if=pflash,format=raw,readonly=on,file={codigo}", "-drive", f"if=pflash,format=raw,file={pasta}/uefi"]
+    # A ISO entra como pendrive, que é como ela vai ser usada.
+    if "--iso" in op:
+        c += ["-drive", f"if=none,id=iso,format=raw,readonly=on,file={op['--iso']}", "-device", "qemu-xhci",
+              "-device", "usb-storage,drive=iso,bootindex=0,removable=on"]
+    for n, d in enumerate(discos):
+        formato = "qcow2" if d.endswith(".qcow2") else "raw"
+        c += ["-drive", f"if=none,id=d{n},format={formato},file={d},cache=unsafe,discard=unmap", "-device", f"nvme,drive=d{n},serial=disco{n},bootindex={n + 1}"]
+    subprocess.run(c, check=True)
+    print("ligada", "com KVM" if kvm else "sem KVM (bem mais lenta)")
+
+
+def tecla(q, combinacao):
+    q("send-key", keys=[{"type": "qcode", "data": t} for t in combinacao.split("-")])
+    time.sleep(0.08)
+
+
+NOMES = {" ": "spc", "\n": "ret", ".": "dot", ",": "comma", "-": "minus", "=": "equal", ";": "slash", "/": "ro"}
+
+
+def digitar(q, texto):
+    for ch in texto:
+        n = NOMES.get(ch, ch.lower())
+        tecla(q, f"shift-{n}" if ch.isupper() else n)
+
+
+def rodar(pasta, comando, limite):
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(str(pasta / "serial"))
+    s.settimeout(1)
+    lido = ""
+
+    def ate(padrao, limite):
+        nonlocal lido
+        fim = time.time() + limite
+        while time.time() < fim:
+            m = re.search(padrao, lido, re.S)
+            if m:
+                return m
+            try:
+                lido += s.recv(65536).decode(errors="replace")
+            except TimeoutError:
+                pass
+        return None
+
+    s.sendall(b"\n")
+    m = ate(r"login: $|[$#] $", 20)
+    if m and "login" in m[0]:
+        s.sendall(b"windos\n")
+        lido = ""
+        ate(r"[$#] $", 60)
+    lido = ""
+    s.sendall(f" stty -echo cols 250; PS1='$ '; {{ {comando}\n }} 2>&1; echo \"fim:$?:\"\n".encode())
+    m = ate(r"(?s)(.*)fim:(\d+):", limite)
+    if not m:
+        print(lido)
+        sys.exit("não terminou a tempo")
+    saida = re.sub(r"\x1b\[[?0-9;]*[a-zA-Z]|\r", "", m[1])
+    print(re.sub(r"^.*?stty -echo.*?\n(> )?", "", saida, count=1, flags=re.S).strip())
+    return int(m[2])
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    acao, pasta, args = sys.argv[1], Path(sys.argv[2]), sys.argv[3:]
+    if acao == "ligar":
+        return ligar(pasta, args)
+    if acao == "rodar":
+        sys.exit(rodar(pasta, args[0], float(args[1]) if len(args) > 1 else 60))
+    q = Qmp(pasta)
+    if acao == "foto":
+        q("screendump", filename=os.path.abspath(args[0]), format="png")
+    elif acao == "tecla":
+        for t in args:
+            tecla(q, t)
+    elif acao == "digitar":
+        digitar(q, args[0])
+    elif acao == "clicar":
+        x, y = int(args[0]), int(args[1])
+        w, h = (int(args[2]), int(args[3])) if len(args) > 3 else (1280, 800)
+        q("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": x * 32767 // w}},
+                                      {"type": "abs", "data": {"axis": "y", "value": y * 32767 // h}}])
+        time.sleep(0.2)
+        for d in (True, False):
+            q("input-send-event", events=[{"type": "btn", "data": {"down": d, "button": "left"}}])
+            time.sleep(0.1)
+    elif acao == "desligar":
+        q("quit")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

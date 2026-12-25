@@ -32,7 +32,7 @@ certo "os padrões dos aplicativos apontam para arquivos que existem" bash -c '
 certo "ajustes do GNOME válidos" glib-compile-schemas --strict --dry-run /usr/share/glib-2.0/schemas
 
 ligados="$(windos-ajustes | awk '$2=="ligado"{print $1}' | tr '\n' ' ')"
-certo "vêm ligados: zram discos pendrive ntsync" [ "$ligados" = "zram discos pendrive ntsync " ]
+certo "vêm ligados: zram discos pendrive ntsync mapas" [ "$ligados" = "zram discos pendrive ntsync mapas " ]
 for a in $(windos-ajustes | awk '{print $1}'); do
     antes="$(windos-ajustes | awk -v a="$a" '$1==a{print $2}')"
     [ "$antes" = ligado ] && ida=desligar volta=ligar || { ida=ligar; volta=desligar; }

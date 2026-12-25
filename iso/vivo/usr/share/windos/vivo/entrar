@@ -1,0 +1,29 @@
+#!/usr/bin/python3 -I
+"""Entra na conta de teste do pendrive, que não tem senha. Fala com o greetd como uma tela de entrada falaria.
+
+Assim cada entrada é uma sessão comum, também depois de "Sair".
+"""
+import json
+import os
+import socket
+import struct
+import sys
+
+s = socket.socket(socket.AF_UNIX)
+s.connect(os.environ["GREETD_SOCK"])
+
+
+def pedir(tipo, **dados):
+    corpo = json.dumps({"type": tipo, **dados}).encode()
+    s.sendall(struct.pack("=I", len(corpo)) + corpo)
+    n = struct.unpack("=I", s.recv(4, socket.MSG_WAITALL))[0]
+    return json.loads(s.recv(n, socket.MSG_WAITALL))
+
+
+r = pedir("create_session", username="windos")
+while r["type"] == "auth_message":
+    r = pedir("post_auth_message_response", response=None)
+if r["type"] == "success":
+    r = pedir("start_session", cmd=["wind-session"], env=[])
+if r["type"] != "success":
+    sys.exit(r.get("description", "o greetd recusou"))

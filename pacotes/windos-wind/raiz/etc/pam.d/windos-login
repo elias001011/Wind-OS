@@ -1,6 +1,16 @@
 #%PAM-1.0
+# Entrada na conta. Igual ao que o SDDM e o LightDM do Debian fazem.
+auth      requisite  pam_nologin.so
+auth      required   pam_succeed_if.so user != root quiet_success
 @include common-auth
--auth     optional  pam_gnome_keyring.so
+# O chaveiro abre com a mesma senha da conta.
+-auth     optional   pam_gnome_keyring.so
 @include common-account
+session   required   pam_loginuid.so
+session   optional   pam_keyinit.so force revoke
+session   required   pam_limits.so
 @include common-session
--session  optional  pam_gnome_keyring.so auto_start
+-session  optional   pam_gnome_keyring.so auto_start
+# O idioma do sistema.
+session   required   pam_env.so
+session   required   pam_env.so envfile=/etc/default/locale

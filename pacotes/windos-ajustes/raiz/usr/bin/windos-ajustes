@@ -20,6 +20,7 @@ zram|ligado|systemd/zram-generator.conf systemd/zram-generator.conf.d/windos.con
 discos|ligado|udev/rules.d/60-windos-discos.rules|Fila de leitura e escrita certa para cada tipo de disco
 pendrive|ligado|udev/rules.d/61-windos-pendrive.rules sysctl.d/70-windos-pendrive.conf|Limite de escrita, para ejetar sem esperar
 ntsync|ligado|modules-load.d/windos-ntsync.conf|Ajuda jogos de Windows a usar vários núcleos
+mapas|ligado|sysctl.d/70-windos-mapas.conf|Deixa jogos grandes abrirem, como no Ubuntu e no Arch
 paginas|desligado|tmpfiles.d/windos-paginas.conf|Páginas grandes de memória (para medir)
 split-lock|desligado|sysctl.d/70-windos-split-lock.conf|Não frear jogos que travam a memória (para medir)
 L

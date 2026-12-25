@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# O PipeWire do Debian abre um segundo processo, para filtros de som que ninguém configurou, em toda sessão.
+if [ "$1" = configure ] && [ -z "$2" ]; then
+    systemctl --global mask --quiet filter-chain.service 2>/dev/null || true
+fi

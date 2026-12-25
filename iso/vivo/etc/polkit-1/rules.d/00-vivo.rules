@@ -1,0 +1,4 @@
+// A conta de teste do pendrive não tem senha para digitar.
+polkit.addRule(function (action, subject) {
+    if (subject.user == "windos" && subject.active) return polkit.Result.YES;
+});
