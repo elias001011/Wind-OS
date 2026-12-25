@@ -1,0 +1,4 @@
+#!/bin/sh
+# A tela de entrada da Wind. Enquanto a versão instalada não tiver uma, aparece a provisória, do gtkgreet.
+command -v wind-entrada >/dev/null && exec wind-entrada
+exec labwc -C /usr/share/windos/login/labwc -s /usr/share/windos/login/tela
