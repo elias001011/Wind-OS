@@ -1,0 +1,16 @@
+/* Tema claro. No wind.conf: [aparencia] tema=claro */
+:root {
+  --w-bg: #f6f6f8;
+  --w-list: #ffffff;
+  --w-up: #e4e4e9;
+  --w-hover: #d8d8df;
+  --w-press: #cbcbd3;
+  --w-track: #c3c4cc;
+  --w-float: #ffffff;
+  --w-edge: rgba(0, 0, 0, 0.10);
+  --w-line: rgba(0, 0, 0, 0.08);
+  --w-fg: #17181b;
+  --w-dim: #62636d;
+  --w-alert: #a65b00;
+  --w-shadow: rgba(0, 0, 0, 0.22);
+}

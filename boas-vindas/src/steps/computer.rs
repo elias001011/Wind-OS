@@ -1,0 +1,34 @@
+//! Drivers e codecs que faltam. Só aparece quando falta algum.
+
+use crate::app::App;
+use crate::i18n::{known, tr};
+use crate::ui::{self, Card};
+use crate::drivers;
+use gtk::prelude::*;
+use std::rc::Rc;
+
+pub fn build(app: &Rc<App>) {
+    let root = ui::column(0);
+    let card = Card::new();
+    #[cfg(debug_assertions)]
+    let all = if crate::example::on() { vec![drivers::NVIDIA, drivers::CODECS] } else { drivers::missing() };
+    #[cfg(not(debug_assertions))]
+    let all = drivers::missing();
+    for m in all {
+        let row = ui::row(Some(&ui::dim_icon(m.icon)), known(m.title), known(m.detail), None);
+        let on = app.plan.borrow().drivers.contains(&m.id);
+        let weak = Rc::downgrade(app);
+        ui::switch(&row, known(m.title), on, move |on| {
+            let Some(a) = weak.upgrade() else { return };
+            let mut plan = a.plan.borrow_mut();
+            plan.drivers.retain(|d| *d != m.id);
+            if on {
+                plan.drivers.push(m.id);
+            }
+        });
+        card.add(&row.root);
+    }
+    root.append(&card.0);
+    root.append(&ui::text(tr("O resto do computador já está com tudo o que precisa."), "note"));
+    app.page(tr("Este computador"), tr("Falta pouco para ele funcionar inteiro. Ligue o que quiser instalar."), &root);
+}

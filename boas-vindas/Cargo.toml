@@ -1,0 +1,25 @@
+[package]
+name = "windos-boas-vindas"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+description = "Boas-vindas do primeiro início e cópia dos arquivos do Windows"
+license = "GPL-3.0-only"
+repository = "https://github.com/elias001011/Wind-OS"
+publish = false
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_18"] }
+gio-unix = "0.22"
+async-channel = "2"
+libc = "0.2"
+serde_json = { version = "1", features = ["preserve_order"] }
+nt-hive = "0.3"
+rusqlite = { version = "0.44", default-features = false, features = ["serialize"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
