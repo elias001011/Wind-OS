@@ -1,5 +1,5 @@
 #!/bin/bash
-# Monta a ISO do WindOS em modo live. Precisa de mmdebstrap, squashfs-tools, xorriso, mtools, dosfstools e rsync, em
+# Monta a ISO do WindOS em modo live. Precisa de mmdebstrap, squashfs-tools, xorriso, mtools, dosfstools, attr e rsync, em
 # qualquer Debian ou Ubuntu, e dos pacotes em dist/ (os do WindOS e o da Wind).
 #
 #   sudo iso/montar.sh [pasta de trabalho]        a ISO sai em dist/
@@ -44,8 +44,9 @@ fechar() {
     rm -f "$1/usr/sbin/policy-rc.d" "$1/etc/apt/apt.conf.d/99rede" "$1/etc/resolv.conf"
     rm -rf "$1"/var/lib/apt/lists/* "$1"/var/cache/apt/*.bin "$1"/var/cache/apt/archives/*.deb "$1"/var/log/{apt,dpkg.log,alternatives.log,bootstrap.log} \
         "$1"/var/cache/debconf/*-old "$1"/var/lib/dpkg/*-old "$1"/root/.cache "$1"/var/lib/systemd/random-seed
-    # Cada computador cria o próprio número no primeiro início.
+    # Cada computador cria o próprio número no primeiro início. O do D-Bus serviria de cópia, e todos sairiam iguais.
     : > "$1/etc/machine-id"
+    rm -f "$1/var/lib/dbus/machine-id"
 }
 dentro() { r="$1"; shift; chroot "$r" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive "$@"; }
 instalar() { r="$1"; shift; dentro "$r" apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install "$@"; }
@@ -102,11 +103,25 @@ V="$t/vivo/junto"
 mount -t overlay overlay -o "lowerdir=$t/wind/cima:$S,upperdir=$t/vivo/cima,workdir=$t/vivo/obra" "$V"
 abrir "$V"
 dentro "$V" apt-get -q update
-instalar "$V" live-boot live-boot-initramfs-tools rsync shim-signed grub-efi-amd64-signed grub-pc-bin grub-common
+instalar "$V" live-boot live-boot-initramfs-tools
+dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb'
+# Os dois não cabem no mesmo sistema: vão guardados, e o instalador põe o que serve ao computador.
+mkdir -p "$V/usr/share/windos/instalador/pacotes"
+dentro "$V" sh -c 'cd /tmp && apt-get -q download grub-efi-amd64 grub-pc && mv grub-*.deb /usr/share/windos/instalador/pacotes/'
+# Eles entram no disco sem internet, então tudo de que dependem tem de estar na primeira camada.
+for deb in "$V"/usr/share/windos/instalador/pacotes/*.deb; do
+    dpkg-deb -f "$deb" Depends | tr ',' '\n' | sed 's/|.*//; s/(.*//; s/ //g' | while read -r p; do
+        [ "$(dpkg-query --admindir="$S/var/lib/dpkg" -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" = "ii " ] || { echo "Falta $p para ${deb##*/}" >&2; exit 1; }
+    done
+done
 rsync -rl --chmod=D755,Fu=rwX,Fgo=rX "$iso/vivo/" "$V/"
 chmod 440 "$V/etc/sudoers.d/vivo"
 dentro "$V" useradd --create-home --shell /bin/bash --comment "WindOS" --groups sudo,audio,video,netdev,plugdev,input windos
 dentro "$V" passwd --quiet --delete windos
+# No pendrive a tela não apaga sozinha: apagaria no meio da instalação.
+install -d "$V/home/windos/.config/wind"
+printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n' > "$V/home/windos/.config/wind/wind.conf"
+dentro "$V" chown -R windos:windos /home/windos/.config
 ln -sf /usr/share/zoneinfo/America/Sao_Paulo "$V/etc/localtime"
 dentro "$V" update-initramfs -c -k all
 cp "$V"/boot/vmlinuz-* "$t/iso/live/vmlinuz"
@@ -137,6 +152,12 @@ comprimir() { # <pasta> <nome>
     mksquashfs "$1" "$t/iso/live/$2.squashfs" -comp $COMPRESSAO -b 1M -noappend -quiet -no-progress -wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*'
 }
 umount "$V" "$W"
+# O instalador copia as duas primeiras camadas uma sobre a outra. Se a segunda apagasse algo da primeira, o disco ficaria
+# diferente do pendrive.
+apagado=$(find "$t/wind/cima" -type c
+    { getfattr -R -h --absolute-names -n trusted.overlay.opaque "$t/wind/cima" 2>/dev/null || true; } | sed -n "s|^# file: $t/wind/cima/||p" |
+        while read -r d; do [ ! -e "$S/$d" ] || echo "$d"; done || true)
+[ -z "$apagado" ] || { printf 'A camada wind apaga arquivos da camada sistema:\n%s\n' "$apagado" >&2; exit 1; }
 comprimir "$S" 1-sistema
 comprimir "$t/wind/cima" 2-wind
 comprimir "$t/vivo/cima" 3-vivo

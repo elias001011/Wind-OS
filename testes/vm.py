@@ -6,7 +6,7 @@
   vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
   vm.py digitar PASTA "texto"
   vm.py clicar PASTA X Y [LARGURA ALTURA]
-  vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive
+  vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive (ou CONTA=nome:senha)
   vm.py desligar PASTA
 
 A pasta guarda os soquetes, a memória da UEFI e o texto da porta serial. Com --seguro, o Secure Boot vem ligado com as
@@ -88,7 +88,7 @@ def tecla(q, combinacao):
     time.sleep(0.08)
 
 
-NOMES = {" ": "spc", "\n": "ret", ".": "dot", ",": "comma", "-": "minus", "=": "equal", ";": "slash", "/": "ro"}
+NOMES = {" ": "spc", "\n": "ret", ".": "dot", ",": "comma", "-": "minus", "=": "equal", ";": "slash", ":": "shift-slash", "/": "ro", "|": "shift-backslash", "@": "shift-2", "&": "shift-7", ">": "shift-dot", "_": "shift-minus"}
 
 
 def digitar(q, texto):
@@ -119,8 +119,12 @@ def rodar(pasta, comando, limite):
     s.sendall(b"\n")
     m = ate(r"login: $|[$#] $", 20)
     if m and "login" in m[0]:
-        s.sendall(b"windos\n")
+        conta, _, senha = os.environ.get("CONTA", "windos:").partition(":")
+        s.sendall(conta.encode() + b"\n")
         lido = ""
+        if senha and ate(r"(?i)(password|senha): *$", 20):
+            s.sendall(senha.encode() + b"\n")
+            lido = ""
         ate(r"[$#] $", 60)
     lido = ""
     s.sendall(f" stty -echo cols 250; PS1='$ '; {{ {comando}\n }} 2>&1; echo \"fim:$?:\"\n".encode())
