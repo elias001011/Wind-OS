@@ -2,6 +2,6 @@ Package: windos-base
 Architecture: all
 Section: admin
 Depends: base-files, apt, systemd
-Description: identidade e regras do WindOS
+Description: identidade e regras do Wind OS
  Nome do sistema, de onde vêm as atualizações e a regra de que nada procura nem
  instala atualização sozinho: isso fica nas Configurações da Wind.

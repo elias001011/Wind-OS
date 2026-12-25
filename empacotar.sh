@@ -1,5 +1,5 @@
 #!/bin/sh
-# Monta os pacotes do WindOS em dist/. Não compila nada: são textos, regras e listas de dependências.
+# Monta os pacotes do Wind OS em dist/. Não compila nada: são textos, regras e listas de dependências.
 #
 #   ./empacotar.sh [pacote]...
 set -e
@@ -18,13 +18,13 @@ for p in "$@"; do
     find "$r" -type f -perm -u+x -exec chmod 755 {} +
     find "$r" -type f ! -perm -u+x -exec chmod 644 {} +
     {
-        echo "WindOS, https://github.com/elias001011/WindOS"
+        echo "Wind OS, https://github.com/elias001011/Wind-OS"
         echo "Copyright (C) 2026 Elias Nunes"
         [ ! -f "pacotes/$p/copyright" ] || { echo; cat "pacotes/$p/copyright"; }
     } > "$r/usr/share/doc/$p/copyright"
     awk -v v="$versao" -v kb="$(du -sk --exclude=DEBIAN "$r" | cut -f1)" '
         { print }
-        /^Package:/ { print "Version: " v; print "Maintainer: WindOS <windos@localhost>"; print "Installed-Size: " kb }
+        /^Package:/ { print "Version: " v; print "Maintainer: Wind OS <windos@localhost>"; print "Installed-Size: " kb }
     ' "pacotes/$p/control" > "$r/DEBIAN/control"
     for s in preinst postinst prerm postrm triggers; do
         [ ! -f "pacotes/$p/$s" ] || install -m "$([ $s = triggers ] && echo 644 || echo 755)" "pacotes/$p/$s" "$r/DEBIAN/$s"

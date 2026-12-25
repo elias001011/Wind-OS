@@ -13,7 +13,7 @@ Rectangle {
     // O aviso de mudança chega com o Global ainda trancado: ler ali dentro travaria tudo.
     function ler() { en = Global.value("windos_idioma") === "en" }
     Connections { target: Global; function onChanged() { Qt.callLater(lado.ler) } }
-    Texto { text: lado.en ? "Install WindOS" : "Instalar o WindOS"; x: 24; y: 28; font.pixelSize: 16; forte: true }
+    Texto { text: lado.en ? "Install Wind OS" : "Instalar o Wind OS"; x: 24; y: 28; font.pixelSize: 16; forte: true }
     Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom; topMargin: 20; bottomMargin: 20 } width: 1; color: Cores.claro; opacity: 0.08 }
     Column {
         x: 12

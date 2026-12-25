@@ -1,5 +1,5 @@
 #!/bin/sh
-# Mostra, liga e desliga os ajustes de desempenho do WindOS.
+# Mostra, liga e desliga os ajustes de desempenho do Wind OS.
 #
 #   windos-ajustes                    mostra cada um e como está
 #   windos-ajustes ligar <nome>       (como administrador)

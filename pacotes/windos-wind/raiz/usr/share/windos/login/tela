@@ -1,6 +1,0 @@
-#!/bin/sh
-# Mostra a tela de entrada e, quando a pessoa entra, encerra o compositor que a mostrava.
-export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-gtkgreet --layer-shell --command wind-session --style /usr/share/windos/login/tela.css \
-    --background /usr/share/wind/wallpapers/montanhas.png
-exec labwc --exit

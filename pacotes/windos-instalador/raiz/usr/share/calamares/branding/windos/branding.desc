@@ -8,15 +8,15 @@ windowPlacement: center
 sidebar: qml,left
 navigation: qml,bottom
 strings:
-    productName: "WindOS"
-    shortProductName: "WindOS"
+    productName: "Wind OS"
+    shortProductName: "Wind OS"
     version: ""
     shortVersion: ""
-    versionedName: "WindOS"
-    shortVersionedName: "WindOS"
-    bootloaderEntryName: "WindOS"
-    productUrl: "https://github.com/elias001011/WindOS"
-    supportUrl: "https://github.com/elias001011/WindOS/issues"
+    versionedName: "Wind OS"
+    shortVersionedName: "Wind OS"
+    bootloaderEntryName: "Wind OS"
+    productUrl: "https://github.com/elias001011/Wind-OS"
+    supportUrl: "https://github.com/elias001011/Wind-OS/issues"
     knownIssuesUrl: ""
     releaseNotesUrl: ""
 images:

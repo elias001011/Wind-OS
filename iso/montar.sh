@@ -1,6 +1,6 @@
 #!/bin/bash
-# Monta a ISO do WindOS em modo live. Precisa de mmdebstrap, squashfs-tools, xorriso, mtools, dosfstools, attr e rsync, em
-# qualquer Debian ou Ubuntu, e dos pacotes em dist/ (os do WindOS e o da Wind).
+# Monta a ISO do Wind OS em modo live. Precisa de mmdebstrap, squashfs-tools, xorriso, mtools, dosfstools, attr e rsync, em
+# qualquer Debian ou Ubuntu, e dos pacotes em dist/ (os do Wind OS e o da Wind).
 #
 #   sudo iso/montar.sh [pasta de trabalho]        a ISO sai em dist/
 #
@@ -90,7 +90,7 @@ abrir "$W"
 printf 'update_initramfs=no\n' > "$W/etc/initramfs-tools/update-initramfs.conf.vivo"
 mv "$W/etc/initramfs-tools/update-initramfs.conf" "$W/tmp/uic"; mv "$W/etc/initramfs-tools/update-initramfs.conf.vivo" "$W/etc/initramfs-tools/update-initramfs.conf"
 dentro "$W" apt-get -q update
-dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/wind_*_amd64.deb'
+dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/wind_*_amd64.deb'
 sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
 dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
 # De onde vem cada um, para o instalador mostrar também sem internet.
@@ -116,7 +116,7 @@ for deb in "$V"/usr/share/windos/instalador/pacotes/*.deb; do
 done
 rsync -rl --chmod=D755,Fu=rwX,Fgo=rX "$iso/vivo/" "$V/"
 chmod 440 "$V/etc/sudoers.d/vivo"
-dentro "$V" useradd --create-home --shell /bin/bash --comment "WindOS" --groups sudo,audio,video,netdev,plugdev,input windos
+dentro "$V" useradd --create-home --shell /bin/bash --comment "Wind OS" --groups sudo,audio,video,netdev,plugdev,input windos
 dentro "$V" passwd --quiet --delete windos
 # No pendrive a tela não apaga sozinha: apagaria no meio da instalação.
 install -d "$V/home/windos/.config/wind"
@@ -134,7 +134,7 @@ cp "$V/usr/lib/shim/shimx64.efi.signed" "$t/iso/EFI/BOOT/BOOTX64.EFI"
 cp "$V/usr/lib/shim/mmx64.efi" "$t/iso/EFI/BOOT/mmx64.efi" 2>/dev/null || cp "$V/usr/lib/shim/mmx64.efi.signed" "$t/iso/EFI/BOOT/mmx64.efi"
 cp "$V/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" "$t/iso/EFI/BOOT/grubx64.efi"
 sed "s|@EXTRA@|$EXTRA_KERNEL|" "$iso/grub.cfg" > "$t/iso/boot/grub/grub.cfg"
-echo "WindOS $versao ($data)" > "$t/iso/.disk/info"
+echo "Wind OS $versao ($data)" > "$t/iso/.disk/info"
 mkdir -p "$t/iso/boot/grub/fonts" "$t/iso/boot/grub/i386-pc"
 cp "$V/usr/share/grub/unicode.pf2" "$t/iso/boot/grub/fonts/"
 cp "$V"/usr/lib/grub/i386-pc/*.{mod,lst} "$t/iso/boot/grub/i386-pc/"
@@ -165,7 +165,7 @@ printf '1-sistema.squashfs\n2-wind.squashfs\n3-vivo.squashfs\n' > "$t/iso/live/f
 (cd "$t/iso" && find . -type f ! -name sha256sum.txt ! -path './boot/grub/i386-pc/eltorito.img' -print0 | sort -z | xargs -0 sha256sum > sha256sum.txt)
 
 passo "ISO"
-saida="$dist/windos-$versao-$data-amd64.iso"
+saida="$dist/wind-os-$versao-$data-amd64.iso"
 xorriso -as mkisofs -quiet -iso-level 3 -r -J -joliet-long -V WINDOS -o "$saida" \
     --grub2-mbr "$t/boot_hybrid.img" -partition_offset 16 --mbr-force-bootable \
     -append_partition 2 0xef "$t/efi.img" -appended_part_as_gpt \

@@ -11,12 +11,13 @@ errado() { local o="$1"; shift; certo "$o" bash -c '! "$@"' _ "$@"; }
 nome() { (. /etc/os-release; [ "$ID/$ID_LIKE/$PRETTY_NAME" = "$1" ]); }
 quieto() { apt-get -q -y "$@" >/dev/null 2>&1; }
 
-certo "todos os pacotes inteiros" bash -c '[ -z "$(dpkg --audit)" ] && dpkg-query -W windos-{base,ajustes,aplicativos,sistema,wind} wind'
-certo "o sistema se chama WindOS" nome windos/debian/WindOS
+certo "todos os pacotes inteiros" bash -c '[ -z "$(dpkg --audit)" ] && dpkg-query -W windos-{base,ajustes,aplicativos,sistema,wind} wind-wallpapers-wilma wind'
+certo "o sistema se chama Wind OS" nome "windos/debian/Wind OS"
 quieto install --reinstall base-files
-certo "e continua depois de o Debian atualizar o base-files" nome windos/debian/WindOS
+certo "e continua depois de o Debian atualizar o base-files" nome "windos/debian/Wind OS"
 certo "scripts que perguntam a versão do Debian ainda acham" grep -q forky /etc/debian_version
 
+certo "o GameMode só abre quando um jogo chama" bash -c '[ -f /usr/share/dbus-1/services/com.feralinteractive.GameMode.service ] && ! systemctl --global is-enabled --quiet gamemoded.service'
 certo "o apt não procura nada sozinho" bash -c '[ "$(apt-config shell x APT::Periodic::Enable)" = "x='"'0'"'" ]'
 for t in apt-daily apt-daily-upgrade man-db e2scrub_all; do
     certo "$t.timer parado" bash -c "[ \"\$(systemctl is-enabled $t.timer)\" = masked ]"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Abre o instalador do WindOS: o ajudante, que lê o computador para as telas, e o Calamares, que faz o trabalho.
+# Abre o instalador do Wind OS: o ajudante, que lê o computador para as telas, e o Calamares, que faz o trabalho.
 set -e
 if [ "$(id -u)" != 0 ]; then
     exec sudo -n env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" LANG="${LANG:-pt_BR.UTF-8}" XDG_CURRENT_DESKTOP="$XDG_CURRENT_DESKTOP" "$0" "$@"
@@ -15,7 +15,7 @@ trap 'kill $ajudante 2>/dev/null; rm -rf "$XDG_RUNTIME_DIR"' EXIT
 i=0
 while [ ! -e "$XDG_RUNTIME_DIR/porta.js" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
 # A tela não apaga e o computador não dorme no meio. Sem o serviço que faz isso, instala do mesmo jeito.
-acordado() { systemd-inhibit --what=idle:sleep:handle-lid-switch --who=WindOS --why="Instalando o WindOS" "$@"; }
+acordado() { systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Wind OS" --why="Instalando o Wind OS" "$@"; }
 # As janelas de aviso são do Qt, fora das nossas telas, e só pegam as cores por aqui.
 set -- -stylesheet /usr/share/calamares/branding/windos/stylesheet.qss "$@"
 if acordado true 2>/dev/null; then acordado calamares "$@"; else calamares "$@"; fi

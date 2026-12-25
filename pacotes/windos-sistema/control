@@ -16,7 +16,7 @@ Depends: windos-base, windos-ajustes, windos-aplicativos,
  gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly,
  gstreamer1.0-libav, gstreamer1.0-pipewire, gstreamer1.0-gl,
  grub-common, grub2-common, grub-pc-bin, grub-efi-amd64-bin, grub-efi-amd64-signed, shim-signed, efibootmgr, os-prober, ucf, gettext-base,
- power-profiles-daemon, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji
-Description: o sistema do WindOS, sem ambiente gráfico
+ power-profiles-daemon, gamemode, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji
+Description: o sistema do Wind OS, sem ambiente gráfico
  Kernel e firmware do Debian, vídeo da AMD e da Intel, som, rede, Bluetooth, codecs
  e Flatpak. Serve de base para a Wind e para os outros ambientes.

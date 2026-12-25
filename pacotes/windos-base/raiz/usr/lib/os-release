@@ -1,11 +1,11 @@
-PRETTY_NAME="WindOS"
-NAME="WindOS"
+PRETTY_NAME="Wind OS"
+NAME="Wind OS"
 ID=windos
 ID_LIKE=debian
 VERSION_CODENAME=forky
 DEBIAN_CODENAME=forky
 BUILD_ID=rolling
 LOGO=windos
-HOME_URL="https://github.com/elias001011/WindOS"
-SUPPORT_URL="https://github.com/elias001011/WindOS/issues"
-BUG_REPORT_URL="https://github.com/elias001011/WindOS/issues"
+HOME_URL="https://github.com/elias001011/Wind-OS"
+SUPPORT_URL="https://github.com/elias001011/Wind-OS/issues"
+BUG_REPORT_URL="https://github.com/elias001011/Wind-OS/issues"
