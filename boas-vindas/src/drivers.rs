@@ -12,12 +12,8 @@ pub struct Missing {
     pub detail: &'static str,
 }
 
-pub const NVIDIA: Missing = Missing {
-    id: "nvidia",
-    icon: "chip",
-    title: "Driver da NVIDIA",
-    detail: "Sem ele os jogos ficam lentos. Ainda é experimental aqui.",
-};
+pub const NVIDIA: Missing =
+    Missing { id: "nvidia", icon: "chip", title: "Driver da NVIDIA", detail: "Sem ele os jogos ficam lentos. Ainda é experimental aqui." };
 pub const BROADCOM: Missing = Missing {
     id: "broadcom",
     icon: "wifi",
@@ -46,7 +42,8 @@ fn devices(root: &Path) -> Vec<Device> {
 }
 
 pub fn missing() -> Vec<Missing> {
-    let plugin = |n: &str| ["x86_64-linux-gnu", "aarch64-linux-gnu"].iter().any(|a| Path::new(&format!("/usr/lib/{a}/gstreamer-1.0/{n}")).exists());
+    let plugin =
+        |n: &str| ["x86_64-linux-gnu", "aarch64-linux-gnu"].iter().any(|a| Path::new(&format!("/usr/lib/{a}/gstreamer-1.0/{n}")).exists());
     which(&devices(Path::new("/sys/bus/pci/devices")), plugin("libgstlibav.so"))
 }
 

@@ -58,3 +58,51 @@ pub fn report() -> Report {
         ..Default::default()
     }
 }
+
+/// `--imagem ARQUIVO PASTA`: olha uma imagem de disco, traz tudo para PASTA e conta o que fez. Para os testes.
+pub fn image(file: &str, to: &str) {
+    use crate::windows::{self, Choice, copy, favorites};
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let stop = AtomicBool::new(false);
+    let disk = match std::fs::File::open(file) {
+        Ok(d) => d,
+        Err(e) => return println!("erro {e}"),
+    };
+    let found = match windows::look(disk, &stop) {
+        Ok(f) => f,
+        Err(e) => return println!("problema {e:?}"),
+    };
+    println!("dormindo {}", found.sleeping);
+    let mut choices = Vec::new();
+    for a in &found.accounts {
+        for f in &a.folders {
+            println!("pasta {} {:?} {:?} {:?}", a.name, f.kind, f.total, f.other_disk);
+        }
+        for b in &a.browsers {
+            println!("favoritos {} {} {:?}", a.name, b.name, b.marks);
+        }
+        choices.push(Choice {
+            account: a.name.clone(),
+            kinds: a.folders.iter().map(|f| f.kind).collect(),
+            wallpaper: true,
+            browsers: Vec::new(),
+        });
+    }
+    let to = PathBuf::from(to);
+    // Para depois de tantos bytes, para testar a continuação.
+    let limit: Option<u64> = std::env::var("PARAR").ok().and_then(|n| n.parse().ok());
+    let place = |k: windows::Kind| to.join(format!("{k:?}"));
+    let r = copy::run(&found, &choices, &place, &stop, &|p| {
+        if limit.is_some_and(|l| p.bytes > l) {
+            stop.store(true, Ordering::Relaxed);
+        }
+    });
+    println!("vieram {} iguais {} bytes {} parou {} cheio {}", r.files, r.same, r.bytes, r.stopped, r.full);
+    for m in &r.missed {
+        println!("faltou {:?} {}", m.why, m.path);
+    }
+    println!("fundo {:?}", r.wallpaper);
+    let all: Vec<_> = found.accounts.iter().flat_map(|a| a.browsers.clone()).collect();
+    println!("salvou {:?}", favorites::save(favorites::together(all), &to.join("config"), Path::new(&to)));
+}

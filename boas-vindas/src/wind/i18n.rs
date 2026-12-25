@@ -120,27 +120,31 @@ mod tests {
         let mut missing = Vec::new();
         let mut dirs = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
         while let Some(d) = dirs.pop() {
-            for f in std::fs::read_dir(d).unwrap().flatten().map(|f| f.path()) {
+            for f in std::fs::read_dir(d).unwrap().flatten().map(|f| f.path()).filter(|f| !f.ends_with("example.rs")) {
                 if f.is_dir() {
                     dirs.push(f);
                     continue;
                 }
                 let code = std::fs::read_to_string(&f).unwrap();
                 let code = code.split("#[cfg(test)]\nmod tests").next().unwrap();
-                for start in ["tr(\"", "tf!(\"", "title: \""] {
+                for start in ["tr(", "tf!(", "title: ", "detail: "] {
                     for (at, _) in code.match_indices(start) {
                         // "str(" e parecidos não são a nossa.
                         if code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
                             continue;
                         }
-                        let text = code[at + start.len()..].split('"').next().unwrap().replace("\\n", "\n");
-                        if !table.contains_key(text.as_str()) {
+                        // O texto pode estar na linha de baixo.
+                        let Some(rest) = code[at + start.len()..].trim_start().strip_prefix('"') else { continue };
+                        let text = rest.split('"').next().unwrap().replace("\\n", "\n");
+                        if !table.contains_key(text.as_str()) && !text.is_empty() {
                             missing.push(text);
                         }
                     }
                 }
             }
         }
+        // Os nomes das cores ficam em uma tabela.
+        missing.extend(super::super::colors::ACCENTS.iter().map(|a| a.name.to_string()).filter(|n| !table.contains_key(n.as_str())));
         assert!(missing.is_empty(), "sem tradução: {missing:#?}");
     }
 }

@@ -53,12 +53,14 @@ impl Job {
             Some(f) => self.bar.set_fraction(f.clamp(0.0, 1.0)),
             None if starting => {
                 let bar = self.bar.downgrade();
-                glib::timeout_add_local(std::time::Duration::from_millis(90), move || match bar.upgrade().filter(|b| b.is_visible() && b.root().is_some()) {
-                    Some(b) => {
-                        b.pulse();
-                        glib::ControlFlow::Continue
+                glib::timeout_add_local(std::time::Duration::from_millis(90), move || {
+                    match bar.upgrade().filter(|b| b.is_visible() && b.root().is_some()) {
+                        Some(b) => {
+                            b.pulse();
+                            glib::ControlFlow::Continue
+                        }
+                        None => glib::ControlFlow::Break,
                     }
-                    None => glib::ControlFlow::Break,
                 });
             }
             None => {}
@@ -152,7 +154,10 @@ fn goodbye(app: &Rc<App>) {
             card.add(&ui::row(None, what, "", Some(k.upcast_ref())).root);
         }
         root.append(&card.0);
-        root.append(&ui::text(tr("A tecla Super é a do logo do Windows. Para rever estas telas: Configurações, Sobre, Boas-vindas."), "note"));
+        root.append(&ui::text(
+            tr("A tecla Super é a do logo do Windows. Para rever estas telas: Configurações, Sobre, Boas-vindas."),
+            "note",
+        ));
     }
     app.page(tr("Tudo pronto"), tr("Alguns atalhos ajudam no começo."), &root);
     app.on_next(tr("Começar a usar"), |a| a.window.close());
@@ -162,7 +167,9 @@ fn goodbye(app: &Rc<App>) {
 pub fn ask_to_close(app: &Rc<App>) {
     let ask = gtk::AlertDialog::builder()
         .message(tr("Parar agora?"))
-        .detail(tr("O que já veio do Windows fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar."))
+        .detail(tr(
+            "O que já veio do Windows fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar.",
+        ))
         .buttons([tr("Continuar"), tr("Parar")])
         .cancel_button(0)
         .default_button(0)

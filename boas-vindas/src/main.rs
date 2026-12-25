@@ -28,6 +28,13 @@ const FIRST: &str = "--primeiro-inicio";
 
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(debug_assertions)]
+    if let [first, file, to] = &args[..]
+        && first == "--imagem"
+    {
+        example::image(file, to);
+        return glib::ExitCode::SUCCESS;
+    }
     if args.iter().any(|a| a == FIRST) {
         // Só uma vez, aconteça o que acontecer depois: o convite vem na pasta de cada conta nova e sai aqui.
         let _ = std::fs::remove_file(glib::user_config_dir().join("autostart/windos-boas-vindas.desktop"));

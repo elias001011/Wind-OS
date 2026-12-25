@@ -45,7 +45,13 @@ pub fn read(list: &Value) -> Vec<App> {
             .filter(|o| o["disponivel"] == true)
             .filter_map(|o| Some(Source { id: o["tipo"].as_str()?.into(), bytes: o["baixa"].as_u64() }))
             .collect();
-        (!sources.is_empty()).then(|| App { id: id.to_string(), name: word(&a["nome"]), about: word(&a["funcao"]), sources, installed: false })
+        (!sources.is_empty()).then(|| App {
+            id: id.to_string(),
+            name: word(&a["nome"]),
+            about: word(&a["funcao"]),
+            sources,
+            installed: false,
+        })
     };
     SHOWN.iter().filter_map(one).collect()
 }

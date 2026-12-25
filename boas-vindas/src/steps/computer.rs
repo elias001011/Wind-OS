@@ -1,9 +1,9 @@
 //! Drivers e codecs que faltam. Só aparece quando falta algum.
 
 use crate::app::App;
+use crate::drivers;
 use crate::i18n::{known, tr};
 use crate::ui::{self, Card};
-use crate::drivers;
 use gtk::prelude::*;
 use std::rc::Rc;
 

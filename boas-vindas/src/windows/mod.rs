@@ -6,8 +6,9 @@ pub mod favorites;
 mod ntfs;
 
 use favorites::Browser;
-use ntfs::{Entry, ROOT, Trouble, Volume};
 use nt_hive::Hive;
+use ntfs::{Entry, ROOT, Trouble, Volume};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,8 +26,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 7] =
-        [Kind::Documents, Kind::Pictures, Kind::Music, Kind::Videos, Kind::Desktop, Kind::Downloads, Kind::OneDrive];
+    pub const ALL: [Kind; 7] = [Kind::Documents, Kind::Pictures, Kind::Music, Kind::Videos, Kind::Desktop, Kind::Downloads, Kind::OneDrive];
 
     /// Nome no registro do Windows, e o caminho de sempre se o registro não disser.
     fn known(self) -> Option<(&'static str, &'static str)> {
@@ -90,7 +90,12 @@ impl Found {
     /// Para fotografar as telas.
     pub fn example() -> Found {
         use favorites::{Mark, Marks};
-        let folder = |kind, files, mb: u64, away| Folder { kind, record: Some(1), other_disk: None, total: Total { files, bytes: mb * 1_000_000, away } };
+        let folder = |kind, files, mb: u64, away| Folder {
+            kind,
+            record: Some(1),
+            other_disk: None,
+            total: Total { files, bytes: mb * 1_000_000, away },
+        };
         let marks = |name, n| {
             let page = Mark::Page { name: String::new(), url: String::new() };
             Browser { name, marks: Marks { bar: vec![page; n], other: vec![] } }
@@ -233,10 +238,15 @@ fn useless(e: &Entry) -> bool {
         || (e.flags & (ntfs::HIDDEN | ntfs::SYSTEM) == ntfs::HIDDEN | ntfs::SYSTEM && !e.is_dir())
 }
 
+/// Cada pasta conta uma vez só: um disco com defeito pode ter uma dentro dela mesma.
 fn measure(v: &Volume, dir: u64, skip: &[u64], stop: &AtomicBool) -> Result<Total, Trouble> {
     let mut total = Total::default();
-    let mut next = vec![(dir, 0)];
-    while let Some((d, depth)) = next.pop() {
+    let mut next = vec![dir];
+    let mut seen = HashSet::new();
+    while let Some(d) = next.pop() {
+        if !seen.insert(d) {
+            continue;
+        }
         if stop.load(Ordering::Relaxed) {
             return Err(Trouble::Disk);
         }
@@ -245,8 +255,8 @@ fn measure(v: &Volume, dir: u64, skip: &[u64], stop: &AtomicBool) -> Result<Tota
             if useless(&e) || skip.contains(&e.record) {
                 continue;
             }
-            if e.is_dir() && depth < DEEPEST {
-                next.push((e.record, depth + 1));
+            if e.is_dir() {
+                next.push(e.record);
             } else if e.is_away() {
                 total.away += 1;
             } else if !e.is_dir() {
@@ -257,9 +267,6 @@ fn measure(v: &Volume, dir: u64, skip: &[u64], stop: &AtomicBool) -> Result<Tota
     }
     Ok(total)
 }
-
-/// Pastas dentro de pastas. O Windows não passa disto, e um disco com defeito pode dar voltas.
-const DEEPEST: u32 = 200;
 
 /// Onde o registro da conta diz que as coisas estão.
 #[derive(Default)]

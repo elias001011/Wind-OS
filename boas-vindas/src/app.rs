@@ -60,7 +60,7 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
     let look = prefs::look();
     ui::style(&look);
     let window = gtk::ApplicationWindow::builder().application(gtk_app).css_classes(["welcome"]).resizable(false).build();
-    window.set_title(Some(tr(if only_windows { "Trazer do Windows" } else { "Boas-vindas" })));
+    window.set_title(Some(if only_windows { tr("Trazer do Windows") } else { tr("Boas-vindas") }));
     // A margem da sombra entra na conta: 40 px em cada sentido.
     window.set_default_size(px(760) + 40, px(580) + 40);
     window.set_titlebar(Some(&gtk::Box::builder().visible(false).build()));
@@ -75,7 +75,11 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
     head.set_margin_start(px(4));
     let body = ui::column(0);
     body.set_margin_bottom(px(8));
-    let scroll = gtk::ScrolledWindow::builder().child(&Clamp::new(&body, px(COLUMN))).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&Clamp::new(&body, px(COLUMN)))
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .vexpand(true)
+        .build();
 
     let dots = ui::line(7);
     dots.set_halign(gtk::Align::Center);
@@ -188,7 +192,11 @@ impl App {
         self.show_dots();
         self.on_next(tr("Continuar"), |a| a.forward());
         self.on_skip(tr("Pular"), |a| a.forward());
-        if at == 0 { self.back.set_visible(false) } else { self.on_back(|a| a.go(a.at.get() - 1)) }
+        if at == 0 {
+            self.back.set_visible(false)
+        } else {
+            self.on_back(|a| a.go(a.at.get() - 1))
+        }
         steps::build(self, step);
     }
 

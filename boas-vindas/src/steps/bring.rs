@@ -80,19 +80,27 @@ fn offer(app: &Rc<App>, p: &Partition, again: bool) {
     let root = ui::column(0);
     let card = Card::new();
     point(&card, "folder", tr("Vêm os seus arquivos"), tr("Documentos, imagens, músicas, vídeos, área de trabalho e downloads."));
-    point(&card, "star", tr("Vêm os favoritos e o papel de parede"), tr("Do Chrome, Edge, Brave e Firefox para o Brave. Senhas não são lidas."));
+    point(
+        &card,
+        "star",
+        tr("Vêm os favoritos e o papel de parede"),
+        tr("Do Chrome, Edge, Brave e Firefox para o Brave. Senhas não são lidas."),
+    );
     point(&card, "lock", tr("O Windows continua igual"), tr("O disco dele é aberto só para leitura. Nada é mudado nem apagado."));
     root.append(&card.0);
     root.append(&ui::text(tr("Você escolhe o que trazer na próxima tela. Antes, o sistema pede a sua senha para abrir o disco."), "note"));
     let (title, detail) = if again {
-        (tr("A cópia do Windows parou no meio"), tr("Dá para continuar de onde ela estava. O que já veio não é copiado de novo.").to_string())
+        (
+            tr("A cópia do Windows parou no meio"),
+            tr("Dá para continuar de onde ela estava. O que já veio não é copiado de novo.").to_string(),
+        )
     } else {
         (tr("Trazer do Windows"), tf!("Há um disco do Windows neste computador, de {}.", size(p.size)))
     };
     app.page(title, &detail, &root);
     no(app);
     let p = p.clone();
-    app.on_next(tr(if again { "Continuar" } else { "Escolher" }), move |a| read(a, p.clone()));
+    app.on_next(if again { tr("Continuar") } else { tr("Escolher") }, move |a| read(a, p.clone()));
 }
 
 fn nothing(app: &Rc<App>) {
@@ -109,20 +117,32 @@ fn nothing(app: &Rc<App>) {
 fn locked(app: &Rc<App>) {
     let root = ui::column(0);
     let card = Card::new();
-    let steps = [
-        (tr("Ligue o Windows"), tr("Reinicie e escolha Windows na tela preta do começo.")),
-        (tr("Desligue a proteção"), tr("Configurações, Privacidade e segurança, Criptografia do dispositivo. Em alguns, procure por BitLocker.")),
-        (tr("Espere terminar e volte aqui"), tr("Pode levar mais de uma hora. Depois, Configurações, Boas-vindas, Trazer do Windows.")),
+    let ways = [
+        (
+            tr("Use um pendrive"),
+            tr("Ligue o Windows, copie para ele o que quiser trazer e abra aqui, no aplicativo Arquivos. Não muda nada no Windows."),
+        ),
+        (
+            tr("Ou desligue a proteção por um tempo"),
+            tr(
+                "No Windows: Configurações, Privacidade e segurança, Criptografia do dispositivo. Espere terminar, traga os arquivos por aqui e ligue de novo depois.",
+            ),
+        ),
     ];
-    for (i, (title, detail)) in steps.into_iter().enumerate() {
-        let n = gtk::Label::builder().label((i + 1).to_string()).css_classes(["keys"]).valign(gtk::Align::Center).build();
+    for (i, (title, detail)) in ways.into_iter().enumerate() {
+        let n =
+            gtk::Label::builder().label((i + 1).to_string()).css_classes(["keys"]).valign(gtk::Align::Center).width_request(px(26)).build();
         card.add(&ui::row(Some(n.upcast_ref()), title, detail, None).root);
     }
     root.append(&card.0);
-    root.append(&ui::text(tr("Outra saída é copiar os arquivos para um pendrive pelo próprio Windows."), "note"));
-    app.page(tr("O disco do Windows está protegido"), tr("Ele usa o BitLocker, que só o Windows abre. Seus arquivos estão lá, inteiros."), &root);
+    root.append(&ui::text(tr("Para voltar a esta tela: Configurações, Sobre, Boas-vindas."), "note"));
+    app.page(
+        tr("O disco do Windows está protegido"),
+        tr("Ele usa o BitLocker, que só o Windows abre. Seus arquivos estão lá, inteiros."),
+        &root,
+    );
     app.no_skip();
-    app.on_next(tr(if app.only_windows { "Fechar" } else { "Continuar" }), leave);
+    app.on_next(if app.only_windows { tr("Fechar") } else { tr("Continuar") }, leave);
 }
 
 fn reading(app: &Rc<App>, stop: &Arc<AtomicBool>) {
@@ -179,9 +199,12 @@ fn failed(app: &Rc<App>, why: &Problem) {
     let root = ui::column(0);
     let card = Card::new();
     match why {
-        Problem::NoWindows => {
-            point(&card, "disk", tr("Este disco não tem contas do Windows"), tr("Se ele guarda arquivos seus, abra no aplicativo Arquivos."))
-        }
+        Problem::NoWindows => point(
+            &card,
+            "disk",
+            tr("Este disco não tem contas do Windows"),
+            tr("Se ele guarda arquivos seus, abra no aplicativo Arquivos."),
+        ),
         _ => point(
             &card,
             "alert",
@@ -193,13 +216,19 @@ fn failed(app: &Rc<App>, why: &Problem) {
     app.page(tr("Trazer do Windows"), "", &root);
     app.no_skip();
     app.on_back(build);
-    app.on_next(tr(if app.only_windows { "Fechar" } else { "Continuar" }), leave);
+    app.on_next(if app.only_windows { tr("Fechar") } else { tr("Continuar") }, leave);
 }
 
 /// O que já vem marcado: as pastas pessoais. Downloads costuma ser grande e cheio do que não se usa mais.
 fn first_choice(a: &Account) -> Choice {
-    let kinds = a.folders.iter().filter(|f| f.other_disk.is_none() && f.total.files > 0 && f.kind != Kind::Downloads).map(|f| f.kind).collect();
-    Choice { account: a.name.clone(), kinds, wallpaper: a.has_wallpaper() && crate::system::on_wind(), browsers: a.browsers.iter().map(|b| b.name).collect() }
+    let kinds =
+        a.folders.iter().filter(|f| f.other_disk.is_none() && f.total.files > 0 && f.kind != Kind::Downloads).map(|f| f.kind).collect();
+    Choice {
+        account: a.name.clone(),
+        kinds,
+        wallpaper: a.has_wallpaper() && crate::system::on_wind(),
+        browsers: a.browsers.iter().map(|b| b.name).collect(),
+    }
 }
 
 fn empty_choice(a: &Account) -> Choice {
@@ -229,7 +258,8 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
     let room = copy::home_room();
     let sum = ui::label("", "note");
     let changed = {
-        let (app, choices, found, sum, partition) = (Rc::downgrade(app), choices.clone(), found.clone(), sum.clone(), partition.to_string());
+        let (app, choices, found, sum, partition) =
+            (Rc::downgrade(app), choices.clone(), found.clone(), sum.clone(), partition.to_string());
         Rc::new(move || {
             let Some(app) = app.upgrade() else { return };
             let picked: Vec<Choice> =
@@ -241,9 +271,14 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
             } else {
                 tf!("São {}, e aqui só cabem {}. Desmarque alguma pasta.", size(bytes), size(room))
             });
-            if fits { sum.remove_css_class("warn") } else { sum.add_css_class("warn") }
+            if fits {
+                sum.remove_css_class("warn")
+            } else {
+                sum.add_css_class("warn")
+            }
             app.allow_next(fits && !picked.is_empty());
-            app.plan.borrow_mut().bring = (!picked.is_empty()).then(|| Bring { found: found.clone(), partition: partition.clone(), choices: picked, bytes });
+            app.plan.borrow_mut().bring =
+                (!picked.is_empty()).then(|| Bring { found: found.clone(), partition: partition.clone(), choices: picked, bytes });
         })
     };
 
@@ -322,7 +357,7 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
         a.plan.borrow_mut().bring = None;
         leave(a);
     });
-    app.on_next(tr(if app.only_windows { "Copiar" } else { "Continuar" }), |a| a.forward());
+    app.on_next(if app.only_windows { tr("Copiar") } else { tr("Continuar") }, |a| a.forward());
     changed();
 }
 

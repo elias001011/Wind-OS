@@ -78,7 +78,8 @@ pub fn build(app: &Rc<App>) {
 }
 
 fn card(name: &str, class: &str) -> (gtk::ToggleButton, gtk::Picture) {
-    let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).can_shrink(true).height_request(px(118)).hexpand(true).build();
+    let picture =
+        gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).can_shrink(true).height_request(px(118)).hexpand(true).build();
     let mock = ui::column(0);
     mock.add_css_class("mock");
     mock.add_css_class(class);

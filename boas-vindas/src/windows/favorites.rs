@@ -127,9 +127,8 @@ fn from_firefox(base: Vec<u8>, wal: Option<&[u8]>) -> Option<Marks> {
         url: Option<String>,
         guid: String,
     }
-    let read = |r: &rusqlite::Row| {
-        Ok(Line { id: r.get(0)?, parent: r.get(1)?, ty: r.get(2)?, title: r.get(3)?, url: r.get(4)?, guid: r.get(5)? })
-    };
+    let read =
+        |r: &rusqlite::Row| Ok(Line { id: r.get(0)?, parent: r.get(1)?, ty: r.get(2)?, title: r.get(3)?, url: r.get(4)?, guid: r.get(5)? });
     let all: Vec<Line> = ask.query_map([], read).ok()?.flatten().collect();
     fn tree(all: &[Line], parent: i64, depth: u32) -> Vec<Mark> {
         let one = |l: &Line| match l.ty {
@@ -378,7 +377,9 @@ fn html(marks: &Marks) -> String {
         }
         *out += "</DL><p>\n";
     }
-    let mut out = String::from("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n");
+    let mut out = String::from(
+        "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n",
+    );
     let mut all = marks.bar.clone();
     merge(&mut all, marks.other.clone());
     list(&all, &mut out, &safe);
@@ -410,14 +411,16 @@ mod tests {
 
     #[test]
     fn saving_twice_adds_nothing() {
-        let marks = Marks { bar: vec![page("A", "https://a/"), folder("P", vec![page("B", "https://b/")])], other: vec![page("C", "https://c/")] };
+        let marks =
+            Marks { bar: vec![page("A", "https://a/"), folder("P", vec![page("B", "https://b/")])], other: vec![page("C", "https://c/")] };
         let mut all = empty();
         add(&mut all, marks.clone());
         let first = all.clone();
         add(&mut all, marks);
         assert_eq!(all, first);
         assert_eq!(all["roots"]["bookmark_bar"]["children"][1]["children"][0]["url"], "https://b/");
-        let ids: Vec<&str> = all["roots"]["bookmark_bar"]["children"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect();
+        let ids: Vec<&str> =
+            all["roots"]["bookmark_bar"]["children"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["4", "5"]);
     }
 

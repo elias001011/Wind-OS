@@ -1,0 +1,439 @@
+# Tradução para o inglês. Uma linha para cada texto.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Trazer do Windows"
+msgstr "Bring from Windows"
+
+msgid "Boas-vindas"
+msgstr "Welcome"
+
+msgid "Voltar"
+msgstr "Back"
+
+msgid "Fechar"
+msgstr "Close"
+
+msgid "Minimizar"
+msgstr "Minimize"
+
+msgid "Continuar"
+msgstr "Continue"
+
+msgid "Pular"
+msgstr "Skip"
+
+msgid "Driver da NVIDIA"
+msgstr "NVIDIA driver"
+
+msgid "Driver do Wi-Fi Broadcom"
+msgstr "Broadcom Wi-Fi driver"
+
+msgid "Codecs de vídeo e música"
+msgstr "Video and music codecs"
+
+msgid "Sem ele os jogos ficam lentos. Ainda é experimental aqui."
+msgstr "Games are slow without it. Still experimental here."
+
+msgid "Esta placa não funciona só com o que vem no sistema. Use um cabo para baixar."
+msgstr "This card needs more than the system ships with. Use a cable to download it."
+
+msgid "Para abrir MP4, MP3 e outros formatos comuns."
+msgstr "To open MP4, MP3 and other common formats."
+
+msgid "Na fila"
+msgstr "Waiting"
+
+msgid "Pronto"
+msgstr "Done"
+
+msgid "Pode fechar. Nada fica rodando depois."
+msgstr "You can close this. Nothing keeps running."
+
+msgid "Começar a usar"
+msgstr "Start using it"
+
+msgid "Terminando"
+msgstr "Finishing up"
+
+msgid "O sistema já dá para usar. Isto continua enquanto a janela estiver aberta ou minimizada."
+msgstr "The system is ready to use. This goes on while the window is open or minimized."
+
+msgid "Continuar usando"
+msgstr "Keep using"
+
+msgid "Parar"
+msgstr "Stop"
+
+msgid "Abre o menu. É só digitar para procurar"
+msgstr "Opens the menu. Just type to search"
+
+msgid "Arquivos"
+msgstr "Files"
+
+msgid "Configurações"
+msgstr "Settings"
+
+msgid "Todas as janelas e áreas de trabalho"
+msgstr "All windows and workspaces"
+
+msgid "Captura um pedaço da tela"
+msgstr "Captures part of the screen"
+
+msgid "A tecla Super é a do logo do Windows. Para rever estas telas: Configurações, Sobre, Boas-vindas."
+msgstr "The Super key is the one with the Windows logo. To see this again: Settings, About, Welcome."
+
+msgid "Tudo pronto"
+msgstr "All set"
+
+msgid "Alguns atalhos ajudam no começo."
+msgstr "A few shortcuts to get you started."
+
+msgid "Parar agora?"
+msgstr "Stop now?"
+
+msgid "O que já veio do Windows fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar."
+msgstr "What already came from Windows stays, and you can continue later. An app being installed finishes first."
+
+msgid "Arquivos do Windows"
+msgstr "Files from Windows"
+
+msgid "Favoritos"
+msgstr "Bookmarks"
+
+msgid "Feche o Brave para receber os favoritos"
+msgstr "Close Brave to receive the bookmarks"
+
+msgid "Tentar de novo"
+msgstr "Try again"
+
+msgid "Não deu para gravar no Brave"
+msgstr "Could not save to Brave"
+
+msgid "Faltou espaço. Libere um pouco e abra Trazer do Windows de novo."
+msgstr "Ran out of space. Free some up and open Bring from Windows again."
+
+msgid "Parou no meio. Dá para continuar depois."
+msgstr "Stopped halfway. You can continue later."
+
+msgid "Ver quais"
+msgstr "See which"
+
+msgid "Só no OneDrive, na internet"
+msgstr "Only in OneDrive, online"
+
+msgid "Protegidos com a senha do Windows"
+msgstr "Protected with the Windows password"
+
+msgid "Em um formato que só o Windows lê"
+msgstr "In a format only Windows reads"
+
+msgid "O disco do Windows não conseguiu ler"
+msgstr "The Windows disk could not read them"
+
+msgid "Não deu para gravar aqui"
+msgstr "Could not be saved here"
+
+msgid "Instalando"
+msgstr "Installing"
+
+msgid "Não instalou. Confira a internet"
+msgstr "Not installed. Check your internet"
+
+msgid "Não foi instalado"
+msgstr "Not installed"
+
+msgid "Esperando a senha"
+msgstr "Waiting for the password"
+
+msgid "{} de {}"
+msgstr "{} of {}"
+
+msgid "{} páginas, já no Brave"
+msgstr "{} pages, now in Brave"
+
+msgid "Em Documentos, no arquivo {}, para importar no navegador"
+msgstr "In Documents, in the file {}, ready to import in your browser"
+
+msgid "{} arquivos, {}"
+msgstr "{} files, {}"
+
+msgid "{} arquivos vieram, e 1 não deu"
+msgstr "{} files copied, 1 could not be"
+
+msgid "{} arquivos vieram, e {} não deram"
+msgstr "{} files copied, {} could not be"
+
+msgid "e mais {}"
+msgstr "and {} more"
+
+msgid "Site oficial"
+msgstr "Official site"
+
+msgid "Nada marcado. Dá para instalar depois, pela loja."
+msgstr "Nothing selected. You can install later from the store."
+
+msgid "1 escolhido"
+msgstr "1 selected"
+
+msgid "Já instalado"
+msgstr "Installed"
+
+msgid "Para jogar"
+msgstr "For gaming"
+
+msgid "Marque o que quiser instalar. O selo diz de onde cada um vem."
+msgstr "Tick what you want to install. The label shows where each one comes from."
+
+msgid "{} escolhidos"
+msgstr "{} selected"
+
+msgid "1 escolhido, cerca de {} para baixar"
+msgstr "1 selected, about {} to download"
+
+msgid "{} escolhidos, cerca de {} para baixar"
+msgstr "{} selected, about {} to download"
+
+msgid "Nome da sua cidade"
+msgstr "Name of your city"
+
+msgid "Buscar"
+msgstr "Search"
+
+msgid "A previsão vem do Open-Meteo e só é pedida quando você abre o menu. O computador não procura onde você está."
+msgstr "The forecast comes from Open-Meteo and is only requested when you open the menu. Your location is never looked up."
+
+msgid "Clima no menu"
+msgstr "Weather in the menu"
+
+msgid "Se quiser, o menu iniciar mostra a temperatura e a previsão da sua cidade."
+msgstr "If you like, the start menu shows the temperature and forecast for your city."
+
+msgid "Sem resposta. Confira a internet e tente de novo."
+msgstr "No answer. Check your internet and try again."
+
+msgid "Nenhuma cidade com esse nome."
+msgstr "No city with that name."
+
+msgid "Desligar"
+msgstr "Turn off"
+
+msgid "Documentos"
+msgstr "Documents"
+
+msgid "Imagens"
+msgstr "Pictures"
+
+msgid "Músicas"
+msgstr "Music"
+
+msgid "Vídeos"
+msgstr "Videos"
+
+msgid "Área de trabalho"
+msgstr "Desktop"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "OneDrive"
+msgstr "OneDrive"
+
+msgid "Agora não"
+msgstr "Not now"
+
+msgid "Vêm os seus arquivos"
+msgstr "Your files come along"
+
+msgid "Documentos, imagens, músicas, vídeos, área de trabalho e downloads."
+msgstr "Documents, pictures, music, videos, desktop and downloads."
+
+msgid "Vêm os favoritos e o papel de parede"
+msgstr "So do bookmarks and wallpaper"
+
+msgid "Do Chrome, Edge, Brave e Firefox para o Brave. Senhas não são lidas."
+msgstr "From Chrome, Edge, Brave and Firefox to Brave. Passwords are not read."
+
+msgid "O Windows continua igual"
+msgstr "Windows stays the same"
+
+msgid "O disco dele é aberto só para leitura. Nada é mudado nem apagado."
+msgstr "Its disk is opened read-only. Nothing is changed or deleted."
+
+msgid "Você escolhe o que trazer na próxima tela. Antes, o sistema pede a sua senha para abrir o disco."
+msgstr "You choose what to bring on the next screen. First, the system asks for your password to open the disk."
+
+msgid "A cópia do Windows parou no meio"
+msgstr "Copying from Windows stopped halfway"
+
+msgid "Dá para continuar de onde ela estava. O que já veio não é copiado de novo."
+msgstr "You can pick up where it left off. What already came is not copied again."
+
+msgid "Escolher"
+msgstr "Choose"
+
+msgid "Nenhum disco do Windows encontrado"
+msgstr "No Windows disk found"
+
+msgid "Pendrives e discos externos abrem direto no aplicativo Arquivos."
+msgstr "USB drives and external disks open right in the Files app."
+
+msgid "Use um pendrive"
+msgstr "Use a USB drive"
+
+msgid "Ligue o Windows, copie para ele o que quiser trazer e abra aqui, no aplicativo Arquivos. Não muda nada no Windows."
+msgstr "Start Windows, copy what you want to bring to it and open it here, in the Files app. Nothing changes in Windows."
+
+msgid "Ou desligue a proteção por um tempo"
+msgstr "Or turn protection off for a while"
+
+msgid "No Windows: Configurações, Privacidade e segurança, Criptografia do dispositivo. Espere terminar, traga os arquivos por aqui e ligue de novo depois."
+msgstr "In Windows: Settings, Privacy & security, Device encryption. Wait for it to finish, bring your files from here and turn it back on later."
+
+msgid "Para voltar a esta tela: Configurações, Sobre, Boas-vindas."
+msgstr "To come back to this screen: Settings, About, Welcome."
+
+msgid "O disco do Windows está protegido"
+msgstr "The Windows disk is protected"
+
+msgid "Ele usa o BitLocker, que só o Windows abre. Seus arquivos estão lá, inteiros."
+msgstr "It uses BitLocker, which only Windows can open. Your files are there, intact."
+
+msgid "Somando o tamanho das pastas. Em um disco cheio isso leva um ou dois minutos."
+msgstr "Adding up folder sizes. On a full disk this takes a minute or two."
+
+msgid "Olhando o Windows"
+msgstr "Looking at Windows"
+
+msgid "Procurando as contas e os arquivos de cada uma."
+msgstr "Finding the accounts and the files in each one."
+
+msgid "Este disco não tem contas do Windows"
+msgstr "This disk has no Windows accounts"
+
+msgid "Se ele guarda arquivos seus, abra no aplicativo Arquivos."
+msgstr "If it holds files of yours, open it in the Files app."
+
+msgid "Não consegui ler este disco"
+msgstr "Could not read this disk"
+
+msgid "Ligue o Windows, desligue por ele normalmente e tente de novo. Se repetir, o disco pode estar com defeito."
+msgstr "Start Windows, shut it down normally and try again. If this repeats, the disk may be faulty."
+
+msgid "Só no OneDrive"
+msgstr "Only in OneDrive"
+
+msgid "Papel de parede"
+msgstr "Wallpaper"
+
+msgid "Vira o fundo daqui também"
+msgstr "Used as the background here too"
+
+msgid "O Windows não foi desligado de vez, e as últimas mudanças podem faltar. Para ter tudo, desligue por ele segurando Shift."
+msgstr "Windows was not fully shut down, so the latest changes may be missing. To get everything, hold Shift while shutting it down."
+
+msgid "O que trazer do Windows"
+msgstr "What to bring from Windows"
+
+msgid "Tudo é copiado para as mesmas pastas daqui. Nada é substituído."
+msgstr "Everything is copied to the same folders here. Nothing is replaced."
+
+msgid "Não trazer nada"
+msgstr "Bring nothing"
+
+msgid "Copiar"
+msgstr "Copy"
+
+msgid "Há um disco do Windows neste computador, de {}."
+msgstr "There is a Windows disk in this computer, {} in size."
+
+msgid "{} marcados. Cabem {} neste computador."
+msgstr "{} selected. {} fits on this computer."
+
+msgid "São {}, e aqui só cabem {}. Desmarque alguma pasta."
+msgstr "That is {}, and only {} fits here. Untick a folder."
+
+msgid "Fica no disco {}:, fora daqui"
+msgstr "On drive {}:, not on this disk"
+
+msgid "1 arquivo, {}"
+msgstr "1 file, {}"
+
+msgid "Favoritos do {}"
+msgstr "{} bookmarks"
+
+msgid "{} páginas"
+msgstr "{} pages"
+
+msgid "{} arquivos estão só no OneDrive, na internet, e não vêm. Para trazer, marque no Windows: Sempre manter neste dispositivo."
+msgstr "{} files are only in OneDrive, online, and will not come. To bring them, tick this in Windows: Always keep on this device."
+
+msgid "O resto do computador já está com tudo o que precisa."
+msgstr "The rest of the computer already has all it needs."
+
+msgid "Este computador"
+msgstr "This computer"
+
+msgid "Falta pouco para ele funcionar inteiro. Ligue o que quiser instalar."
+msgstr "Almost everything works already. Turn on what you want to install."
+
+msgid "Preto"
+msgstr "Black"
+
+msgid "Escuro"
+msgstr "Dark"
+
+msgid "Claro"
+msgstr "Light"
+
+msgid "Cor de destaque"
+msgstr "Accent color"
+
+msgid "Botões, chaves e indicadores."
+msgstr "Buttons, switches and indicators."
+
+msgid "São poucos passos, e dá para pular qualquer um. Comece pelo visual."
+msgstr "Just a few steps, and you can skip any of them. Start with the look."
+
+msgid "Pular tudo"
+msgstr "Skip all"
+
+msgid "Boas-vindas ao {}"
+msgstr "Welcome to {}"
+
+msgid "Favoritos do Windows.html"
+msgstr "Windows bookmarks.html"
+
+msgid "Papel de parede do Windows"
+msgstr "Windows wallpaper"
+
+msgid "do Windows"
+msgstr "from Windows"
+
+msgid "Neutro"
+msgstr "Neutral"
+
+msgid "Vermelho"
+msgstr "Red"
+
+msgid "Laranja"
+msgstr "Orange"
+
+msgid "Amarelo"
+msgstr "Yellow"
+
+msgid "Verde"
+msgstr "Green"
+
+msgid "Turquesa"
+msgstr "Teal"
+
+msgid "Azul"
+msgstr "Blue"
+
+msgid "Roxo"
+msgstr "Purple"
+
+msgid "Rosa"
+msgstr "Pink"
+

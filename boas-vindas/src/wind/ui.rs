@@ -114,7 +114,8 @@ pub fn button(name: &str, strong: bool) -> gtk::Button {
 }
 
 pub fn icon_button(icon: &str, size: i32, tip: &str, class: &str) -> gtk::Button {
-    let b = gtk::Button::builder().child(&Icon::new(icon, px(size))).tooltip_text(tip).css_classes([class]).valign(gtk::Align::Center).build();
+    let b =
+        gtk::Button::builder().child(&Icon::new(icon, px(size))).tooltip_text(tip).css_classes([class]).valign(gtk::Align::Center).build();
     b.update_property(&[gtk::accessible::Property::Label(tip)]);
     b
 }
@@ -187,7 +188,11 @@ pub fn tile(icon: &str, class: &str) -> gtk::Widget {
 
 /// Caixa de marcar. Vale clicar em qualquer ponto da linha onde ela está.
 pub fn tick(row: &Row, name: &str, on: bool, f: impl Fn(bool) + 'static) {
-    let c = gtk::ToggleButton::builder().active(on).valign(gtk::Align::Center).css_classes(["tick"]).accessible_role(gtk::AccessibleRole::Checkbox);
+    let c = gtk::ToggleButton::builder()
+        .active(on)
+        .valign(gtk::Align::Center)
+        .css_classes(["tick"])
+        .accessible_role(gtk::AccessibleRole::Checkbox);
     let c = c.child(&Icon::new("check", px(15))).build();
     let say = |c: &gtk::ToggleButton| {
         let state = if c.is_active() { gtk::AccessibleTristate::True } else { gtk::AccessibleTristate::False };

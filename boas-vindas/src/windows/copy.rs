@@ -1,8 +1,9 @@
 //! A cópia. Nunca passa por cima do que já existe, e pode parar e continuar depois.
 
 use super::ntfs::{Entry, Trouble, Volume};
-use super::{Account, Choice, DEEPEST, Folder, Found, Kind, skipped, target, useless};
+use super::{Account, Choice, Folder, Found, Kind, skipped, target, useless};
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::Write;
@@ -86,6 +87,8 @@ struct Work<'a> {
     tell: &'a dyn Fn(Progress),
     told: Instant,
     buffer: Vec<u8>,
+    /// Pastas já copiadas: um disco com defeito pode ter uma dentro dela mesma.
+    seen: HashSet<u64>,
     report: Report,
 }
 
@@ -93,7 +96,15 @@ struct Work<'a> {
 const PARTIAL: &str = ".trazer-do-windows.parcial";
 
 pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop: &AtomicBool, tell: &dyn Fn(Progress)) -> Report {
-    let mut w = Work { volume: &found.volume, stop, tell, told: Instant::now(), buffer: vec![0; 4 << 20], report: Report::default() };
+    let mut w = Work {
+        volume: &found.volume,
+        stop,
+        tell,
+        told: Instant::now(),
+        buffer: vec![0; 4 << 20],
+        seen: HashSet::new(),
+        report: Report::default(),
+    };
     let several = choices.len() > 1;
     for c in choices {
         let Some(account) = found.accounts.iter().find(|a| a.name == c.account) else { continue };
@@ -104,7 +115,7 @@ pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop
                 dir.push(safe_name(&account.name));
             }
             let label = label(account, f, several);
-            w.folder(record, &dir, &label, &skipped(&account.folders, record), 0);
+            w.folder(record, &dir, &label, &skipped(&account.folders, record));
         }
         if w.over() {
             break;
@@ -157,7 +168,10 @@ impl Work<'_> {
         self.report.missed.push(Missed { path, why });
     }
 
-    fn folder(&mut self, record: u64, to: &Path, label: &str, skip: &[u64], depth: u32) {
+    fn folder(&mut self, record: u64, to: &Path, label: &str, skip: &[u64]) {
+        if !self.seen.insert(record) {
+            return;
+        }
         let mut all = match self.volume.list(record) {
             Ok(a) => a,
             Err(t) => return self.miss(format!("{label}/"), t.into()),
@@ -175,10 +189,8 @@ impl Work<'_> {
                 continue;
             }
             let path = format!("{label}/{}", e.name);
-            if e.is_dir() && depth < DEEPEST {
-                self.folder(e.record, &to.join(safe_name(&e.name)), &path, skip, depth + 1);
-            } else if e.is_dir() {
-                self.miss(path, Why::Read);
+            if e.is_dir() {
+                self.folder(e.record, &to.join(safe_name(&e.name)), &path, skip);
             } else if let Err(why) = self.file(&e, to) {
                 // Parar no meio não é defeito do arquivo.
                 if !self.over() {

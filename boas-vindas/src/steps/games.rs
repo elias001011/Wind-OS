@@ -5,8 +5,8 @@ use crate::i18n::tr;
 use crate::ui::{self, Card, px};
 use crate::{apps, system};
 use gtk::prelude::*;
-use std::collections::BTreeMap;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// Desenho e cor de cada um, os mesmos do instalador.
