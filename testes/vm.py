@@ -57,7 +57,7 @@ def ligar(pasta, args):
             i += 2
     kvm = os.access("/dev/kvm", os.W_OK)
     c = ["qemu-system-x86_64", "-machine", "q35,smm=on" if op.get("--seguro") else "q35", "-smp", str(min(4, os.cpu_count())),
-         "-m", op["--mem"], *(["-enable-kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", "max"]),
+         "-m", op["--mem"], *(["-enable-kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", "Nehalem"]),
          "-device", "virtio-vga,xres=1280,yres=800", "-display", "none", "-device", "virtio-tablet", "-device", "virtio-keyboard",
          "-audiodev", f"wav,id=som,path={pasta}/som.wav", "-device", "intel-hda", "-device", "hda-duplex,audiodev=som",
          "-qmp", f"unix:{pasta}/qmp,server,nowait", "-chardev", f"socket,id=ser,path={pasta}/serial,server=on,wait=off,logfile={pasta}/serial.txt", "-serial", "chardev:ser",

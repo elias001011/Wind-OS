@@ -24,7 +24,7 @@ repositorio = "brave"
 grupo = "basico"
 nome = "Nemo"
 funcao = { pt = "Arquivos", en = "Files" }
-apt = ["nemo", "nemo-fileroller"]
+apt = ["nemo", "nemo-fileroller", "cinnamon-l10n"]   # o último é a tradução
 
 [compactados]
 grupo = "basico"
