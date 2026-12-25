@@ -1,0 +1,4 @@
+# "Abrir no terminal", do Nemo, com o terminal que vem no pacote básico.
+[org.cinnamon.desktop.default-applications.terminal]
+exec='xdg-terminal-exec'
+exec-arg=''

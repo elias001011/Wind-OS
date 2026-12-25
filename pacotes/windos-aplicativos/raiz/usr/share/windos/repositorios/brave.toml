@@ -1,0 +1,11 @@
+# O repositório da própria Brave: https://brave.com/origin/linux/
+site = "brave.com"
+origem = "Brave Software"
+fonte = """
+Types: deb
+URIs: https://brave-browser-apt-release.s3.brave.com
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+"""

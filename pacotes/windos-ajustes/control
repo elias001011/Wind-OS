@@ -1,0 +1,10 @@
+Package: windos-ajustes
+Architecture: all
+Section: admin
+Depends: systemd, udev, kmod, procps
+Recommends: systemd-zram-generator, power-profiles-daemon
+Description: ajustes de desempenho do WindOS
+ Memória comprimida, regras por tipo de disco, limite de escrita em pendrive,
+ ntsync para jogos de Windows e o comando game-performance, copiados do
+ CachyOS-Settings. Nenhum deles deixa programa rodando em segundo plano. O comando
+ windos-ajustes mostra, liga e desliga cada um.

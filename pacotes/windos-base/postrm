@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = abort-install ]; then
+    for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
+        dpkg-divert --quiet --package windos-base --remove --no-rename --divert "$f.debian" "$f"
+        [ ! -e "$f.debian" ] || mv -f "$f.debian" "$f"
+    done
+    systemctl unmask --quiet apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 2>/dev/null || true
+fi

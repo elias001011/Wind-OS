@@ -1,0 +1,270 @@
+#!/usr/bin/python3 -I
+"""Mostra os aplicativos do catálogo do WindOS, de onde vem cada um, e instala os escolhidos.
+
+  windos-aplicativos listar [--grupo G] [--json]   a lista, com a origem de cada um
+  windos-aplicativos conferir                      lê os repositórios de novo e guarda o resultado (administrador)
+  windos-aplicativos instalar NOME[:ORIGEM]...     instala (administrador); ORIGEM é debian, site ou flathub
+  windos-aplicativos instalar --basicos [--sem NOME]...
+
+"listar" usa o que a última conferência guardou, então funciona sem internet.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+DADOS = Path(os.environ.get("WINDOS_DADOS", "/usr/share/windos"))
+GUARDADO = Path(os.environ.get("WINDOS_GUARDADO", "/var/lib/windos/catalogo.json"))
+FONTES = Path("/etc/apt/sources.list.d")
+GRUPOS = ["basico", "jogos", "internet", "trabalho", "criacao", "sistema"]
+
+
+class Erro(Exception):
+    pass
+
+
+def ler_catalogo():
+    with open(DADOS / "catalogo/aplicativos.toml", "rb") as f:
+        apps = tomllib.load(f)
+    for nome, app in apps.items():
+        if app.get("grupo") not in GRUPOS:
+            raise Erro(f"{nome}: grupo desconhecido")
+        if not app.get("apt") and not app.get("flatpak"):
+            raise Erro(f"{nome}: falta de onde instalar")
+    return apps
+
+
+def ler_repositorio(nome):
+    with open(DADOS / f"repositorios/{nome}.toml", "rb") as f:
+        return tomllib.load(f)
+
+
+def do_idioma(texto, idioma):
+    return texto if isinstance(texto, str) else texto.get(idioma, texto["en"])
+
+
+# De onde vem de verdade.
+
+
+def do_apt(app, cache):
+    """A origem, a versão e o tamanho do pacote principal, pelo que o repositório dele assina."""
+    esperada = ler_repositorio(app["repositorio"]) if "repositorio" in app else None
+    selo = {"tipo": "site", "selo": "Site oficial", "site": esperada["site"]} if esperada else {"tipo": "debian", "selo": "Debian"}
+    faltam = [p for p in app["apt"] if p not in cache or not cache[p].candidate]
+    if faltam:
+        return selo | {"disponivel": False, "motivo": "não encontrado: " + ", ".join(faltam)}
+    versao = cache[app["apt"][0]].candidate
+    origens = {o.origin for o in versao.origins if o.origin and o.archive != "now"}
+    if not origens:
+        return selo | {"disponivel": False, "motivo": "nenhum repositório oferece"}
+    certa = esperada["origem"] if esperada else "Debian"
+    if certa not in origens:
+        raise Erro(f"{app['apt'][0]}: devia vir de {certa}, mas vem de {', '.join(sorted(origens))}")
+    return selo | {
+        "disponivel": True,
+        "pacotes": app["apt"],
+        "versao": versao.version,
+        "baixa": sum(cache[p].candidate.size for p in app["apt"]),
+        "ocupa": sum(cache[p].candidate.installed_size for p in app["apt"]),
+    }
+
+
+def do_flathub():
+    """Todos os aplicativos do Flathub de uma vez: nome, versão e tamanhos."""
+    r = subprocess.run(
+        ["flatpak", "remote-ls", "--system", "--app", "--columns=application,version,download-size,installed-size", "flathub"],
+        capture_output=True, text=True, env=os.environ | {"LC_ALL": "C.UTF-8"})
+    if r.returncode:
+        return None
+    achados = {}
+    for linha in r.stdout.splitlines():
+        c = (linha.split("\t") + [""] * 4)[:4]
+        achados[c[0]] = {"versao": c[1], "baixa": em_bytes(c[2]), "ocupa": em_bytes(c[3])}
+    return achados
+
+
+def em_bytes(texto):
+    unidades = {"bytes": 1, "kB": 10**3, "MB": 10**6, "GB": 10**9}
+    try:
+        numero, unidade = texto.replace("\xa0", " ").split()
+        return int(float(numero.replace(",", ".")) * unidades[unidade])
+    except (ValueError, KeyError):
+        return None
+
+
+def conferir():
+    import apt
+
+    cache = apt.Cache()
+    flathub = do_flathub()
+    lista = {}
+    problemas = []
+    for nome, app in ler_catalogo().items():
+        origens = []
+        if "apt" in app:
+            try:
+                origens.append(do_apt(app, cache))
+            except Erro as e:
+                problemas.append(str(e))
+        if "flatpak" in app:
+            o = {"tipo": "flathub", "selo": "Flathub", "id": app["flatpak"]}
+            if flathub is None:
+                o |= {"disponivel": False, "motivo": "o Flathub não respondeu"}
+            elif app["flatpak"] not in flathub:
+                o |= {"disponivel": False, "motivo": "não está no Flathub"}
+            else:
+                o |= {"disponivel": True} | flathub[app["flatpak"]]
+            origens.append(o)
+        if app.get("preferida") == "flatpak":
+            origens.reverse()
+        # A preferida é a primeira que dá para instalar.
+        origens.sort(key=lambda o: not o["disponivel"])
+        lista[nome] = {"grupo": app["grupo"], "nome": app["nome"], "funcao": app["funcao"],
+                       "marcado": app["grupo"] == "basico", "origens": origens}
+    return lista, problemas
+
+
+def guardar(lista):
+    GUARDADO.parent.mkdir(parents=True, exist_ok=True)
+    novo = GUARDADO.with_suffix(".novo")
+    novo.write_text(json.dumps(lista, ensure_ascii=False, indent=1) + "\n")
+    novo.replace(GUARDADO)
+
+
+def lista_guardada():
+    try:
+        return json.loads(GUARDADO.read_text())
+    except FileNotFoundError:
+        raise Erro("Falta conferir de onde vem cada aplicativo: sudo windos-aplicativos conferir")
+
+
+# Mostrar.
+
+
+def tamanho(n):
+    if n is None:
+        return ""
+    return f"{n / 1e9:.1f} GB".replace(".", ",") if n >= 1e9 else f"{max(n / 1e6, 0.1):.{0 if n >= 1e7 else 1}f} MB".replace(".", ",")
+
+
+def mostrar(lista, grupo, idioma):
+    for g in GRUPOS:
+        apps = {n: a for n, a in lista.items() if a["grupo"] == g and grupo in (None, g)}
+        if not apps:
+            continue
+        print(g)
+        for nome, app in apps.items():
+            print(f"  {nome:<12} {do_idioma(app['nome'], idioma):<17} {do_idioma(app['funcao'], idioma)}")
+            for o in app["origens"]:
+                selo = f"{o['selo']} ({o['site']})" if o["tipo"] == "site" else o["selo"]
+                detalhe = f"{o.get('versao') or 'sem número de versão'}, {tamanho(o.get('baixa'))}" if o["disponivel"] else o["motivo"]
+                print(f"  {'':<12} - {selo}: {detalhe}")
+
+
+# Instalar.
+
+
+def rodar(*comando):
+    print("+ " + " ".join(comando), flush=True)
+    if subprocess.run(comando, env=os.environ | {"DEBIAN_FRONTEND": "noninteractive"}).returncode:
+        raise Erro(f"Não deu certo: {' '.join(comando[:3])}")
+
+
+def ligar_repositorio(nome):
+    """Põe a fonte do fabricante no apt. Diz se mudou algo."""
+    destino = FONTES / f"{nome}.sources"
+    conteudo = ler_repositorio(nome)["fonte"].lstrip()
+    if destino.exists() and destino.read_text() == conteudo:
+        return False
+    destino.write_text(conteudo)
+    return True
+
+
+def escolher(pedidos, catalogo):
+    """De "steam:flathub" para (nome, "flathub"). Sem origem, vale a preferida do catálogo."""
+    escolhas = {}
+    for p in pedidos:
+        nome, _, origem = p.partition(":")
+        if nome not in catalogo:
+            raise Erro(f"Não existe \"{nome}\" no catálogo.")
+        app = catalogo[nome]
+        tem = ([("site" if "repositorio" in app else "debian")] if "apt" in app else []) + (["flathub"] if "flatpak" in app else [])
+        if app.get("preferida") == "flatpak":
+            tem.reverse()
+        if origem and origem not in tem:
+            raise Erro(f"{nome} não vem de \"{origem}\". Opções: {', '.join(tem)}")
+        escolhas[nome] = origem or tem[0]
+    return escolhas
+
+
+def instalar(escolhas, catalogo):
+    dpkg = lambda *a: subprocess.run(["dpkg", *a], capture_output=True, text=True).stdout.split()
+    do_apt = {n: catalogo[n] for n, o in escolhas.items() if o != "flathub"}
+    mudou = False
+    for app in do_apt.values():
+        if "repositorio" in app:
+            mudou |= ligar_repositorio(app["repositorio"])
+        if app.get("i386") and "i386" not in dpkg("--print-foreign-architectures"):
+            rodar("dpkg", "--add-architecture", "i386")
+            mudou = True
+    if mudou:
+        rodar("apt-get", "-q", "update")
+    # Só o que está escrito no catálogo, sem os recomendados: é o que deixa a lista curta.
+    for completo in (False, True):
+        pacotes = [p for a in do_apt.values() if a.get("completo", False) == completo for p in a["apt"]]
+        if pacotes:
+            extra = [] if completo else ["--no-install-recommends"]
+            rodar("apt-get", "-q", "-y", *extra, "install", *pacotes)
+    ids = [catalogo[n]["flatpak"] for n, o in escolhas.items() if o == "flathub"]
+    if ids:
+        rodar("flatpak", "install", "--system", "--noninteractive", "-y", "flathub", *ids)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="windos-aplicativos", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
+    s = p.add_subparsers(dest="acao", required=True)
+    l = s.add_parser("listar")
+    l.add_argument("--grupo", choices=GRUPOS)
+    l.add_argument("--json", action="store_true")
+    s.add_parser("conferir")
+    i = s.add_parser("instalar")
+    i.add_argument("nomes", nargs="*")
+    i.add_argument("--basicos", action="store_true")
+    i.add_argument("--sem", action="append", default=[])
+    a = p.parse_args()
+    idioma = "pt" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")).startswith("pt") else "en"
+
+    if a.acao == "listar":
+        lista = lista_guardada()
+        if a.json:
+            print(json.dumps({n: x for n, x in lista.items() if a.grupo in (None, x["grupo"])}, ensure_ascii=False, indent=1))
+        else:
+            mostrar(lista, a.grupo, idioma)
+        return
+    if os.geteuid():
+        raise Erro(f"Rode com sudo: sudo windos-aplicativos {a.acao}")
+    if a.acao == "conferir":
+        lista, problemas = conferir()
+        if problemas:
+            raise Erro("\n".join(problemas))
+        guardar(lista)
+        mostrar(lista, None, idioma)
+        return
+    catalogo = ler_catalogo()
+    nomes = [n for n, x in catalogo.items() if a.basicos and x["grupo"] == "basico"] + a.nomes
+    escolher(a.sem, catalogo)
+    nomes = [n for n in nomes if n.partition(":")[0] not in a.sem]
+    if not nomes:
+        raise Erro("Nada para instalar.")
+    instalar(escolher(nomes, catalogo), catalogo)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Erro as e:
+        sys.exit(str(e))

@@ -1,0 +1,68 @@
+#!/bin/sh
+# Mostra, liga e desliga os ajustes de desempenho do WindOS.
+#
+#   windos-ajustes                    mostra cada um e como está
+#   windos-ajustes ligar <nome>       (como administrador)
+#   windos-ajustes desligar <nome>    (como administrador)
+#
+# Os que vêm ligados são arquivos em /usr/lib. Desligar põe em /etc um arquivo de mesmo nome que aponta para nada,
+# que é o jeito do próprio systemd de anular um ajuste. Os que vêm desligados ficam em /usr/share/windos/ajustes, e
+# ligar aponta /etc para eles. Tudo vale depois de reiniciar.
+set -e
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+raiz="${WINDOS_RAIZ:-}"
+guardados=/usr/share/windos/ajustes
+
+# nome | como vem | arquivos dentro de /etc | o que faz
+lista() {
+    cat <<'L'
+zram|ligado|systemd/zram-generator.conf systemd/zram-generator.conf.d/windos.conf udev/rules.d/30-windos-zram.rules sysctl.d/70-windos-zram.conf|Memória comprimida, para quando a RAM enche
+discos|ligado|udev/rules.d/60-windos-discos.rules|Fila de leitura e escrita certa para cada tipo de disco
+pendrive|ligado|udev/rules.d/61-windos-pendrive.rules sysctl.d/70-windos-pendrive.conf|Limite de escrita, para ejetar sem esperar
+ntsync|ligado|modules-load.d/windos-ntsync.conf|Ajuda jogos de Windows a usar vários núcleos
+paginas|desligado|tmpfiles.d/windos-paginas.conf|Páginas grandes de memória (para medir)
+split-lock|desligado|sysctl.d/70-windos-split-lock.conf|Não frear jogos que travam a memória (para medir)
+L
+}
+
+estado() { # <como vem> <primeiro arquivo>
+    alvo=$(readlink "$raiz/etc/$2" 2>/dev/null || true)
+    case "$1:$alvo" in
+    ligado:/dev/null | desligado:) echo desligado ;;
+    *) echo ligado ;;
+    esac
+}
+
+mostrar() {
+    lista | while IFS='|' read -r nome vem arquivos texto; do
+        printf '%-11s %-10s %s\n' "$nome" "$(estado "$vem" "${arquivos%% *}")" "$texto"
+    done
+}
+
+mudar() { # <ligar|desligar> <nome>
+    linha=$(lista | grep "^$2|" || true)
+    [ -n "$linha" ] || { echo "Não existe o ajuste \"$2\". Os nomes:" >&2; mostrar >&2; exit 2; }
+    [ -n "$raiz" ] || [ "$(id -u)" = 0 ] || { echo "Rode com sudo: sudo windos-ajustes $1 $2" >&2; exit 1; }
+    resto="${linha#*|}"; vem="${resto%%|*}"; resto="${resto#*|}"
+    for a in ${resto%%|*}; do
+        destino="$raiz/etc/$a"
+        # Um arquivo de verdade aqui foi a pessoa que escreveu: não é nosso para apagar.
+        if [ -e "$destino" ] && [ ! -L "$destino" ]; then
+            echo "$destino foi escrito por você. Tire-o de lá para usar este comando." >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$destino")"
+        case "$1:$vem" in
+        ligar:ligado | desligar:desligado) rm -f "$destino" ;;
+        desligar:ligado) ln -sfn /dev/null "$destino" ;;
+        ligar:desligado) ln -sfn "$guardados/$(basename "$a")" "$destino" ;;
+        esac
+    done
+    echo "Pronto. Vale depois de reiniciar."
+}
+
+case "${1:-}" in
+"") mostrar ;;
+ligar | desligar) [ $# = 2 ] || { echo "Falta o nome do ajuste." >&2; exit 2; }; mudar "$1" "$2" ;;
+*) sed -n '2,6s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

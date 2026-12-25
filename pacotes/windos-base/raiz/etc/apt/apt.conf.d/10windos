@@ -1,0 +1,3 @@
+// O apt não procura, não baixa e não instala nada sozinho. A Wind é o lugar de atualizar.
+// Para voltar ao jeito do Debian: "1" aqui, e sudo systemctl unmask apt-daily.timer apt-daily-upgrade.timer
+APT::Periodic::Enable "0";

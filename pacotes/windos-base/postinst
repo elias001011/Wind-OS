@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+# Os relógios que acordam o computador para procurar atualização ou refazer índices. O índice dos manuais já é refeito
+# a cada instalação, e o e2scrub só serve para ext4 sobre LVM. Ficam a cópia diária da lista de pacotes e a limpeza
+# semanal do SSD. Só na primeira instalação: quem religar algum continua com ele.
+if [ "$1" = configure ] && [ -z "$2" ]; then
+    for t in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer; do
+        systemctl mask --quiet "$t" 2>/dev/null || true
+        [ ! -d /run/systemd/system ] || systemctl stop --quiet "$t" 2>/dev/null || true
+    done
+fi

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Monta os pacotes do WindOS em dist/. Não compila nada: são textos, regras e listas de dependências.
+#
+#   ./empacotar.sh [pacote]...
+set -e
+cd "$(dirname "$0")"
+versao=$(cat VERSAO)
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+mkdir -p dist
+[ $# -gt 0 ] || set -- $(ls pacotes)
+for p in "$@"; do
+    r="$t/$p"
+    mkdir -p "$r/DEBIAN" "$r/usr/share/doc/$p"
+    [ ! -d "pacotes/$p/raiz" ] || cp -a "pacotes/$p/raiz/." "$r/"
+    # O git só guarda "é programa" ou não: as permissões saem daqui, e não de quem baixou o código.
+    find "$r" -type d -exec chmod 755 {} +
+    find "$r" -type f -perm -u+x -exec chmod 755 {} +
+    find "$r" -type f ! -perm -u+x -exec chmod 644 {} +
+    {
+        echo "WindOS, https://github.com/elias001011/WindOS"
+        echo "Copyright (C) 2026 Elias Nunes"
+        [ ! -f "pacotes/$p/copyright" ] || { echo; cat "pacotes/$p/copyright"; }
+    } > "$r/usr/share/doc/$p/copyright"
+    awk -v v="$versao" -v kb="$(du -sk --exclude=DEBIAN "$r" | cut -f1)" '
+        { print }
+        /^Package:/ { print "Version: " v; print "Maintainer: WindOS <windos@localhost>"; print "Installed-Size: " kb }
+    ' "pacotes/$p/control" > "$r/DEBIAN/control"
+    for s in preinst postinst prerm postrm triggers; do
+        [ ! -f "pacotes/$p/$s" ] || install -m "$([ $s = triggers ] && echo 644 || echo 755)" "pacotes/$p/$s" "$r/DEBIAN/$s"
+    done
+    # Arquivos em /etc são da pessoa: uma versão nova não passa por cima do que ela mudou.
+    # Os dois "issue" ficam de fora: são desvios de arquivos do Debian, e o dpkg os perderia ao remover o pacote.
+    [ ! -d "$r/etc" ] || (cd "$r" && find etc -type f ! -name 'issue*' | sort | sed 's|^|/|') > "$r/DEBIAN/conffiles"
+    arq=$(sed -n 's/^Architecture: //p' "pacotes/$p/control")
+    rm -f dist/"${p}"_*.deb
+    dpkg-deb --root-owner-group -Zxz --build "$r" "dist/${p}_${versao}_${arq}.deb" >/dev/null
+    echo "dist/${p}_${versao}_${arq}.deb"
+done

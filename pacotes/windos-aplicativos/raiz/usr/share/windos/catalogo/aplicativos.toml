@@ -1,0 +1,147 @@
+# Os aplicativos que o instalador do WindOS oferece.
+#
+# Aqui fica só o que é escolha nossa: quais são, em que tela aparecem e o nome curto. A origem, a versão, o tamanho e a
+# licença NÃO se escrevem aqui: "windos-aplicativos conferir" lê isso dos repositórios de verdade.
+#
+#   apt          pacotes que entram juntos; o primeiro é o aplicativo, os outros são o que ele precisa para ficar inteiro
+#   flatpak      o nome dele no Flathub
+#   preferida    qual vem marcada quando existe nos dois: "apt" (o padrão) ou "flatpak"
+#   repositorio  repositório do próprio fabricante, descrito em repositorios/<nome>.toml. Sem isso, o pacote apt tem de
+#                vir do Debian: se aparecer em outro lugar, a conferência falha
+#   completo     instala também o que o pacote recomenda
+#   i386         precisa dos pacotes de 32 bits
+
+# Básicos: vêm marcados na tela do pacote da Wind e podem ser desmarcados.
+
+[navegador]
+grupo = "basico"
+nome = "Brave Origin"
+funcao = { pt = "Navegador", en = "Browser" }
+apt = ["brave-origin"]
+repositorio = "brave"
+
+[arquivos]
+grupo = "basico"
+nome = "Nemo"
+funcao = { pt = "Arquivos", en = "Files" }
+apt = ["nemo", "nemo-fileroller"]
+
+[compactados]
+grupo = "basico"
+nome = "File Roller"
+funcao = { pt = "Compactados", en = "Archives" }
+apt = ["file-roller", "7zip", "unzip", "zip"]
+flatpak = "org.gnome.FileRoller"
+
+[fotos]
+grupo = "basico"
+nome = "Loupe"
+funcao = { pt = "Fotos", en = "Photos" }
+apt = ["loupe"]
+flatpak = "org.gnome.Loupe"
+
+[videos]
+grupo = "basico"
+nome = "Celluloid"
+funcao = { pt = "Vídeos e música", en = "Videos and music" }
+apt = ["celluloid"]
+flatpak = "io.github.celluloid_player.Celluloid"
+
+[pdf]
+grupo = "basico"
+nome = "Papers"
+funcao = { pt = "PDF", en = "PDF" }
+apt = ["papers"]
+flatpak = "org.gnome.Papers"
+
+[texto]
+grupo = "basico"
+nome = { pt = "Editor de texto", en = "Text Editor" }
+funcao = { pt = "Notas", en = "Notes" }
+apt = ["gnome-text-editor"]
+flatpak = "org.gnome.TextEditor"
+
+[calculadora]
+grupo = "basico"
+nome = { pt = "Calculadora", en = "Calculator" }
+funcao = { pt = "Contas", en = "Math" }
+apt = ["gnome-calculator"]
+flatpak = "org.gnome.Calculator"
+
+[terminal]
+grupo = "basico"
+nome = "Ptyxis"
+funcao = { pt = "Terminal", en = "Terminal" }
+apt = ["ptyxis"]
+flatpak = "app.devsuite.Ptyxis"
+
+[loja]
+grupo = "basico"
+nome = { pt = "Loja do GNOME", en = "GNOME Software" }
+funcao = { pt = "Baixar aplicativos", en = "Get apps" }
+apt = ["gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak"]
+
+[monitor]
+grupo = "basico"
+nome = "Resources"
+funcao = { pt = "Uso do computador", en = "Computer usage" }
+apt = ["resources"]
+flatpak = "net.nokyan.Resources"
+
+# Extras: nada vem marcado, e só aparecem com internet.
+
+[steam]
+grupo = "jogos"
+nome = "Steam"
+funcao = { pt = "Loja e biblioteca de jogos", en = "Game store and library" }
+apt = ["steam-installer", "mesa-vulkan-drivers:i386", "libgl1-mesa-dri:i386"]
+flatpak = "com.valvesoftware.Steam"
+completo = true
+i386 = true
+
+[heroic]
+grupo = "jogos"
+nome = "Heroic"
+funcao = { pt = "Jogos da Epic, GOG e Amazon", en = "Epic, GOG and Amazon games" }
+flatpak = "com.heroicgameslauncher.hgl"
+
+[lutris]
+grupo = "jogos"
+nome = "Lutris"
+funcao = { pt = "Junta jogos de várias lojas", en = "Games from many stores in one place" }
+apt = ["lutris"]
+flatpak = "net.lutris.Lutris"
+completo = true
+
+[mangohud]
+grupo = "jogos"
+nome = "MangoHud"
+funcao = { pt = "FPS e temperatura na tela", en = "FPS and temperature on screen" }
+apt = ["mangohud", "mangohud:i386"]
+i386 = true
+
+[discord]
+grupo = "internet"
+nome = "Discord"
+funcao = { pt = "Conversa por voz e texto", en = "Voice and text chat" }
+flatpak = "com.discordapp.Discord"
+
+[torrent]
+grupo = "internet"
+nome = "qBittorrent"
+funcao = { pt = "Baixar torrents", en = "Torrent downloads" }
+apt = ["qbittorrent"]
+flatpak = "org.qbittorrent.qBittorrent"
+
+[escritorio]
+grupo = "trabalho"
+nome = "LibreOffice"
+funcao = { pt = "Textos, planilhas e apresentações", en = "Documents, spreadsheets and slides" }
+apt = ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk4", "libreoffice-l10n-pt-br"]
+flatpak = "org.libreoffice.LibreOffice"
+
+[discos]
+grupo = "sistema"
+nome = { pt = "Discos", en = "Disks" }
+funcao = { pt = "Formatar pendrives e ver discos", en = "Format USB drives and check disks" }
+apt = ["gnome-disk-utility"]

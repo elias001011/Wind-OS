@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+# O nome do sistema é do base-files, do Debian. O arquivo dele é guardado ao lado, e o nosso fica no lugar,
+# também depois de uma atualização do base-files. O original é copiado, e não movido: em nenhum momento falta.
+if [ "$1" = install ]; then
+    for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
+        [ ! -e "$f" ] || [ -e "$f.debian" ] || cp -a "$f" "$f.debian"
+        dpkg-divert --quiet --package windos-base --add --no-rename --divert "$f.debian" "$f"
+    done
+fi

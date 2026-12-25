@@ -1,0 +1,10 @@
+[general]
+# As regras de senha ficam em /etc/pam.d/windos-login: as do greetd, mais o chaveiro, que abre junto com a conta.
+service = "windos-login"
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "labwc -C /usr/share/windos/login/labwc -s /usr/share/windos/login/tela"
+user = "_greetd"
