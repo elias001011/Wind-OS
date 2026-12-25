@@ -88,7 +88,7 @@ def sistema():
         (pasta / "greetd.toml").write_text(modelo + f'\n[initial_session]\ncommand = "wind-session"\nuser = "{gs.value("username")}"\n')
         servico = raiz / "etc/systemd/system/greetd.service.d"
         servico.mkdir(parents=True, exist_ok=True)
-        (servico / "entrar-direto.conf").write_text("# Criado pelo instalador: entrar sem pedir a senha ao ligar. Apague para voltar a pedir.\n"
+        (servico / "zz-entrar-direto.conf").write_text("# Criado pelo instalador: entrar sem pedir a senha ao ligar. Apague para voltar a pedir.\n"
                                                    "[Service]\nExecStart=\nExecStart=greetd --config /etc/windos/greetd.toml\n")
 
     dentro("update-initramfs", "-c", "-k", "all")
