@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Install WindOS
-Name[pt]=Instalar o WindOS
-Name[pt_BR]=Instalar o WindOS
-Comment=Put WindOS on this computer
-Comment[pt_BR]=Pôr o WindOS neste computador
+Name=Install Wind OS
+Name[pt]=Instalar o Wind OS
+Name[pt_BR]=Instalar o Wind OS
+Comment=Put Wind OS on this computer
+Comment[pt_BR]=Pôr o Wind OS neste computador
 Exec=windos-instalador
 Icon=system-software-install
 Categories=System;

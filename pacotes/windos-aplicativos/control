@@ -3,6 +3,6 @@ Architecture: all
 Section: admin
 Depends: python3 (>= 3.11), python3-apt
 Recommends: flatpak
-Description: catálogo de aplicativos do WindOS
+Description: catálogo de aplicativos do Wind OS
  A lista de aplicativos que o instalador oferece e o comando windos-aplicativos, que
  mostra de onde vem cada um (Debian, Flathub ou site oficial) e instala os escolhidos.

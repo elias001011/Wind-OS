@@ -1,8 +1,8 @@
-# WindOS
+# Wind OS
 
-Debian Testing com o ambiente [Wind](https://github.com/elias001011/WindDE), ajustes para jogos copiados do CachyOS e nada rodando sem você pedir. Em construção: ainda não há versão para baixar.
+Debian Testing com o ambiente [Wind](https://github.com/elias001011/Wind-DE), ajustes para jogos copiados do CachyOS e nada rodando sem você pedir. Em construção: ainda não há versão para baixar.
 
-O kernel, os drivers e quase todos os programas são os do Debian, sem recompilar. O WindOS é um punhado de pacotes por cima:
+O kernel, os drivers e quase todos os programas são os do Debian, sem recompilar. O Wind OS é um punhado de pacotes por cima:
 
 | Pacote | O que traz |
 |---|---|
@@ -11,9 +11,11 @@ O kernel, os drivers e quase todos os programas são os do Debian, sem recompila
 | `windos-aplicativos` | O catálogo de aplicativos, com a origem de cada um |
 | `windos-sistema` | Kernel, firmware, vídeo, som, rede e codecs, sem ambiente gráfico |
 | `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
+| `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
+| `windos-instalador` | As telas do instalador. Só vai no pendrive |
 | `windos-jogos` | Opcional: vídeo em 32 bits, MangoHud e gamescope |
 
-## Transformar um Debian Testing em WindOS
+## Transformar um Debian Testing em Wind OS
 
 Ponha em `dist/` o pacote da Wind (`wind_*_amd64.deb`) e rode:
 

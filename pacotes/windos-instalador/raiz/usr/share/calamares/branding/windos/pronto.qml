@@ -6,7 +6,7 @@ import "."
 Pagina {
     id: p
     readonly property bool falhou: config.failed
-    titulo: falhou ? t("A instalação parou", "The installation stopped") : t("O WindOS está instalado", "WindOS is installed")
+    titulo: falhou ? t("A instalação parou", "The installation stopped") : t("O Wind OS está instalado", "Wind OS is installed")
     detalhe: falhou ? config.failureMessage : t("Ao reiniciar, tire o pendrive.", "Remove the drive when the computer restarts.")
     Column {
         width: parent.width

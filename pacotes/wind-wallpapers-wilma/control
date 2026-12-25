@@ -1,0 +1,7 @@
+Package: wind-wallpapers-wilma
+Architecture: all
+Section: graphics
+Recommends: wind
+Description: fotos de fundo para a Wind
+ 22 fotos do Unsplash, as mesmas da coleção do Linux Mint 22, reduzidas para 4K.
+ Aparecem em Configurações, Aparência. O fundo padrão continua o da Wind.

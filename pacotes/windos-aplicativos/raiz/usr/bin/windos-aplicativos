@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Mostra os aplicativos do catálogo do WindOS, de onde vem cada um, e instala os escolhidos.
+"""Mostra os aplicativos do catálogo do Wind OS, de onde vem cada um, e instala os escolhidos.
 
   windos-aplicativos listar [--grupo G] [--json]   a lista, com a origem de cada um
   windos-aplicativos conferir                      lê os repositórios de novo e guarda o resultado (administrador)
@@ -175,8 +175,13 @@ def rodar(*comando):
 
 def ligar_repositorio(nome):
     """Põe a fonte do fabricante no apt. Diz se mudou algo."""
-    destino = FONTES / f"{nome}.sources"
-    conteudo = ler_repositorio(nome)["fonte"].lstrip()
+    r = ler_repositorio(nome)
+    destino = FONTES / f"{r['arquivo']}.sources"
+    conteudo = r["fonte"].lstrip()
+    # A primeira chave vai com o catálogo. Depois, quem cuida dela é o pacote do fabricante.
+    chave = Path(r["chave"])
+    if not chave.exists():
+        chave.write_bytes((DADOS / f"repositorios/{nome}.gpg").read_bytes())
     if destino.exists() and destino.read_text() == conteudo:
         return False
     destino.write_text(conteudo)

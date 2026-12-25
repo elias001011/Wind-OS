@@ -1,6 +1,0 @@
-<?xml version="1.0"?>
-<!-- Só a tela de entrada roda aqui: nenhum atalho de abrir programa. -->
-<labwc_config>
-  <keyboard><keybind key="A-F4"><action name="None"/></keybind></keyboard>
-  <mouse><context name="Root"/></mouse>
-</labwc_config>

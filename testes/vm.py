@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Liga a ISO ou um disco em uma máquina virtual e manda nela. Usado pelos testes.
 
-  vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede]
+  vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede] [--hora-local]
   vm.py foto PASTA arquivo.png
   vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
   vm.py digitar PASTA "texto"
@@ -47,7 +47,7 @@ def ligar(pasta, args):
     op = {"--mem": "4096"}
     discos, i = [], 0
     while i < len(args):
-        if args[i] in ("--bios", "--seguro", "--sem-rede"):
+        if args[i] in ("--bios", "--seguro", "--sem-rede", "--hora-local"):
             op[args[i]] = True
             i += 1
         else:
@@ -72,6 +72,10 @@ def ligar(pasta, args):
         if seguro:
             c += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
         c += ["-drive", f"if=pflash,format=raw,readonly=on,file={codigo}", "-drive", f"if=pflash,format=raw,file={pasta}/uefi"]
+    if op.get("--hora-local"):
+        # O relógio da placa como o Windows deixa: na hora de Brasília, e não na universal.
+        agora = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 3 * 3600))
+        c += ["-rtc", f"base={agora}"]
     # A ISO entra como pendrive, que é como ela vai ser usada.
     if "--iso" in op:
         c += ["-drive", f"if=none,id=iso,format=raw,readonly=on,file={op['--iso']}", "-device", "qemu-xhci",
