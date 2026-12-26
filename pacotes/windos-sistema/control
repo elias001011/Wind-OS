@@ -13,12 +13,12 @@ Depends: windos-base, windos-ajustes, windos-aplicativos, windos-copia,
  udisks2, btrfs-progs, dosfstools, e2fsprogs, exfatprogs, ntfs-3g, fuse3,
  network-manager, wpasupplicant, wireless-regdb, iproute2, iputils-ping, bluez,
  pipewire, pipewire-pulse, pipewire-alsa, wireplumber, libspa-0.2-bluetooth, rtkit, alsa-ucm-conf, alsa-utils,
- mesa-vulkan-drivers, mesa-va-drivers, libgl1-mesa-dri, libegl-mesa0, libglx-mesa0,
+ mesa-vulkan-drivers, mesa-va-drivers, intel-media-va-driver, libgl1-mesa-dri, libegl-mesa0, libglx-mesa0,
  gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly,
  gstreamer1.0-libav, gstreamer1.0-pipewire, gstreamer1.0-gl,
  plymouth, plymouth-label, fontconfig,
  grub-common, grub2-common, grub-pc-bin, grub-efi-amd64-bin, grub-efi-amd64-signed, shim-signed, efibootmgr, os-prober, ucf, gettext-base,
- power-profiles-daemon, gamemode, fwupd, fwupd-signed, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji
+ power-profiles-daemon, gamemode, fwupd, fwupd-signed, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji, fonts-droid-fallback
 Description: o sistema do Wind OS, sem ambiente gráfico
  Kernel e firmware do Debian, vídeo da AMD e da Intel, som, rede, Bluetooth, codecs
  e Flatpak. Serve de base para a Wind e para os outros ambientes.

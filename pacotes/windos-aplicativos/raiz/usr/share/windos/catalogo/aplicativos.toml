@@ -184,7 +184,7 @@ grupo = "trabalho"
 nome = { pt = "Digitalizador", en = "Document Scanner" }
 funcao = { pt = "Digitalizar papéis", en = "Scan documents" }
 icone = "org.gnome.SimpleScan"
-apt = ["simple-scan"]
+apt = ["simple-scan", "sane-airscan"]
 flatpak = "org.gnome.SimpleScan"
 offline = true
 
@@ -264,7 +264,7 @@ offline = true
 grupo = "jogos"
 nome = "Steam"
 funcao = { pt = "Loja e biblioteca de jogos", en = "Game store and library" }
-apt = ["steam-installer", "mesa-vulkan-drivers:i386", "libgl1-mesa-dri:i386"]
+apt = ["steam-installer", "steam-devices", "mesa-vulkan-drivers:i386", "libgl1-mesa-dri:i386"]
 flatpak = "com.valvesoftware.Steam"
 completo = true
 i386 = true
