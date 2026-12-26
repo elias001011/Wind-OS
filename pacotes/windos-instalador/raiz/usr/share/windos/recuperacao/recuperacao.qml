@@ -24,7 +24,7 @@ Window {
     property var volta: ({})
 
     function gb(n) { return (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB").replace(".", en ? "." : ",") }
-    function quando(id) { var p = id.split("_"), d = p[0].split("-"), h = p[1].split("-"); return en ? p[0] + ", " + h[0] + ":" + h[1] : d[2] + "/" + d[1] + "/" + d[0] + ", " + h[0] + ":" + h[1] }
+    function quando(id) { var p = id.split("_"), d = p[0].split("-"), h = p[1].split("-"); return en ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d[1] - 1] + " " + +d[2] + ", " + d[0] + ", " + h[0] + ":" + h[1] : d[2] + "/" + d[1] + "/" + d[0] + ", " + h[0] + ":" + h[1] }
     function procurar() { Ajudante.pedir("/rec/sistemas", null, function (r) { sistemas = r || []; sistema = sistemas.length ? sistemas[0].uuid : ""; tela = sistemas.length ? "senha" : "nenhum" }) }
     function olhar(depois) { Ajudante.pedir("/rec/olhar", null, function (r) { if (r) dados = r; tela = depois }) }
     function verReinstalar() { Ajudante.pedir("/rec/reinstalar-ver", null, function (r) { if (r) { volta = r; tela = "reinstalar" } }) }

@@ -163,6 +163,11 @@ def entrar(d):
             erradas.append(time.monotonic())
             return {"certo": False}
         aberto["uuid"] = uuid
+        # A data das cópias é a do fuso do sistema instalado, não a do pendrive.
+        fuso = os.readlink(ALVO / "etc/localtime").partition("zoneinfo/")[2] if (ALVO / "etc/localtime").is_symlink() else ""
+        if re.fullmatch(r"[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}", fuso):
+            os.environ["TZ"] = fuso
+            time.tzset()
         return {"certo": True}
 
 
