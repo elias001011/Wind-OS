@@ -12,7 +12,9 @@ Cartao {
     signal escolher
     width: parent ? parent.width : 0
     readonly property real cabeca: 72 + expl.height - uma.height
-    height: cabeca + (extra.visible && extra.height > 0 ? extra.height + 18 : 0)
+    // O childrenRect conta também o que está escondido.
+    readonly property bool temMais: extra.children.length > 0 && extra.children[0].visible
+    height: cabeca + (temMais ? extra.height + 18 : 0)
     opacity: pode ? 1 : 0.6
     activeFocusOnTab: pode
     Keys.onSpacePressed: escolher()

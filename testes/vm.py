@@ -58,7 +58,7 @@ def ligar(pasta, args):
     kvm = os.access("/dev/kvm", os.W_OK)
     c = ["qemu-system-x86_64", "-machine", "q35,smm=on" if op.get("--seguro") else "q35", "-smp", str(min(4, os.cpu_count())),
          "-m", op["--mem"], *(["-enable-kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", os.environ.get("CPU", "Nehalem")]),
-         "-device", "virtio-vga,xres=1280,yres=800", "-display", "none", "-device", "virtio-tablet", "-device", "virtio-keyboard",
+         "-device", "virtio-vga,xres={},yres={}".format(*os.environ.get("TELA", "1280x800").split("x")), "-display", "none", "-device", "virtio-tablet", "-device", "virtio-keyboard",
          "-audiodev", f"wav,id=som,path={pasta}/som.wav", "-device", "intel-hda", "-device", "hda-duplex,audiodev=som",
          "-qmp", f"unix:{pasta}/qmp,server,nowait", "-chardev", f"socket,id=ser,path={pasta}/serial,server=on,wait=off,logfile={pasta}/serial.txt", "-serial", "chardev:ser",
          "-device", "virtio-rng-pci", "-pidfile", f"{pasta}/pid", "-daemonize"]
@@ -163,7 +163,7 @@ def main():
         digitar(q, args[0])
     elif acao == "clicar":
         x, y = int(args[0]), int(args[1])
-        w, h = (int(args[2]), int(args[3])) if len(args) > 3 else (1280, 800)
+        w, h = (int(args[2]), int(args[3])) if len(args) > 3 else tuple(int(n) for n in os.environ.get("TELA", "1280x800").split("x"))
         q("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": x * 32767 // w}},
                                       {"type": "abs", "data": {"axis": "y", "value": y * 32767 // h}}])
         time.sleep(0.2)
