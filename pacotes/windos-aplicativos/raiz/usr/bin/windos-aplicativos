@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -99,15 +100,21 @@ def do_apt(app, cache):
 def baixar(app, pasta):
     """O .deb da última versão estável, da página do projeto no GitHub, conferido com a soma que ela publica."""
     pagina = f"https://github.com/{app['github']}/releases"
-    abrir = lambda endereco: urllib.request.urlopen(endereco, timeout=60)
+    versoes = []
+
+    class Caminho(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            versoes.extend(re.findall(r"/releases/download/([^/]+)/", newurl))
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    abrir = lambda endereco: urllib.request.build_opener(Caminho).open(endereco, timeout=60).read()
     try:
-        # "latest" leva à última estável; as de teste ficam de fora.
-        versao = abrir(f"{pagina}/latest").geturl().rsplit("/", 1)[1]
-        arquivo = app["arquivo"].replace("{versao}", versao.removeprefix("v"))
-        linhas = abrir(f"{pagina}/download/{versao}/{app['somas']}").read().decode().splitlines()
+        # "latest" leva à última estável; as de teste ficam de fora. O desvio diz qual é ela.
+        linhas = abrir(f"{pagina}/latest/download/{app['somas']}").decode().splitlines()
         somas = {l.split()[1].lstrip("*"): l.split()[0] for l in linhas if len(l.split()) == 2}
-        dados = abrir(f"{pagina}/download/{versao}/{arquivo}").read()
-    except (OSError, ValueError) as e:
+        versao = versoes[0]
+        arquivo = app["arquivo"].replace("{versao}", versao.removeprefix("v"))
+        dados = abrir(f"{pagina}/download/{versao}/{arquivo}")
+    except (OSError, ValueError, IndexError) as e:
         raise Erro(f"{app['nome']}: a página do projeto não respondeu ({e})")
     if hashlib.sha256(dados).hexdigest() != somas.get(arquivo):
         raise Erro(f"{app['nome']}: o arquivo baixado não confere com a soma publicada")

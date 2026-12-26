@@ -106,7 +106,7 @@ flatpak = "net.nokyan.Resources"
 [celular]
 grupo = "basico"
 nome = "KDE Connect"
-funcao = { pt = "Celular no computador", en = "Your phone on the computer" }
+funcao = { pt = "Celular no computador", en = "Link your phone" }
 apt = ["kdeconnect"]
 
 [impressoras]
@@ -166,7 +166,7 @@ offline = true
 [camera]
 grupo = "midia"
 nome = { pt = "Câmera", en = "Camera" }
-funcao = { pt = "Fotos e vídeos da webcam", en = "Webcam photos and videos" }
+funcao = { pt = "Fotos da webcam", en = "Webcam photos" }
 icone = "org.gnome.Snapshot"
 apt = ["gnome-snapshot"]
 flatpak = "org.gnome.Snapshot"
@@ -238,7 +238,7 @@ offline = true
 [caracteres]
 grupo = "sistema"
 nome = { pt = "Caracteres", en = "Characters" }
-funcao = { pt = "Símbolos e letras especiais", en = "Symbols and special letters" }
+funcao = { pt = "Símbolos e letras", en = "Symbols and letters" }
 icone = "accessories-character-map"
 apt = ["gucharmap"]
 offline = true
@@ -265,13 +265,13 @@ i386 = true
 [heroic]
 grupo = "jogos"
 nome = "Heroic"
-funcao = { pt = "Jogos da Epic, GOG e Amazon", en = "Epic, GOG and Amazon games" }
+funcao = { pt = "Epic, GOG e Amazon", en = "Epic, GOG and Amazon" }
 flatpak = "com.heroicgameslauncher.hgl"
 
 [lutris]
 grupo = "jogos"
 nome = "Lutris"
-funcao = { pt = "Junta jogos de várias lojas", en = "Games from many stores in one place" }
+funcao = { pt = "Jogos de várias lojas", en = "Games from many stores" }
 apt = ["lutris"]
 flatpak = "net.lutris.Lutris"
 completo = true
@@ -279,7 +279,7 @@ completo = true
 [mangohud]
 grupo = "jogos"
 nome = "MangoHud"
-funcao = { pt = "FPS e temperatura na tela", en = "FPS and temperature on screen" }
+funcao = { pt = "FPS e temperatura na tela", en = "FPS and temperatures" }
 apt = ["mangohud", "mangohud:i386"]
 i386 = true
 

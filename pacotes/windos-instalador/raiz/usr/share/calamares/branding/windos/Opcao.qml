@@ -11,7 +11,8 @@ Cartao {
     default property alias mais: extra.data
     signal escolher
     width: parent ? parent.width : 0
-    height: 72 + (extra.visible && extra.height > 0 ? extra.height + 18 : 0)
+    readonly property real cabeca: 72 + expl.height - uma.height
+    height: cabeca + (extra.visible && extra.height > 0 ? extra.height + 18 : 0)
     opacity: pode ? 1 : 0.6
     activeFocusOnTab: pode
     Keys.onSpacePressed: escolher()
@@ -25,8 +26,9 @@ Cartao {
         width: parent.width - 116
         spacing: 4
         Texto { text: o.titulo; width: parent.width }
-        Texto { text: o.texto; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+        Texto { id: expl; text: o.texto; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
     }
     Marca { visible: o.pode; um: true; marcado: o.escolhido; anchors { right: parent.right; rightMargin: 20 } y: 22 }
-    Item { id: extra; visible: o.escolhido; x: 20; y: 72; width: parent.width - 40; height: childrenRect.height }
+    Texto { id: uma; visible: false; text: "A"; font: expl.font }
+    Item { id: extra; visible: o.escolhido; x: 20; y: o.cabeca; width: parent.width - 40; height: childrenRect.height }
 }

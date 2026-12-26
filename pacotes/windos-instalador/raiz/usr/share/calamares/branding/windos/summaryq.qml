@@ -54,7 +54,7 @@ Pagina {
         property string valor
         property bool alerta: false
         width: parent ? parent.width : 0
-        height: 44
+        height: 39
         Icone { x: 20; width: 20; nome: parent.icone; cor: parent.alerta ? Cores.aviso : Cores.apagado; anchors.verticalCenter: parent.verticalCenter }
         Texto { id: rot; x: 56; text: parent.rotulo; anchors.verticalCenter: parent.verticalCenter }
         Texto { text: parent.valor; color: parent.alerta ? Cores.aviso : Cores.apagado; width: parent.width - rot.x - rot.implicitWidth - 40; horizontalAlignment: Text.AlignRight; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }

@@ -25,3 +25,6 @@ QTabWidget::pane { border: none; }
 /* O botão de ver o registro é só para quem desenvolve; em uma falha, os detalhes aparecem na tela final. */
 #slideshow QToolBar { max-width: 0; max-height: 0; border: none; }
 QScrollBar:horizontal { background: transparent; height: 0; }
+/* Durante a instalação, a barra e a frase ficam na mesma coluna das outras telas. */
+#exec-progress { margin: 0 56px; }
+#exec-message { margin: 10px 56px 30px 56px; color: #a3a4ad; }

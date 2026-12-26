@@ -113,7 +113,8 @@ mapfile -t extras < <(dentro "$W" windos-aplicativos pacotes)
 mkdir -p "$W/tmp/vazia/partial"
 # Os que vêm da página do próprio projeto, já conferidos com a soma que ela publica.
 mkdir "$W/tmp/soltos"
-mapfile -t soltos < <(dentro "$W" windos-aplicativos baixar /tmp/soltos)
+dentro "$W" windos-aplicativos baixar /tmp/soltos > "$t/soltos"
+mapfile -t soltos < "$t/soltos"
 dentro "$W" apt-get -q -y -o Dir::Cache::archives=/tmp/vazia --no-install-recommends --print-uris install "${extras[@]}" "${soltos[@]}" | awk "/^'http/ {print \$2}" > "$t/lista"
 dentro "$W" apt-get -q -y --no-install-recommends --download-only install "${extras[@]}" "${soltos[@]}"
 (cd "$W/var/cache/apt/archives" && xargs -a "$t/lista" cp -t "$t/iso/pacotes")
@@ -146,7 +147,7 @@ dentro "$V" sh -c 'cd /tmp && apt-get -q download grub-efi-amd64 grub-pc && mv g
 cp "$dist"/windos-partida_*.deb "$dist"/windos-kde_*.deb "$dist"/windos-cinnamon_*.deb "$V/usr/share/windos/instalador/pacotes/"
 # Quanto cada ambiente baixa, para o instalador dizer antes.
 for a in kde cinnamon; do
-    b=$(dentro "$V" sh -c "apt-get --print-uris -q -y --no-install-recommends install /usr/share/windos/instalador/pacotes/windos-${a}_*.deb" | awk "/^'http/ {s += \$(NF-1)} END {print s + 0}")
+    b=$(dentro "$V" sh -c "mkdir -p /tmp/vazia/partial; apt-get -o Dir::Cache::archives=/tmp/vazia --print-uris -q -y --no-install-recommends install /usr/share/windos/instalador/pacotes/windos-${a}_*.deb" | awk "/^'http/ {s += \$(NF-1)} END {print s + 0}")
     [ "$b" -gt 0 ] || { echo "O ambiente $a não instala" >&2; exit 1; }
     printf '"%s": %s\n' $a "$b"
 done | paste -sd, | sed 's/^/{/; s/$/}/' > "$V/usr/share/windos/instalador/ambientes.json"
