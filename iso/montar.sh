@@ -158,6 +158,8 @@ for deb in "$V"/usr/share/windos/instalador/pacotes/{grub,windos-partida}*.deb; 
     done
 done
 rsync -rl --chmod=D755,Fu=rwX,Fgo=rX "$iso/vivo/" "$V/"
+# O nome próprio dá o ícone certo na barra. Nasce aqui porque muitos programas não extraem um atalho para fora da pasta.
+ln -sf /usr/lib/qt6/bin/qml "$V/usr/share/windos/vivo/windos-boas-vindas"
 chmod 440 "$V/etc/sudoers.d/vivo"
 dentro "$V" useradd --create-home --shell /bin/bash --comment "Wind OS" --groups sudo,audio,video,netdev,plugdev,input windos
 dentro "$V" passwd --quiet --delete windos
