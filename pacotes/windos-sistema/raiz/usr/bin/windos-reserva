@@ -1,0 +1,62 @@
+#!/bin/sh
+# O espaço que o sistema guarda para si: sem nenhum espaço livre, a sessão não consegue nem abrir.
+#
+#   windos-reserva            mostra quanto está guardado e quanto está livre, em bytes
+#   windos-reserva definir N  guarda N gigabytes (0 desliga); pede administrador
+#   windos-reserva arrumar    roda ao ligar: com o disco cheio, solta a reserva; com espaço de volta, guarda de novo
+#
+# É um arquivo do tamanho da reserva, já ocupado de verdade. Fica em /var/cache, que não entra nas cópias do sistema: ao
+# apagar, o espaço volta na hora.
+set -e
+arquivo=/var/cache/windos/reserva
+conf=/etc/windos/reserva
+aviso=/run/windos/disco-cheio
+gb=1000000000
+livre() { df --output=avail -B1 /var/cache | tail -n 1 | tr -d ' '; }
+total() { df --output=size -B1 /var/cache | tail -n 1 | tr -d ' '; }
+tem() { stat -c %s $arquivo 2>/dev/null || echo 0; }
+# Sem escolha da pessoa: 2% do disco, de 1 a 5 GB.
+quer() {
+    n=$(cat $conf 2>/dev/null || true)
+    case "$n" in
+    "" | *[!0-9]*) n=$(($(total) / 50)); [ "$n" -gt $gb ] || n=$gb; [ "$n" -lt $((5 * gb)) ] || n=$((5 * gb)); echo "$n" ;;
+    *) echo $((n * gb)) ;;
+    esac
+}
+guardar() {
+    n=$(quer)
+    [ "$n" != "$(tem)" ] || return 0
+    rm -f $arquivo
+    [ "$n" -gt 0 ] || return 0
+    # Só guarda se depois ainda sobrar com folga.
+    [ "$(livre)" -gt $((n * 2)) ] || return 0
+    mkdir -p "$(dirname $arquivo)"
+    : > $arquivo
+    chmod 600 $arquivo
+    chattr +C $arquivo 2>/dev/null || true
+    fallocate -l "$n" $arquivo || rm -f $arquivo
+}
+case "${1:-estado}" in
+estado) echo "guardado=$(tem) livre=$(livre) escolhido=$(quer)" ;;
+arrumar)
+    mkdir -p /run/windos
+    rm -f $aviso
+    if [ "$(livre)" -lt $((gb / 2)) ]; then
+        rm -f $arquivo
+        sync -f /var/cache
+        # Quem mostra o aviso é o ambiente gráfico.
+        livre > $aviso
+    else
+        guardar
+    fi
+    ;;
+definir)
+    [ "$(id -u)" = 0 ] || { echo "Precisa ser administrador." >&2; exit 1; }
+    case "$2" in "" | *[!0-9]* | ???*) echo "Diga quantos gigabytes, de 0 a 99." >&2; exit 2 ;; esac
+    [ $(($2 * gb)) -le $(($(total) / 4)) ] || { echo "É mais de um quarto do disco." >&2; exit 2; }
+    mkdir -p "$(dirname $conf)"
+    echo "$2" > $conf
+    guardar
+    ;;
+*) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

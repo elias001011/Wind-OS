@@ -1,0 +1,9 @@
+#!/bin/sh
+# O kernel escolhido na recuperação liga primeiro, até chegar um mais novo que os de quando ele foi escolhido.
+set -e
+[ -r /var/lib/windos/kernel-escolhido ] || exit 0
+read -r versao mais_novo < /var/lib/windos/kernel-escolhido
+[ "$(cd /boot && ls vmlinuz-* | sed 's/^vmlinuz-//' | sort -V | tail -n 1)" = "$mais_novo" ] || exit 0
+[ "$versao" != "$mais_novo" ] || exit 0
+. /usr/lib/windos/entrada-do-menu
+entrada "Wind OS (${versao%%+*})" "$versao"

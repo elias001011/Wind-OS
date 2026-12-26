@@ -1,0 +1,6 @@
+#!/bin/sh
+# Abre junto com a sessão do pendrive.
+r=0
+QT_QPA_PLATFORM=wayland /usr/share/windos/vivo/windos-boas-vindas /usr/share/windos/vivo/boas-vindas.qml || r=$?
+[ $r != 10 ] || exec windos-instalador
+[ $r != 11 ] || exec windos-recuperacao

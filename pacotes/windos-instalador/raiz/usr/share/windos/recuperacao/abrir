@@ -1,0 +1,8 @@
+#!/bin/sh
+export QT_QPA_PLATFORM=wayland QML_DISABLE_DISK_CACHE=1
+i=0
+while [ ! -e /run/windos-instalador/porta.js ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done
+while :; do
+    /usr/share/windos/recuperacao/windos-recuperacao /usr/share/windos/recuperacao/recuperacao.qml -- --tela-cheia
+    sleep 1
+done

@@ -1,9 +1,10 @@
 """O GRUB. Com UEFI, a versão assinada, que liga com Secure Boot. Nunca troca o arquivo de partida de outro sistema."""
+import shutil
 import subprocess
 from pathlib import Path
 
 import libcalamares
-from libcalamares.utils import debug, target_env_process_output
+from libcalamares.utils import debug, target_env_process_output, warning
 
 gs = libcalamares.globalstorage
 PACOTES = Path("/usr/share/windos/instalador/pacotes")
@@ -27,6 +28,30 @@ def por_pacote(raiz, nome):
         dentro("dpkg", "-i", f"/tmp/{achado.name}")
     finally:
         copia.unlink()
+
+
+def guardar_recuperacao(raiz):
+    """A imagem do pendrive, sem os programas a mais, fica ao lado do sistema: é a Recuperação do menu de ligar."""
+    particao = next(p for p in gs.value("partitions") if p.get("mountPoint") == "/")
+    if particao["fs"] != "btrfs":
+        return
+    topo = Path("/run/windos-topo")
+    topo.mkdir(exist_ok=True)
+    subprocess.run(["mount", "-t", "btrfs", "-o", "subvolid=5", particao["device"], str(topo)], check=True)
+    try:
+        if shutil.disk_usage(topo).free < 6e9:
+            return
+        pasta = topo / "@recuperacao/live"
+        pasta.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["rsync", "-rt", "/run/live/medium/live/", f"{pasta}/"], check=True, capture_output=True, text=True)
+        (raiz / "var/lib/windos").mkdir(parents=True, exist_ok=True)
+        (raiz / "var/lib/windos/recuperacao").write_text(Path("/run/live/medium/.disk/info").read_text())
+    except (OSError, subprocess.CalledProcessError) as e:
+        # Falta a Recuperação, mas o sistema está inteiro.
+        warning(f"windos: sem a recuperação no disco: {e}")
+        shutil.rmtree(topo / "@recuperacao", ignore_errors=True)
+    finally:
+        subprocess.run(["umount", str(topo)])
 
 
 def run():
@@ -56,6 +81,9 @@ def partida():
         debug(f"windos: debconf {selecao.returncode}")
         por_pacote(raiz, "grub-pc")
         dentro("grub-install", "--target=i386-pc", "--recheck", disco)
-    libcalamares.job.setprogress(0.6)
+    libcalamares.job.setprogress(0.3)
+    por_pacote(raiz, "windos-partida")
+    guardar_recuperacao(raiz)
+    libcalamares.job.setprogress(0.8)
     dentro("env", "LC_ALL=" + ("en_US.UTF-8" if gs.value("windos_idioma") == "en" else "pt_BR.UTF-8"), "update-grub")
     return None

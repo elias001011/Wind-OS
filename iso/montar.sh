@@ -40,6 +40,9 @@ abrir() {
     mkdir "$1/tmp/dist"; mount --bind "$dist" "$1/tmp/dist"
 }
 fechar() {
+    # O flatpak deixa um "gpg-agent" aberto lá dentro, que seguraria as pastas.
+    for p in /proc/[0-9]*; do case "$(readlink "$p/root")" in "$1" | "$1"/*) kill "${p#/proc/}" 2>/dev/null || true ;; esac; done
+    sleep 1
     awk -v t="$1/" 'index($2, t) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount
     rm -f "$1/usr/sbin/policy-rc.d" "$1/etc/apt/apt.conf.d/99rede" "$1/etc/resolv.conf"
     rm -rf "$1"/var/lib/apt/lists/* "$1"/var/cache/apt/*.bin "$1"/var/cache/apt/archives/*.deb "$1"/var/log/{apt,dpkg.log,alternatives.log,bootstrap.log} \
@@ -90,12 +93,29 @@ abrir "$W"
 printf 'update_initramfs=no\n' > "$W/etc/initramfs-tools/update-initramfs.conf.vivo"
 mv "$W/etc/initramfs-tools/update-initramfs.conf" "$W/tmp/uic"; mv "$W/etc/initramfs-tools/update-initramfs.conf.vivo" "$W/etc/initramfs-tools/update-initramfs.conf"
 dentro "$W" apt-get -q update
-dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/wind_*_amd64.deb'
+dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/windos-ambiente_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/wind_*_amd64.deb'
 sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
 dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
 # De onde vem cada um, para o instalador mostrar também sem internet.
 dentro "$W" windos-aplicativos conferir
 mv "$W/tmp/uic" "$W/etc/initramfs-tools/update-initramfs.conf"
+
+# Os programas que se escolhem no instalador sem internet. Ficam no pendrive como pacotes, fora do sistema que liga:
+# quem só testa não carrega nenhum deles.
+passo "Pacotes a mais"
+mkdir -p "$t/iso/pacotes"
+mapfile -t extras < <(dentro "$W" windos-aplicativos pacotes)
+mkdir -p "$W/tmp/vazia/partial"
+dentro "$W" apt-get -q -y -o Dir::Cache::archives=/tmp/vazia --no-install-recommends --print-uris install "${extras[@]}" | awk "/^'/ {print \$2}" > "$t/lista"
+dentro "$W" apt-get -q -y --no-install-recommends --download-only install "${extras[@]}"
+(cd "$W/var/cache/apt/archives" && xargs -a "$t/lista" cp -t "$t/iso/pacotes")
+mkdir "$W/tmp/pacotes"; mount --bind "$t/iso/pacotes" "$W/tmp/pacotes"
+dentro "$W" sh -c 'cd /tmp/pacotes && apt-ftparchive packages . > Packages && apt-ftparchive release . > /tmp/Release && mv /tmp/Release .'
+# Cada um tem de entrar sozinho só com o que está aqui.
+dentro "$W" sh -c 'mkdir -p /tmp/listas/partial; echo "deb [trusted=yes] file:/tmp/pacotes ./" > /tmp/pendrive.list
+    so="-o Dir::Etc::sourcelist=/tmp/pendrive.list -o Dir::Etc::sourceparts=- -o Dir::State::lists=/tmp/listas"
+    apt-get -q $so update
+    for p in "$@"; do apt-get -q -s $so --no-install-recommends install "$p" > /tmp/saida 2>&1 || { cat /tmp/saida; echo "Falta algo no pendrive para instalar $p" >&2; exit 1; }; done' - "${extras[@]}"
 fechar "$W"
 
 passo "Camada vivo"
@@ -104,13 +124,14 @@ mount -t overlay overlay -o "lowerdir=$t/wind/cima:$S,upperdir=$t/vivo/cima,work
 abrir "$V"
 dentro "$V" apt-get -q update
 instalar "$V" live-boot live-boot-initramfs-tools
-dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb'
+dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb gparted'
 # Os dois não cabem no mesmo sistema: vão guardados, e o instalador põe o que serve ao computador.
 mkdir -p "$V/usr/share/windos/instalador/pacotes"
 dentro "$V" sh -c 'cd /tmp && apt-get -q download grub-efi-amd64 grub-pc && mv grub-*.deb /usr/share/windos/instalador/pacotes/'
+cp "$dist"/windos-partida_*.deb "$V/usr/share/windos/instalador/pacotes/"
 # Eles entram no disco sem internet, então tudo de que dependem tem de estar na primeira camada.
 for deb in "$V"/usr/share/windos/instalador/pacotes/*.deb; do
-    dpkg-deb -f "$deb" Depends | tr ',' '\n' | sed 's/|.*//; s/(.*//; s/ //g' | while read -r p; do
+    dpkg-deb -f "$deb" Depends | tr ',' '\n' | grep -v 'grub-efi-amd64 | grub-pc' | sed 's/|.*//; s/(.*//; s/ //g' | while read -r p; do
         [ "$(dpkg-query --admindir="$S/var/lib/dpkg" -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" = "ii " ] || { echo "Falta $p para ${deb##*/}" >&2; exit 1; }
     done
 done
@@ -119,8 +140,10 @@ chmod 440 "$V/etc/sudoers.d/vivo"
 dentro "$V" useradd --create-home --shell /bin/bash --comment "Wind OS" --groups sudo,audio,video,netdev,plugdev,input windos
 dentro "$V" passwd --quiet --delete windos
 # No pendrive a tela não apaga sozinha: apagaria no meio da instalação.
-install -d "$V/home/windos/.config/wind"
-printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n' > "$V/home/windos/.config/wind/wind.conf"
+# O atalho de instalar fica na barra, e a janela "Testar ou instalar" abre junto.
+install -d "$V/home/windos/.config/wind" "$V/home/windos/.config/autostart"
+printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n\n[dock]\nfixados=windos-instalador.desktop;brave-origin.desktop;nemo.desktop;org.gnome.Ptyxis.desktop;\n' > "$V/home/windos/.config/wind/wind.conf"
+printf '[Desktop Entry]\nType=Application\nName=Wind OS\nExec=/usr/share/windos/vivo/boas-vindas\n' > "$V/home/windos/.config/autostart/windos-boas-vindas.desktop"
 dentro "$V" chown -R windos:windos /home/windos/.config
 ln -sf /usr/share/zoneinfo/America/Sao_Paulo "$V/etc/localtime"
 dentro "$V" update-initramfs -c -k all

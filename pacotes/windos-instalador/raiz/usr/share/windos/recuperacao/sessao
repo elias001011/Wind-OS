@@ -1,0 +1,3 @@
+#!/bin/sh
+# A sessão da Recuperação no menu de ligar: só a janela dela, em tela cheia, sem barra, menu nem atalhos.
+exec labwc -C /usr/share/windos/recuperacao/labwc -s /usr/share/windos/recuperacao/abrir

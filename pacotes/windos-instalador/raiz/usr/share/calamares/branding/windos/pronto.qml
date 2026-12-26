@@ -12,6 +12,7 @@ Pagina {
         width: parent.width
         spacing: 20
         Texto { visible: p.falhou; width: parent.width; text: config.failureDetails; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; maximumLineCount: 14 }
+        Texto { visible: !p.falhou && !!Global.value("windos_faltou"); width: parent.width; text: p.t("Estes não entraram, e dá para instalar depois pela loja: ", "These could not be added; you can get them later from the store: ") + Global.value("windos_faltou"); wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
         Row {
             spacing: 12
             Botao { principal: true; visible: !p.falhou; text: p.t("Reiniciar agora", "Restart now"); onClicked: { config.restartNowWanted = true; ViewManager.quit() } }

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Na Recuperação do menu de ligar, a conta do pendrive não pode nada: sem sudo, sem terminais em outras telas. Tudo o que
+# mexe no sistema passa pelo ajudante, que só atende depois da senha de um administrador.
+set -e
+rm -f /etc/sudoers.d/vivo /etc/polkit-1/rules.d/00-vivo.rules
+for g in sudo adm plugdev input; do gpasswd -d windos $g >/dev/null 2>&1 || true; done
+mkdir -p /run/systemd/logind.conf.d /run/systemd/system
+printf '[Login]\nNAutoVTs=0\nReserveVT=0\n' > /run/systemd/logind.conf.d/recuperacao.conf
+for u in getty@.service autovt@.service serial-getty@.service getty.target debug-shell.service; do ln -sf /dev/null "/run/systemd/system/$u"; done
+systemctl daemon-reload
+install -d -m 750 -g windos /run/windos-instalador
+echo /run/user/1000/wayland-0 > /run/windos-instalador/tela

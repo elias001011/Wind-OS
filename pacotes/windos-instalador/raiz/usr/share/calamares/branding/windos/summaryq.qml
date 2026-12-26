@@ -41,9 +41,8 @@ Pagina {
             aberto = true
         }
         conta = Global.value("username") + "@" + (Global.value("hostname") || "windos")
-        var todos = Global.value("windos_quantos") || 0
-        var ficam = todos - (Global.value("windos_fora") || "").split(" ").filter(Boolean).length
-        quantos = t(ficam + " de " + todos + " básicos", ficam + " of " + todos + " basic apps")
+        var n = (Global.value("windos_quantos") || "0 0").split(" ")
+        quantos = t(n[0] + " básicos", n[0] + " basic") + (n[1] > 0 ? t(" e " + n[1] + " a mais", " and " + n[1] + " more") : "")
     }
     component Dado: Item {
         property string icone

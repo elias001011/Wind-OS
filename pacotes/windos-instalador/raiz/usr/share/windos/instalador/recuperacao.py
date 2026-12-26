@@ -1,0 +1,429 @@
+"""Conserta um Wind OS já instalado, de fora dele. Usado pela Recuperação do menu de ligar e pela do pendrive.
+
+Antes de ler qualquer coisa de dentro do sistema, pede a senha de um administrador dele. Cada ação é uma função daqui, com
+o que vem da tela conferido: a tela não manda comando nenhum.
+"""
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+ALVO = Path("/run/windos-alvo")
+TOPO = Path("/run/windos-topo")
+COPIA = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
+KERNEL = re.compile(r"[\w.+~-]{3,80}")
+AMBIENTE = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive",
+            "APT_LISTCHANGES_FRONTEND": "none", "NEEDRESTART_MODE": "l"}
+
+
+class Erro(Exception):
+    pass
+
+
+aberto = {}       # o sistema em que a pessoa já entrou com a senha
+erradas = []      # quando foram as últimas senhas erradas
+tarefa = {"andando": False, "passo": "", "linhas": [], "erro": "", "pronto": ""}
+trava = threading.Lock()
+
+
+def rodar(*comando, entrada=None):
+    r = subprocess.run([str(c) for c in comando], capture_output=True, text=True, input=entrada, env=AMBIENTE)
+    if r.returncode:
+        raise Erro((r.stderr or r.stdout).strip()[-1500:] or f"{comando[0]} não funcionou")
+    return r.stdout
+
+
+# Achar e entrar.
+
+
+def sistemas(_=None):
+    """Os Wind OS instalados nos discos deste computador. Só o que serve para escolher: disco, tamanho e versão."""
+    achados = []
+    dados = json.loads(rodar("lsblk", "--json", "--bytes", "--output", "PATH,FSTYPE,UUID,SIZE,PKNAME,MODEL,TYPE"))
+    planos = []
+    def juntar(lista, modelo):
+        for d in lista:
+            m = d.get("model") or modelo
+            planos.append(d | {"model": m})
+            juntar(d.get("children", []), m)
+    juntar(dados["blockdevices"], "")
+    TOPO.mkdir(exist_ok=True)
+    for d in planos:
+        if d["fstype"] != "btrfs" or not d["uuid"] or any(a["uuid"] == d["uuid"] for a in achados):
+            continue
+        espia = Path(f"/run/windos-espia-{os.getpid()}")
+        espia.mkdir(exist_ok=True)
+        try:
+            rodar("mount", "-t", "btrfs", "-o", "ro,subvolid=5", d["path"], espia)
+        except Erro:
+            continue
+        try:
+            texto = (espia / "@/usr/lib/os-release").read_text()
+            if re.search(r"^ID=windos$", texto, re.M):
+                achados.append({"uuid": d["uuid"], "disco": (d["model"] or "").strip(), "tamanho": d["size"]})
+        except OSError:
+            pass
+        finally:
+            subprocess.run(["umount", str(espia)])
+    return achados
+
+
+def montar(uuid):
+    soltar()
+    disco = f"/dev/disk/by-uuid/{uuid}"
+    for pasta, opcoes in ((TOPO, "subvolid=5"), (ALVO, "subvol=@")):
+        pasta.mkdir(exist_ok=True)
+        rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,{opcoes}", disco, pasta)
+    for sub, onde in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
+        if (TOPO / sub).is_dir():
+            rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,subvol={sub}", disco, ALVO / onde)
+
+
+def preparar():
+    """O que os programas de dentro do sistema esperam encontrar para rodar."""
+    if os.path.ismount(ALVO / "proc"):
+        return
+    rodar("mount", "-t", "proc", "proc", ALVO / "proc")
+    rodar("mount", "-t", "sysfs", "sys", ALVO / "sys")
+    rodar("mount", "--rbind", "--make-rslave", "/dev", ALVO / "dev")
+    rodar("mount", "-t", "tmpfs", "tmpfs", ALVO / "run")
+    rodar("mount", "-t", "tmpfs", "tmpfs", ALVO / "tmp")
+    (ALVO / "run/udev").mkdir()
+    rodar("mount", "--bind", "/run/udev", ALVO / "run/udev")
+    if Path("/sys/firmware/efi/efivars").is_dir():
+        subprocess.run(["mount", "-t", "efivarfs", "efivarfs", str(ALVO / "sys/firmware/efi/efivars")])
+        for linha in (ALVO / "etc/fstab").read_text().splitlines():
+            c = linha.split()
+            if len(c) > 2 and c[1] == "/boot/efi" and re.fullmatch(r"UUID=[0-9A-Fa-f-]+", c[0]):
+                rodar("mount", "/dev/disk/by-uuid/" + c[0][5:], ALVO / "boot/efi")
+    # A internet daqui serve para o que precisar baixar.
+    nomes = ALVO / "etc/resolv.conf"
+    if not nomes.exists() and Path("/etc/resolv.conf").exists():
+        (ALVO / "run/systemd/resolve").mkdir(parents=True, exist_ok=True)
+        try:
+            alvo = ALVO / os.path.realpath(nomes, strict=False).lstrip("/") if not nomes.is_symlink() else ALVO / os.readlink(nomes).lstrip("/.")
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile("/etc/resolv.conf", alvo)
+        except OSError:
+            pass
+
+
+def soltar():
+    for pasta in (ALVO, TOPO):
+        subprocess.run(["umount", "--recursive", "--lazy", str(pasta)], capture_output=True)
+
+
+def crypt(senha, marca):
+    c = ctypes.CDLL("libcrypt.so.1")
+    c.crypt.restype = ctypes.c_char_p
+    return (c.crypt(senha.encode(), marca.encode()) or b"").decode()
+
+
+def administradores(raiz):
+    grupo = next((l for l in (raiz / "etc/group").read_text().splitlines() if l.startswith("sudo:")), "")
+    nomes = set(filter(None, grupo.rpartition(":")[2].split(",")))
+    for linha in (raiz / "etc/shadow").read_text().splitlines():
+        nome, marca = linha.split(":")[:2]
+        if nome in nomes and marca.startswith("$"):
+            yield nome, marca
+
+
+def entrar(d):
+    """A senha de quem administra o sistema instalado. Errando muito, espera cada vez mais."""
+    uuid, senha = str(d.get("sistema", "")), str(d.get("senha", ""))
+    if not any(s["uuid"] == uuid for s in sistemas()):
+        return {"certo": False}
+    with trava:
+        agora = time.monotonic()
+        erradas[:] = [t for t in erradas if agora - t < 600]
+        espera = 0 if len(erradas) < 5 else min(300, 15 * 2 ** (len(erradas) - 5)) - (agora - erradas[-1])
+        if espera > 0:
+            return {"certo": False, "espera": int(espera) + 1}
+        time.sleep(1)
+        montar(uuid)
+        import hmac
+        # Confere todos, mesmo depois de achar: o tempo da resposta não diz nada.
+        certas = [nome for nome, marca in administradores(ALVO) if senha and hmac.compare_digest(crypt(senha, marca), marca)]
+        if not certas:
+            soltar()
+            erradas.append(time.monotonic())
+            return {"certo": False}
+        aberto["uuid"] = uuid
+        return {"certo": True}
+
+
+def sair(_=None):
+    aberto.clear()
+    soltar()
+    return {"certo": True}
+
+
+# Olhar.
+
+
+def tamanho(pasta):
+    try:
+        return int(rodar("du", "-sxB1", pasta).split()[0])
+    except (Erro, ValueError, IndexError):
+        return 0
+
+
+def copias():
+    lista = []
+    pasta = TOPO / "@copias"
+    for p in sorted(pasta.iterdir(), reverse=True) if pasta.is_dir() else []:
+        if COPIA.fullmatch(p.name) and (p / "sistema").is_dir():
+            info = dict(l.partition("=")[::2] for l in (p / "info").read_text().splitlines()) if (p / "info").exists() else {}
+            lista.append({"id": p.name, "tipo": info.get("tipo", ""), "comentario": info.get("comentario", "")})
+    return lista
+
+
+def ordem(v):
+    return [int(n) if n.isdigit() else -1 for n in re.split(r"(\d+)", v)]
+
+
+def kernels():
+    tem = [p.name.removeprefix("vmlinuz-") for p in (ALVO / "boot").glob("vmlinuz-*")]
+    return sorted((v for v in tem if KERNEL.fullmatch(v)), key=ordem, reverse=True)
+
+
+def ler(caminho):
+    try:
+        return (ALVO / caminho).read_text().strip()
+    except OSError:
+        return ""
+
+
+def lixeiras():
+    return [p for p in (ALVO / "home").glob("*/.local/share/Trash") if p.is_dir() and not p.is_symlink()]
+
+
+def miniaturas():
+    return [p for p in (ALVO / "home").glob("*/.cache/thumbnails") if p.is_dir() and not p.is_symlink()]
+
+
+def kernels_velhos():
+    lista = kernels()
+    bons = [v for v in ler("var/lib/windos/kernels-bons").split() if v in lista]
+    return [v for v in lista if v not in lista[:1] + bons[-1:] + [escolhido()]]
+
+
+def escolhido():
+    versao, _, mais_novo = ler("var/lib/windos/kernel-escolhido").partition(" ")
+    return versao if versao in kernels() and kernels()[0] == mais_novo else ""
+
+
+def olhar(_=None):
+    s = os.statvfs(ALVO)
+    livre, total = s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize
+    lista = kernels()
+    return {
+        "livre": livre, "total": total, "cheio": livre < min(total * 0.05, 5e9),
+        "copias": copias(), "kernels": lista, "escolhido": escolhido(),
+        "bons": ler("var/lib/windos/kernels-bons").split(), "pela_metade": pela_metade(),
+        "limpar": [
+            {"id": "pacotes", "ocupa": tamanho(ALVO / "var/cache/apt/archives")},
+            {"id": "registros", "ocupa": max(0, tamanho(ALVO / "var/log/journal") - 50_000_000)},
+            {"id": "copias", "ocupa": 0, "quantas": max(0, len(copias()) - 1)},
+            {"id": "kernels", "ocupa": sum(tamanho(ALVO / f"usr/lib/modules/{v}") + tamanho(ALVO / f"boot/initrd.img-{v}") for v in kernels_velhos()), "quantas": len(kernels_velhos())},
+            {"id": "lixeira", "ocupa": sum(map(tamanho, lixeiras()))},
+            {"id": "miniaturas", "ocupa": sum(map(tamanho, miniaturas()))},
+        ],
+    }
+
+
+def pela_metade():
+    """Se uma instalação de pacotes parou no meio."""
+    try:
+        estado = (ALVO / "var/lib/dpkg/status").read_text(errors="replace")
+    except OSError:
+        return True
+    return bool(re.search(r"^Status: \S+ (reinstreq|ok (unpacked|half-installed|half-configured|triggers-pending|triggers-awaited))", estado, re.M)) or any((ALVO / "var/lib/dpkg/updates").glob("[0-9]*"))
+
+
+# Fazer. Cada coisa demorada roda à parte, e a tela pergunta como está.
+
+
+def dizer(passo):
+    tarefa["passo"] = passo
+
+
+def dentro(*comando):
+    """Roda no sistema instalado, guardando o que aparece."""
+    preparar()
+    p = subprocess.Popen(["chroot", str(ALVO), *comando], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace", env=AMBIENTE)
+    for linha in p.stdout:
+        tarefa["linhas"] = (tarefa["linhas"] + [linha.rstrip()[:300]])[-200:]
+    if p.wait():
+        raise Erro("\n".join(tarefa["linhas"][-6:]) or f"{comando[0]} não funcionou")
+
+
+def menu_de_ligar():
+    dizer("menu")
+    dentro("update-grub")
+
+
+def comecar(funcao, *dados):
+    with trava:
+        if tarefa["andando"]:
+            return {"certo": False}
+        tarefa.update(andando=True, passo="", linhas=[], erro="", pronto="")
+
+    def trabalhar():
+        try:
+            tarefa["pronto"] = funcao(*dados) or "sim"
+        except (Erro, OSError, ValueError) as e:
+            tarefa["erro"] = str(e)[-1500:]
+        finally:
+            subprocess.run(["sync"])
+            tarefa["andando"] = False
+    threading.Thread(target=trabalhar).start()
+    return {"certo": True}
+
+
+def voltar(d):
+    copia = str(d.get("copia", ""))
+    if copia not in [c["id"] for c in copias()]:
+        return {"certo": False}
+
+    def fazer():
+        dizer("voltar")
+        uuid = aberto["uuid"]
+        # A troca mexe na raiz: nada de dentro pode estar em uso.
+        subprocess.run(["umount", "--recursive", "--lazy", str(ALVO)], capture_output=True)
+        rodar("/usr/lib/windos/voltar", TOPO, copia, datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+        montar(uuid)
+        return "reiniciar"
+    return comecar(fazer)
+
+
+def usar_kernel(d):
+    versao = str(d.get("versao", ""))
+    if versao and versao not in kernels():
+        return {"certo": False}
+
+    def fazer():
+        escolha = ALVO / "var/lib/windos/kernel-escolhido"
+        if versao:
+            escolha.parent.mkdir(parents=True, exist_ok=True)
+            # Vale até chegar um kernel mais novo que os de agora.
+            escolha.write_text(f"{versao} {kernels()[0]}\n")
+            if not (ALVO / f"boot/initrd.img-{versao}").exists():
+                dizer("initrd")
+                dentro("update-initramfs", "-c", "-k", versao)
+        else:
+            escolha.unlink(missing_ok=True)
+        menu_de_ligar()
+        return "reiniciar"
+    return comecar(fazer)
+
+
+def kernel_novo(_):
+    """Baixa de novo o kernel mais novo do Debian, assinado, pelos repositórios que o sistema já usa."""
+    def fazer():
+        dizer("baixar")
+        dentro("apt-get", "-q", "update")
+        nome = next((l.split()[1].rstrip(",") for l in rodar("chroot", ALVO, "apt-cache", "depends", "linux-image-amd64").splitlines()
+                     if re.match(r"\s*Depends: linux-image-\d", l)), None)
+        if not nome:
+            raise Erro("Não encontrei o kernel no repositório.")
+        dizer("kernel")
+        dentro("apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "install", "--reinstall", "--no-install-recommends", "linux-image-amd64", nome.split(":")[0])
+        (ALVO / "var/lib/windos/kernel-escolhido").unlink(missing_ok=True)
+        menu_de_ligar()
+        return "reiniciar"
+    return comecar(fazer)
+
+
+def limpar(d):
+    itens = [i for i in d.get("itens", []) if i in ("pacotes", "registros", "copias", "kernels", "lixeira", "miniaturas")]
+
+    def fazer():
+        dizer("limpar")
+        # Um disco sem nenhum espaço não deixa nem apagar pastas grandes: começa pelo que o Btrfs solta de uma vez.
+        if "copias" in itens:
+            for c in copias()[1:]:
+                pasta = TOPO / "@copias" / c["id"]
+                subprocess.run(["btrfs", "property", "set", "-f", "-ts", str(pasta / "sistema"), "ro", "false"], capture_output=True)
+                rodar("btrfs", "subvolume", "delete", "--recursive", pasta / "sistema")
+                shutil.rmtree(pasta)
+        if "pacotes" in itens:
+            for f in (ALVO / "var/cache/apt/archives").rglob("*.deb"):
+                f.unlink()
+        if "registros" in itens and (ALVO / "var/log/journal").is_dir():
+            rodar("journalctl", f"--directory={ALVO}/var/log/journal", "--vacuum-size=50M")
+        for quais, pastas in (("lixeira", lixeiras()), ("miniaturas", miniaturas())):
+            for pasta in pastas if quais in itens else []:
+                # Como o dono da pasta, e não como administrador: um atalho posto ali não leva a apagar o que não é dele.
+                dono = pasta.stat()
+                subprocess.run(["chroot", f"--userspec={dono.st_uid}:{dono.st_gid}", str(ALVO), "find", "/" + str(pasta.relative_to(ALVO)), "-xdev", "-mindepth", "1", "-delete"],
+                               capture_output=True, env=AMBIENTE)
+        if "copias" in itens:
+            rodar("btrfs", "subvolume", "sync", TOPO)
+        velhos = kernels_velhos() if "kernels" in itens else []
+        if velhos:
+            dizer("kernels")
+            nomes = [n for v in velhos for n in rodar("dpkg-query", f"--admindir={ALVO}/var/lib/dpkg", "-W", "-f", "${Package}\n", f"linux-image-{v}*").split()]
+            dentro("apt-get", "-q", "-y", "purge", *nomes)
+        return "sim"
+    return comecar(fazer)
+
+
+def consertar(_):
+    """Termina instalações que pararam no meio e refaz o que liga o computador. O que não der certo não impede o resto."""
+    def fazer():
+        falhou = []
+        def tentar(passo, *comando):
+            dizer(passo)
+            try:
+                dentro(*comando)
+            except Erro as e:
+                falhou.append(str(e))
+        tentar("pacotes", "dpkg", "--configure", "-a", "--force-confdef", "--force-confold")
+        tentar("pacotes", "apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "--fix-broken", "install")
+        for v in kernels():
+            tentar("initrd", "update-initramfs", "-c", "-k", v)
+        if Path("/sys/firmware/efi/efivars").is_dir():
+            tentar("menu", "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=debian")
+        else:
+            disco = rodar("lsblk", "-no", "PKNAME", os.path.realpath(f"/dev/disk/by-uuid/{aberto['uuid']}")).split()[0]
+            tentar("menu", "grub-install", "--target=i386-pc", f"/dev/{disco}")
+        tentar("menu", "update-grub")
+        if falhou:
+            raise Erro("\n\n".join(falhou))
+        return "reiniciar"
+    return comecar(fazer)
+
+
+def terminal(_):
+    """Um terminal de administrador já dentro do sistema instalado."""
+    preparar()
+    tela = Path("/run/windos-instalador/tela").read_text().strip()
+    subprocess.Popen(["foot", "--fullscreen", "--title=Terminal", "chroot", str(ALVO), "/bin/bash", "-l"],
+                     env=AMBIENTE | {"WAYLAND_DISPLAY": tela, "XDG_RUNTIME_DIR": "/run/windos-instalador", "TERM": "foot", "LC_ALL": "", "LANG": "pt_BR.UTF-8"})
+    return {"certo": True}
+
+
+def reiniciar(d):
+    sair()
+    subprocess.Popen(["systemctl", "poweroff" if d.get("desligar") else "reboot"])
+    return {"certo": True}
+
+
+def com_senha(funcao):
+    def conferir(d):
+        if not aberto:
+            raise PermissionError("falta a senha")
+        return funcao(d)
+    return conferir
+
+
+LER = {"/rec/sistemas": sistemas, "/rec/olhar": com_senha(olhar), "/rec/andamento": com_senha(lambda _: tarefa | {"linhas": tarefa["linhas"][-1:]})}
+MANDAR = {"/rec/entrar": entrar, "/rec/sair": sair, "/rec/reiniciar": reiniciar} | {
+    f"/rec/{n}": com_senha(f) for n, f in {"voltar": voltar, "kernel": usar_kernel, "kernel-novo": kernel_novo, "limpar": limpar, "consertar": consertar, "terminal": terminal}.items()}

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Refaz o menu de ligar. É o update-grub do Debian com um passo a mais: tranca a edição do menu, porque por ela qualquer
+# pessoa na frente do computador vira administrador sem senha. Escolher uma opção continua livre.
+# Para destrancar: WINDOS_TRAVAR_MENU=nao em /etc/default/grub.d/windos.cfg
+set -e
+grub-mkconfig -o /boot/grub/grub.cfg "$@"
+travar=$(set -a; . /etc/default/grub; for f in /etc/default/grub.d/*.cfg; do [ ! -e "$f" ] || . "$f"; done; echo "$WINDOS_TRAVAR_MENU")
+[ "$travar" = sim ] || exit 0
+umask 077
+marca=/var/lib/windos/menu.senha
+if [ ! -s $marca ]; then
+    mkdir -p /var/lib/windos
+    # Uma senha sorteada que ninguém guarda: quem precisa mudar algo usa a Recuperação ou o próprio sistema.
+    s=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+    printf '%s\n%s\n' "$s" "$s" | LC_ALL=C grub-mkpasswd-pbkdf2 | sed -n 's/^PBKDF2 hash of your password is //p' > $marca
+    [ -s $marca ] || { rm -f $marca; echo "Não consegui trancar o menu de ligar; ele funciona, mas pode ser editado." >&2; exit 0; }
+fi
+{
+    printf 'set superusers="windos"\npassword_pbkdf2 windos %s\nexport superusers\n' "$(cat $marca)"
+    sed -E 's/^([[:space:]]*)(menuentry|submenu) /\1\2 --unrestricted /' /boot/grub/grub.cfg
+} > /boot/grub/grub.cfg.windos
+grub-script-check /boot/grub/grub.cfg.windos
+mv /boot/grub/grub.cfg.windos /boot/grub/grub.cfg

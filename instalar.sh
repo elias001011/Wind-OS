@@ -24,7 +24,7 @@ debian:forky | debian:sid | windos:*) ;;
 *) echo "O Wind OS precisa do Debian Testing (forky). Aqui é ${PRETTY_NAME:-outro sistema}." >&2; exit 1 ;;
 esac
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo "O Wind OS só existe para amd64." >&2; exit 1; }
-for p in base ajustes aplicativos copia sistema wind jogos; do
+for p in base ajustes aplicativos copia sistema wind ambiente jogos; do
     set -- dist/windos-${p}_*.deb
     [ -f "$1" ] || { echo "Falta $1. Rode ./empacotar.sh antes." >&2; exit 1; }
 done
@@ -47,7 +47,7 @@ apt-get -q update
 apt() { apt-get -q -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
 apt full-upgrade
 apt install --no-install-recommends ./dist/windos-base_*.deb ./dist/windos-ajustes_*.deb ./dist/windos-aplicativos_*.deb ./dist/windos-copia_*.deb \
-    ./dist/windos-sistema_*.deb ./dist/windos-wind_*.deb ./dist/wind-wallpapers-wilma_*.deb ./dist/wind_*_amd64.deb
+    ./dist/windos-sistema_*.deb ./dist/windos-wind_*.deb ./dist/windos-ambiente_*.deb ./dist/wind-wallpapers-wilma_*.deb ./dist/wind_*_amd64.deb
 # Quem está neste grupo deixa os jogos pedirem desempenho máximo sem digitar senha.
 [ -z "$SUDO_USER" ] || [ "$SUDO_USER" = root ] || usermod -aG gamemode "$SUDO_USER"
 if [ $jogos = sim ]; then

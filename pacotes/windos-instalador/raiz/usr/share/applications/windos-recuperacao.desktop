@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Wind OS recovery
+Name[pt]=Recuperação do Wind OS
+Name[pt_BR]=Recuperação do Wind OS
+Comment=Repair an installed Wind OS
+Comment[pt_BR]=Consertar um Wind OS já instalado
+Exec=windos-recuperacao
+Icon=/usr/share/calamares/branding/windos/marca.svg
+Categories=System;
+StartupWMClass=windos-recuperacao
