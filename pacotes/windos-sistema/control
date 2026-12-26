@@ -1,6 +1,7 @@
 Package: windos-sistema
 Architecture: amd64
 Section: metapackages
+Protected: yes
 Depends: windos-base, windos-ajustes, windos-aplicativos, windos-copia,
  linux-image-amd64, initramfs-tools, zstd, amd64-microcode, intel-microcode,
  firmware-amd-graphics, firmware-intel-graphics, firmware-intel-misc, firmware-intel-sound, firmware-sof-signed,
@@ -17,7 +18,7 @@ Depends: windos-base, windos-ajustes, windos-aplicativos, windos-copia,
  gstreamer1.0-libav, gstreamer1.0-pipewire, gstreamer1.0-gl,
  plymouth, plymouth-label, fontconfig,
  grub-common, grub2-common, grub-pc-bin, grub-efi-amd64-bin, grub-efi-amd64-signed, shim-signed, efibootmgr, os-prober, ucf, gettext-base,
- power-profiles-daemon, gamemode, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji
+ power-profiles-daemon, gamemode, fwupd, fwupd-signed, upower, flatpak, fonts-liberation, fonts-noto-core, fonts-noto-color-emoji
 Description: o sistema do Wind OS, sem ambiente gráfico
  Kernel e firmware do Debian, vídeo da AMD e da Intel, som, rede, Bluetooth, codecs
  e Flatpak. Serve de base para a Wind e para os outros ambientes.

@@ -1,0 +1,13 @@
+[Unit]
+Description=O espaço que o sistema guarda para conseguir abrir com o disco cheio
+ConditionKernelCommandLine=!boot=live
+ConditionVirtualization=!container
+After=local-fs.target
+Before=greetd.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/windos-reserva arrumar
+
+[Install]
+WantedBy=multi-user.target

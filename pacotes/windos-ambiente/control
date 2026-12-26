@@ -1,0 +1,8 @@
+Package: windos-ambiente
+Architecture: all
+Section: metapackages
+Protected: yes
+Depends: windos-sistema, windos-wind | windos-ambiente-grafico
+Description: garante que o Wind OS tenha um ambiente gráfico
+ Dá para trocar a Wind por outro ambiente, ou ter mais de um. O que não dá, sem um
+ aviso forte, é tirar o último e ficar só com o texto.

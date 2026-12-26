@@ -195,10 +195,10 @@ def menu(uuid, lista):
     ligam = [c for c in lista if re.fullmatch(r"[\w.+~-]+", c["kernel"])]
     texto = "# Feito pelo windos-copia. Muda sozinho.\n"
     if ligam:
-        texto += 'submenu "%s" --class restore {\n' % ("Go back to a copy of the system" if ingles else "Voltar a uma cópia do sistema")
+        texto += 'submenu --unrestricted "%s" --class restore {\n' % ("Go back to a copy of the system" if ingles else "Voltar a uma cópia do sistema")
         for c in ligam:
             base = f"/@copias/{c['id']}/sistema/boot"
-            texto += (f'    menuentry "{data(c["id"], ingles)}" {{\n'
+            texto += (f'    menuentry --unrestricted "{data(c["id"], ingles)}" {{\n'
                       f"        insmod btrfs\n        search --no-floppy --fs-uuid --set=root {uuid}\n"
                       f"        linux {base}/vmlinuz-{c['kernel']} root=UUID={uuid} ro rootflags=subvol=@ {opcoes_do_kernel()} windos.voltar={c['id']}\n"
                       f"        initrd {base}/initrd.img-{c['kernel']}\n    }}\n")

@@ -1,0 +1,17 @@
+# Para os arquivos de /etc/grub.d: escreve a entrada que liga este sistema com um kernel certo.
+. /usr/share/grub/grub-mkconfig_lib
+[ ! -f /etc/default/locale ] || . /etc/default/locale
+[ ! -f /etc/locale.conf ] || . /etc/locale.conf
+entrada() { # <nome no menu> <versão do kernel>
+    [ -e "/boot/vmlinuz-$2" ] && [ -e "/boot/initrd.img-$2" ] || return 0
+    uuid=$(${grub_probe:-grub-probe} --target=fs_uuid /)
+    pasta=$(make_system_path_relative_to_its_root /boot)
+    sub=$(findmnt -no FSROOT /); opcao=
+    [ "$(findmnt -no FSTYPE /)" != btrfs ] || [ "$sub" = / ] || opcao="rootflags=subvol=${sub#/}"
+    echo "menuentry \"$1\" --class gnu-linux {"
+    echo "    insmod gzio"
+    prepare_grub_to_access_device "$(${grub_probe:-grub-probe} --target=device /boot | head -n 1)" | sed 's/^/    /'
+    echo "    linux $pasta/vmlinuz-$2 root=UUID=$uuid ro $opcao $GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT"
+    echo "    initrd $pasta/initrd.img-$2"
+    echo "}"
+}

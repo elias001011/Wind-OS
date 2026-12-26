@@ -1,0 +1,8 @@
+Package: windos-partida
+Architecture: amd64
+Section: metapackages
+Protected: yes
+Depends: windos-sistema, grub-efi-amd64 | grub-pc, shim-signed, efibootmgr
+Description: o que faz o Wind OS ligar
+ O menu de ligar deste computador, do tipo da placa-mãe dele. Protegido: o apt só o
+ remove depois de um aviso forte. Quem instala este pacote é o instalador.

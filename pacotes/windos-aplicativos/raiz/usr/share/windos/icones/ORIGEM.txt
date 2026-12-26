@@ -1,0 +1,16 @@
+Os ícones reais dos aplicativos que o tema Yaru não tem, sem nenhuma mudança. O nome do arquivo é o do catálogo.
+Para os outros vale o ícone do tema, o mesmo do menu e da barra. Marcas e desenhos são dos donos de cada projeto.
+
+navegador   Brave Origin     pacote brave-origin, da Brave Software
+celular     KDE Connect      pacote kdeconnect, do Debian
+email       Thunderbird      pacote thunderbird, do Debian
+torrent     qBittorrent      pacote qbittorrent, do Debian
+remoto      Remmina          pacote remmina-common, do Debian
+fontes      Fontes           pacote gnome-font-viewer, do Debian
+monitor     Resources        pacote resources, do Debian
+steam       Steam            dados do Flathub, com.valvesoftware.Steam
+heroic      Heroic           dados do Flathub, com.heroicgameslauncher.hgl
+lutris      Lutris           dados do Flathub, net.lutris.Lutris
+discord     Discord          dados do Flathub, com.discordapp.Discord
+gravar      OBS Studio       dados do Flathub, com.obsproject.Studio
+imagens     GIMP             dados do Flathub, org.gimp.GIMP

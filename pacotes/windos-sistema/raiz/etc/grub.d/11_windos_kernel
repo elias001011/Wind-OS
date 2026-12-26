@@ -1,22 +1,12 @@
 #!/bin/sh
 # O kernel anterior com um nome claro, sem precisar abrir as opções avançadas.
 set -e
-. /usr/share/grub/grub-mkconfig_lib
-[ ! -f /etc/default/locale ] || . /etc/default/locale
 novo=$(cd /boot && ls vmlinuz-* 2>/dev/null | sed 's/^vmlinuz-//' | sort -V | tail -n 1)
 antes=$(tac /var/lib/windos/kernels-bons 2>/dev/null | while read -r v; do
-    [ "$v" = "$novo" ] || [ ! -e "/boot/vmlinuz-$v" ] || [ ! -e "/boot/initrd.img-$v" ] || { echo "$v"; break; }
+    [ "$v" = "$novo" ] || [ ! -e "/boot/vmlinuz-$v" ] || { echo "$v"; break; }
 done)
 [ -n "$antes" ] || antes=$(cd /boot && ls vmlinuz-* | sed 's/^vmlinuz-//' | sort -V | grep -vxF "$novo" | tail -n 1) || true
-[ -n "$antes" ] && [ -e "/boot/initrd.img-$antes" ] || exit 0
-uuid=$(${grub_probe:-grub-probe} --target=fs_uuid /)
-pasta=$(make_system_path_relative_to_its_root /boot)
-sub=$(findmnt -no FSROOT /); opcao=
-[ "$(findmnt -no FSTYPE /)" != btrfs ] || [ "$sub" = / ] || opcao="rootflags=subvol=${sub#/}"
+[ -n "$antes" ] || exit 0
+. /usr/lib/windos/entrada-do-menu
 case "$LANG" in en*) nome="Wind OS with the previous kernel" ;; *) nome="Wind OS com o kernel anterior" ;; esac
-echo "menuentry \"$nome (${antes%%+*})\" --class gnu-linux {"
-echo "    insmod gzio"
-prepare_grub_to_access_device "$(${grub_probe:-grub-probe} --target=device /boot | head -n 1)" | sed 's/^/    /'
-echo "    linux $pasta/vmlinuz-$antes root=UUID=$uuid ro $opcao $GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT"
-echo "    initrd $pasta/initrd.img-$antes"
-echo "}"
+entrada "$nome (${antes%%+*})" "$antes"

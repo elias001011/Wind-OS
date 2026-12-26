@@ -10,6 +10,10 @@
 #                vir do Debian: se aparecer em outro lugar, a conferência falha
 #   completo     instala também o que o pacote recomenda
 #   i386         precisa dos pacotes de 32 bits
+#   icone        o nome do ícone no tema. O que o tema não tem está em ../icones, com o nome daqui
+#   offline      vai no pendrive: dá para escolher sem internet
+#   marcado      false: não entra na instalação "Completa", só se a pessoa marcar
+#   dormir       serviços que o Debian deixa sempre abertos e que aqui só abrem quando algum programa chama
 
 # Básicos: vêm marcados na tela do pacote da Wind e podem ser desmarcados.
 
@@ -24,12 +28,14 @@ repositorio = "brave"
 grupo = "basico"
 nome = "Nemo"
 funcao = { pt = "Arquivos", en = "Files" }
+icone = "system-file-manager"
 apt = ["nemo", "nemo-fileroller", "cinnamon-l10n"]   # o último é a tradução
 
 [compactados]
 grupo = "basico"
 nome = "File Roller"
 funcao = { pt = "Compactados", en = "Archives" }
+icone = "org.gnome.FileRoller"
 apt = ["file-roller", "7zip", "unzip", "zip"]
 flatpak = "org.gnome.FileRoller"
 
@@ -37,6 +43,7 @@ flatpak = "org.gnome.FileRoller"
 grupo = "basico"
 nome = "Loupe"
 funcao = { pt = "Fotos", en = "Photos" }
+icone = "org.gnome.Loupe"
 apt = ["loupe"]
 flatpak = "org.gnome.Loupe"
 
@@ -44,6 +51,7 @@ flatpak = "org.gnome.Loupe"
 grupo = "basico"
 nome = "Celluloid"
 funcao = { pt = "Vídeos e música", en = "Videos and music" }
+icone = "io.github.celluloid_player.Celluloid"
 apt = ["celluloid"]
 flatpak = "io.github.celluloid_player.Celluloid"
 
@@ -51,6 +59,7 @@ flatpak = "io.github.celluloid_player.Celluloid"
 grupo = "basico"
 nome = "Papers"
 funcao = { pt = "PDF", en = "PDF" }
+icone = "org.gnome.Papers"
 apt = ["papers"]
 flatpak = "org.gnome.Papers"
 
@@ -58,6 +67,7 @@ flatpak = "org.gnome.Papers"
 grupo = "basico"
 nome = { pt = "Editor de texto", en = "Text Editor" }
 funcao = { pt = "Notas", en = "Notes" }
+icone = "org.gnome.TextEditor"
 apt = ["gnome-text-editor"]
 flatpak = "org.gnome.TextEditor"
 
@@ -65,6 +75,7 @@ flatpak = "org.gnome.TextEditor"
 grupo = "basico"
 nome = { pt = "Calculadora", en = "Calculator" }
 funcao = { pt = "Contas", en = "Math" }
+icone = "org.gnome.Calculator"
 apt = ["gnome-calculator"]
 flatpak = "org.gnome.Calculator"
 
@@ -72,6 +83,7 @@ flatpak = "org.gnome.Calculator"
 grupo = "basico"
 nome = "Ptyxis"
 funcao = { pt = "Terminal", en = "Terminal" }
+icone = "org.gnome.Ptyxis"
 apt = ["ptyxis"]
 flatpak = "app.devsuite.Ptyxis"
 
@@ -79,6 +91,7 @@ flatpak = "app.devsuite.Ptyxis"
 grupo = "basico"
 nome = { pt = "Loja do GNOME", en = "GNOME Software" }
 funcao = { pt = "Baixar aplicativos", en = "Get apps" }
+icone = "org.gnome.Software"
 apt = ["gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak"]
 
 [monitor]
@@ -88,7 +101,146 @@ funcao = { pt = "Uso do computador", en = "Computer usage" }
 apt = ["resources"]
 flatpak = "net.nokyan.Resources"
 
-# Extras: nada vem marcado, e só aparecem com internet.
+[celular]
+grupo = "basico"
+nome = "KDE Connect"
+funcao = { pt = "Celular no computador", en = "Your phone on the computer" }
+apt = ["kdeconnect"]
+
+# Mais programas: vão no pendrive e entram na instalação "Completa". Na "Essencial" ficam desmarcados.
+
+[escritorio]
+grupo = "trabalho"
+nome = "LibreOffice"
+funcao = { pt = "Textos, planilhas e slides", en = "Documents, sheets and slides" }
+icone = "libreoffice-startcenter"
+apt = ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk3", "libreoffice-l10n-pt-br", "hunspell-pt-br", "hunspell-en-us"]
+flatpak = "org.libreoffice.LibreOffice"
+offline = true
+
+[email]
+grupo = "internet"
+nome = "Thunderbird"
+funcao = { pt = "E-mail e agenda", en = "Mail and calendar" }
+apt = ["thunderbird", "thunderbird-l10n-pt-br"]
+flatpak = "org.mozilla.thunderbird"
+offline = true
+
+[torrent]
+grupo = "internet"
+nome = "qBittorrent"
+funcao = { pt = "Baixar torrents", en = "Torrent downloads" }
+apt = ["qbittorrent"]
+flatpak = "org.qbittorrent.qBittorrent"
+offline = true
+
+[musica]
+grupo = "midia"
+nome = "Rhythmbox"
+funcao = { pt = "Música", en = "Music" }
+icone = "org.gnome.Rhythmbox3"
+apt = ["rhythmbox"]
+flatpak = "org.gnome.Rhythmbox3"
+offline = true
+
+[camera]
+grupo = "midia"
+nome = { pt = "Câmera", en = "Camera" }
+funcao = { pt = "Fotos e vídeos da webcam", en = "Webcam photos and videos" }
+icone = "org.gnome.Snapshot"
+apt = ["gnome-snapshot"]
+flatpak = "org.gnome.Snapshot"
+offline = true
+
+[digitalizar]
+grupo = "trabalho"
+nome = { pt = "Digitalizador", en = "Document Scanner" }
+funcao = { pt = "Digitalizar papéis", en = "Scan documents" }
+icone = "org.gnome.SimpleScan"
+apt = ["simple-scan"]
+flatpak = "org.gnome.SimpleScan"
+offline = true
+
+[impressoras]
+grupo = "trabalho"
+nome = { pt = "Impressoras", en = "Printers" }
+funcao = { pt = "Por cabo ou pela rede", en = "Over USB or network" }
+icone = "printer"
+apt = ["system-config-printer", "cups", "cups-client", "cups-filters", "ipp-usb", "avahi-daemon"]
+dormir = ["cups.service", "cups.path", "avahi-daemon.service"]
+offline = true
+
+[remoto]
+grupo = "trabalho"
+nome = "Remmina"
+funcao = { pt = "Acesso remoto", en = "Remote access" }
+apt = ["remmina", "remmina-plugin-rdp", "remmina-plugin-vnc", "remmina-plugin-secret"]
+flatpak = "org.remmina.Remmina"
+offline = true
+
+# O calendário abre um serviço do GNOME que continua rodando depois de fechar, e o Thunderbird já tem agenda.
+[calendario]
+grupo = "trabalho"
+nome = { pt = "Calendário", en = "Calendar" }
+funcao = { pt = "Agenda do GNOME", en = "GNOME agenda" }
+icone = "org.gnome.Calendar"
+apt = ["gnome-calendar"]
+flatpak = "org.gnome.Calendar"
+offline = true
+marcado = false
+
+[relogios]
+grupo = "sistema"
+nome = { pt = "Relógios", en = "Clocks" }
+funcao = { pt = "Alarme e cronômetro", en = "Alarm and stopwatch" }
+icone = "org.gnome.clocks"
+apt = ["gnome-clocks"]
+flatpak = "org.gnome.clocks"
+offline = true
+
+[discos]
+grupo = "sistema"
+nome = { pt = "Discos", en = "Disks" }
+funcao = { pt = "Formatar pendrives", en = "Format USB drives" }
+icone = "org.gnome.DiskUtility"
+apt = ["gnome-disk-utility"]
+offline = true
+
+[espaco]
+grupo = "sistema"
+nome = { pt = "Uso do disco", en = "Disk Usage" }
+funcao = { pt = "O que ocupa espaço", en = "What takes up space" }
+icone = "org.gnome.baobab"
+apt = ["baobab"]
+flatpak = "org.gnome.baobab"
+offline = true
+
+[backup]
+grupo = "sistema"
+nome = { pt = "Cópias de segurança", en = "Backups" }
+funcao = { pt = "Guardar seus arquivos", en = "Keep your files safe" }
+icone = "org.gnome.DejaDup"
+apt = ["deja-dup"]
+flatpak = "org.gnome.DejaDup"
+offline = true
+
+[caracteres]
+grupo = "sistema"
+nome = { pt = "Caracteres", en = "Characters" }
+funcao = { pt = "Símbolos e letras especiais", en = "Symbols and special letters" }
+icone = "accessories-character-map"
+apt = ["gucharmap"]
+offline = true
+
+[fontes]
+grupo = "sistema"
+nome = { pt = "Fontes", en = "Fonts" }
+funcao = { pt = "Ver e instalar letras", en = "See and install fonts" }
+apt = ["gnome-font-viewer"]
+flatpak = "org.gnome.font-viewer"
+offline = true
+
+# Extras: só com internet, e nada vem marcado.
 
 [steam]
 grupo = "jogos"
@@ -126,22 +278,16 @@ nome = "Discord"
 funcao = { pt = "Conversa por voz e texto", en = "Voice and text chat" }
 flatpak = "com.discordapp.Discord"
 
-[torrent]
-grupo = "internet"
-nome = "qBittorrent"
-funcao = { pt = "Baixar torrents", en = "Torrent downloads" }
-apt = ["qbittorrent"]
-flatpak = "org.qbittorrent.qBittorrent"
+[gravar]
+grupo = "midia"
+nome = "OBS Studio"
+funcao = { pt = "Gravar a tela e transmitir", en = "Record and stream" }
+apt = ["obs-studio"]
+flatpak = "com.obsproject.Studio"
 
-[escritorio]
-grupo = "trabalho"
-nome = "LibreOffice"
-funcao = { pt = "Textos, planilhas e apresentações", en = "Documents, spreadsheets and slides" }
-apt = ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk4", "libreoffice-l10n-pt-br"]
-flatpak = "org.libreoffice.LibreOffice"
-
-[discos]
-grupo = "sistema"
-nome = { pt = "Discos", en = "Disks" }
-funcao = { pt = "Formatar pendrives e ver discos", en = "Format USB drives and check disks" }
-apt = ["gnome-disk-utility"]
+[imagens]
+grupo = "midia"
+nome = "GIMP"
+funcao = { pt = "Editar imagens", en = "Image editor" }
+apt = ["gimp"]
+flatpak = "org.gimp.GIMP"

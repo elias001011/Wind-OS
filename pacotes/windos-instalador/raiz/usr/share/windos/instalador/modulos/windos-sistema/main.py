@@ -84,7 +84,24 @@ def sistema():
         return {o["arquivo"] for n in nomes if n in catalogo for o in catalogo[n]["origens"] if o["tipo"] == "site"}
     for arquivo in fontes(fora) - fontes({n for n, a in catalogo.items() if a["marcado"]} - fora):
         (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
-    libcalamares.job.setprogress(0.4)
+    libcalamares.job.setprogress(0.2)
+
+    # O que foi marcado a mais, dos pacotes do pendrive. Também não derruba a instalação: a tela do fim diz o que faltou.
+    mais = [n for n in (gs.value("windos_mais") or "").split() if n in catalogo]
+    if mais:
+        pasta = raiz / "run/windos-pacotes"
+        pasta.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["mount", "--bind", "/run/live/medium/pacotes", str(pasta)], check=True)
+        try:
+            dentro("windos-aplicativos", "instalar", "--pendrive", "/run/windos-pacotes", *(f"{n}:debian" for n in mais))
+        except subprocess.CalledProcessError as e:
+            warning(f"windos: não consegui instalar {mais}: {(getattr(e, 'output', None) or str(e))[-1500:]}")
+            tem = subprocess.run(["dpkg-query", f"--admindir={raiz}/var/lib/dpkg", "-W", "-f", "${Package} ${db:Status-Status}\n"], capture_output=True, text=True).stdout.split("\n")
+            faltou = [catalogo[n]["nome"] for n in mais if any(f"{p} installed" not in tem for o in catalogo[n]["origens"][:1] for p in o.get("pacotes", []))]
+            gs.insert("windos_faltou", ", ".join(x if isinstance(x, str) else x["en" if ingles else "pt"] for x in faltou))
+        finally:
+            subprocess.run(["umount", str(pasta)])
+    libcalamares.job.setprogress(0.7)
 
     if gs.contains("autoLoginUser"):
         pasta = raiz / "etc/windos"

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Abre a Recuperação no pendrive: conserta um Wind OS já instalado. No menu de ligar quem abre é a sessão "recuperacao/sessao".
+set -e
+if [ "$(id -u)" != 0 ]; then
+    exec sudo -n env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" LANG="${LANG:-pt_BR.UTF-8}" "$0" "$@"
+fi
+exec 9>/run/windos-instalador.trava
+flock -n 9 || { echo "O instalador ou a recuperação já está aberta." >&2; exit 0; }
+export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QML_DISABLE_DISK_CACHE=1 QML_XHR_ALLOW_FILE_READ=0
+install -d -m 700 "$XDG_RUNTIME_DIR"
+echo "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/tela"
+/usr/share/windos/instalador/ajudante &
+ajudante=$!
+trap 'kill $ajudante 2>/dev/null; umount -Rl /run/windos-alvo /run/windos-topo 2>/dev/null; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+i=0
+while [ ! -e "$XDG_RUNTIME_DIR/porta.js" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+/usr/share/windos/recuperacao/windos-recuperacao /usr/share/windos/recuperacao/recuperacao.qml

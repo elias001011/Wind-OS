@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# O update-grub do Debian fica guardado ao lado.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+    dpkg-divert --quiet --package windos-sistema --add --no-rename --divert /usr/sbin/update-grub.debian /usr/sbin/update-grub
+    if [ -e /usr/sbin/update-grub ] && [ ! -e /usr/sbin/update-grub.debian ]; then cp -a /usr/sbin/update-grub /usr/sbin/update-grub.debian; fi
+fi

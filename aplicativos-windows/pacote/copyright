@@ -1,0 +1,6 @@
+Licença: GPL-3.0-only. O texto está em /usr/share/common-licenses/GPL-3.
+
+/usr/share/windos-windows/umu é uma cópia do umu-launcher 1.4.4, com dois trechos mudados:
+  https://github.com/Open-Wine-Components/umu-launcher, GPL-3.0.
+  A pasta vdf dentro dele é de Rossen Georgiev, licença MIT.
+O Proton e o Steam Linux Runtime não vêm neste pacote: são baixados dos sites de quem os faz.

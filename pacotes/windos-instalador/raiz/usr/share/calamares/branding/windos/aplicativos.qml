@@ -4,68 +4,143 @@ import QtQuick.Controls.Basic
 import "."
 import "ajudante.js" as Ajudante
 
+// Um ponto de partida, "Essencial" ou "Completa", e depois cada aplicativo se marca e desmarca à mão.
 Pagina {
     id: p
-    titulo: t("Aplicativos da Wind", "Wind apps")
-    detalhe: t("Desmarque o que não quiser. O ponto colorido diz de onde cada um vem.", "Untick what you do not want. The dot shows where each app comes from.")
+    titulo: t("Aplicativos", "Apps")
+    detalhe: t("Escolha um ponto de partida e marque ou desmarque o que quiser. O ponto colorido diz de onde cada um vem.", "Pick a starting point, then tick or untick anything. The dot shows where each app comes from.")
     property var apps: []
-    property var fora: []
-    readonly property var desenho: ({ navegador: ["globe", "#e8663d"], arquivos: ["folder", "#e8a23d"], compactados: ["archive", "#8d6a5c"], fotos: ["image", "#4aa579"], videos: ["play", "#8a63d2"],
-        pdf: ["file-text", "#d5484d"], texto: ["pencil-line", "#4a86e8"], calculadora: ["calculator", "#6c707c"], terminal: ["terminal", "#3d4150"], loja: ["shopping-bag", "#3f7be0"], monitor: ["activity", "#2fa3a8"] })
+    property var marcados: ({})
+    readonly property var basicos: apps.filter(function (a) { return !a.offline })
+    readonly property var mais: apps.filter(function (a) { return a.offline })
+    readonly property string perfil: igual(false) ? "essencial" : igual(true) ? "completa" : ""
     function deIdioma(x) { return typeof x === "string" ? x : en ? x.en : x.pt }
-    function trocar(nome) {
-        var f = fora.slice()
-        var i = f.indexOf(nome)
-        if (i < 0) f.push(nome); else f.splice(i, 1)
-        fora = f
-        Global.insert("windos_fora", f.join(" ")) // texto: uma lista do QML não chega ao Python nem às outras telas
+    function tamanho(n) { return (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB").replace(".", en ? "." : ",") }
+    function soma(lista) { return lista.reduce(function (s, a) { return s + (marcados[a.id] ? a.origem.ocupa : 0) }, 0) }
+    function quantos(lista) { return lista.filter(function (a) { return marcados[a.id] }).length }
+    function noPerfil(a, completa) { return !a.offline || (completa && a.completa) }
+    function igual(completa) { return apps.length > 0 && apps.every(function (a) { return !!marcados[a.id] === noPerfil(a, completa) }) }
+    function guardar(m) {
+        marcados = m
+        // Texto, e não lista: uma lista do QML não chega ao Python nem às outras telas.
+        Global.insert("windos_fora", basicos.filter(function (a) { return !m[a.id] }).map(function (a) { return a.id }).join(" "))
+        Global.insert("windos_mais", mais.filter(function (a) { return m[a.id] }).map(function (a) { return a.id }).join(" "))
+        Global.insert("windos_quantos", quantos(basicos) + " " + quantos(mais))
     }
-    Component.onCompleted: {
-        Global.insert("windos_fora", "")
-        Ajudante.pedir("/aplicativos", null, function (r) { if (r) { apps = r; Global.insert("windos_quantos", r.length) } })
-        Ajudante.pedir("/estado", null, function (r) { if (r && r.windos_fora) { fora = r.windos_fora.split(" "); Global.insert("windos_fora", r.windos_fora) } })
+    function usar(completa) { var m = {}; apps.forEach(function (a) { m[a.id] = noPerfil(a, completa) }); guardar(m) }
+    function trocar(nome) { var m = Object.assign({}, marcados); m[nome] = !m[nome]; guardar(m) }
+    Component.onCompleted: Ajudante.pedir("/aplicativos", null, function (r) {
+        if (!r) return
+        apps = r
+        usar(false)
+        Ajudante.pedir("/estado", null, function (e) {
+            if (!e || !e.windos_quantos) return
+            var fora = (e.windos_fora || "").split(" "), com = (e.windos_mais || "").split(" "), m = {}
+            apps.forEach(function (a) { m[a.id] = a.offline ? com.indexOf(a.id) >= 0 : fora.indexOf(a.id) < 0 })
+            guardar(m)
+        })
+    })
+
+    component Perfil: Cartao {
+        id: f
+        property string nome
+        property string explica
+        property bool completa: false
+        width: (p.corpo.width - 14) / 2
+        height: 62
+        escolhido: p.perfil === (completa ? "completa" : "essencial")
+        activeFocusOnTab: true
+        Keys.onSpacePressed: p.usar(completa)
+        Column {
+            x: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Texto { text: f.nome; forte: true }
+            Texto { text: f.explica; width: f.width - 70; color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
+        }
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: f.activeFocus && !f.escolhido ? 2 : 0; border.color: Cores.apagado }
+        Marca { um: true; marcado: f.escolhido; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.usar(f.completa) }
     }
-    Grid {
-        id: grade
-        width: parent.width
-        columns: 2
-        columnSpacing: 14
-        rowSpacing: 10
-        Repeater {
-            model: p.apps
-            Cartao {
-                id: a
-                required property var modelData
-                readonly property bool dentro: p.fora.indexOf(modelData.id) < 0
-                readonly property var d: p.desenho[modelData.id] || ["package", "#5c5f6b"]
-                width: (grade.width - 14) / 2
-                height: 64
-                activeFocusOnTab: true
-                Keys.onSpacePressed: p.trocar(modelData.id)
-                border.width: activeFocus ? 2 : 0
-                border.color: Cores.apagado
-                Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; radius: 10; color: a.d[1]; opacity: a.dentro ? 1 : 0.4; Icone { anchors.centerIn: parent; width: 21; nome: a.d[0]; cor: "#ffffff"; grossura: 1.9 } }
-                Column {
-                    x: 66
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
-                    Texto { text: p.deIdioma(a.modelData.nome); width: a.width - 110; opacity: a.dentro ? 1 : 0.55 }
-                    Row {
-                        spacing: 6
-                        Texto { text: p.deIdioma(a.modelData.funcao); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal; rightPadding: 6 }
-                        Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(a.modelData.origem.tipo); anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: a.modelData.origem.tipo === "site" ? p.t("Site oficial", "Official site") : a.modelData.origem.selo; font.pixelSize: 12 }
-                    }
-                }
-                Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.trocar(a.modelData.id) }
+    component Aplicativo: Cartao {
+        id: a
+        required property var modelData
+        readonly property bool dentro: !!p.marcados[modelData.id]
+        width: (p.corpo.width - 14) / 2
+        height: 60
+        activeFocusOnTab: true
+        Keys.onSpacePressed: p.trocar(modelData.id)
+        onActiveFocusChanged: if (activeFocus) rolo.mostrar(this)
+        border.width: activeFocus ? 2 : 0
+        border.color: Cores.apagado
+        // O ícone de verdade, o mesmo do menu e da barra. Sem ícone, um neutro.
+        Image { visible: !!a.modelData.icone; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; sourceSize: Qt.size(76, 76); smooth: true; mipmap: true; asynchronous: true; opacity: a.dentro ? 1 : 0.45; source: a.modelData.icone ? "file://" + a.modelData.icone : "" }
+        Icone { visible: !a.modelData.icone; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 26; nome: "package"; cor: Cores.apagado }
+        Column {
+            x: 66
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Texto { text: p.deIdioma(a.modelData.nome); width: a.width - 110; opacity: a.dentro ? 1 : 0.6 }
+            Row {
+                spacing: 6
+                Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(a.modelData.origem.tipo); anchors.verticalCenter: parent.verticalCenter }
+                Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 190); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
+                Texto { text: p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Normal }
             }
         }
+        Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.trocar(a.modelData.id) }
     }
-    Texto {
-        anchors { top: grade.bottom; topMargin: 14; left: parent.left; leftMargin: 4 }
-        text: p.t((p.apps.length - p.fora.length) + " de " + p.apps.length + " marcados", (p.apps.length - p.fora.length) + " of " + p.apps.length + " selected")
-        color: Cores.apagado
-        font.pixelSize: 13
+    component Titulo: Item {
+        property string texto
+        width: p.corpo.width
+        height: 26
+        Texto { x: 4; anchors.bottom: parent.bottom; text: parent.texto; color: Cores.apagado; forte: true; font.pixelSize: 13 }
+    }
+
+    Row {
+        id: perfis
+        spacing: 14
+        visible: p.mais.length > 0
+        height: visible ? 62 : 0
+        Perfil { nome: p.t("Essencial", "Essential"); explica: p.t("O básico para usar o computador", "The basics to use the computer") }
+        Perfil { nome: p.t("Completa", "Full"); completa: true; explica: p.t("Com LibreOffice, e-mail, música e ferramentas", "With LibreOffice, mail, music and tools") }
+    }
+    Flickable {
+        id: rolo
+        anchors { top: perfis.bottom; topMargin: 8; bottom: rodape.top; bottomMargin: 8; left: parent.left; right: parent.right }
+        contentHeight: tudo.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { policy: rolo.contentHeight > rolo.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff; parent: rolo.parent; anchors { top: rolo.top; bottom: rolo.bottom; left: rolo.right; leftMargin: 6 } }
+        function mostrar(item) {
+            var y = item.mapToItem(tudo, 0, 0).y
+            if (y < contentY) contentY = y
+            else if (y + item.height > contentY + height) contentY = y + item.height - height
+        }
+        Column {
+            id: tudo
+            spacing: 10
+            Titulo { texto: p.t("Básicos", "Basics") }
+            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.basicos; Aplicativo {} } }
+            Titulo { visible: p.mais.length > 0; texto: p.t("Mais programas, sem precisar de internet", "More apps, no internet needed") }
+            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.mais; Aplicativo {} } }
+            Item { width: 1; height: 2 }
+        }
+    }
+    Row {
+        id: rodape
+        anchors { bottom: parent.bottom; left: parent.left; leftMargin: 4 }
+        spacing: 18
+        Texto { text: p.t(p.quantos(p.apps) + " de " + p.apps.length + " marcados, " + p.tamanho(p.soma(p.apps)), p.quantos(p.apps) + " of " + p.apps.length + " selected, " + p.tamanho(p.soma(p.apps))); font.pixelSize: 13 }
+        Repeater {
+            model: [["debian", "Debian"], ["site", p.t("Site oficial", "Official site")]]
+            Row {
+                required property var modelData
+                spacing: 6
+                Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(parent.modelData[0]); anchors.verticalCenter: parent.verticalCenter }
+                Texto { text: parent.modelData[1]; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+            }
+        }
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Sem atalhos: com pelo menos um escrito aqui, o labwc não usa os de fábrica, que abrem um terminal. -->
+<labwc_config>
+  <core><decoration>server</decoration></core>
+  <keyboard><keybind key="W-C-A-F24"><action name="None"/></keybind></keyboard>
+  <mouse><context name="Root"><mousebind button="Right" action="Press"><action name="None"/></mousebind></context></mouse>
+  <windowRules><windowRule identifier="*" serverDecoration="no"/></windowRules>
+</labwc_config>

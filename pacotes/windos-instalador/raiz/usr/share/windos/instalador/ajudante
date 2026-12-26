@@ -16,10 +16,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disco  # noqa: E402
+import recuperacao  # noqa: E402
 
 PASTA = Path("/run/windos-instalador")
 ESTADO = PASTA / "estado.json"
 CATALOGO = Path("/var/lib/windos/catalogo.json")
+PENDRIVE = Path("/run/live/medium/pacotes/Packages")
 CHAVE = secrets.token_hex(24)
 
 
@@ -67,10 +69,12 @@ def conectar(d):
 def aplicativos(_):
     lista = []
     for nome, app in json.loads(CATALOGO.read_text()).items():
-        # Sem internet só existe o que está no pendrive: o básico, e só o que de fato foi instalado nele.
+        # Sem internet só existe o que está no pendrive: o básico, que já está instalado nele, e os pacotes à parte.
         o = next((o for o in app["origens"] if o["disponivel"] and o["tipo"] != "flathub"), None)
-        if app["grupo"] == "basico" and o and rodar("dpkg-query", "-W", "-f", "${db:Status-Status}", o["pacotes"][0]).stdout == "installed":
-            lista.append({"id": nome, "nome": app["nome"], "funcao": app["funcao"], "origem": o})
+        if not o or not (app["offline"] and PENDRIVE.exists() or
+                         app["grupo"] == "basico" and rodar("dpkg-query", "-W", "-f", "${db:Status-Status}", o["pacotes"][0]).stdout == "installed"):
+            continue
+        lista.append({"id": nome, "origem": o} | {c: app[c] for c in ("nome", "funcao", "icone", "offline", "completa")})
     return lista
 
 
@@ -106,8 +110,8 @@ def reabrir(d):
     return {"certo": True}
 
 
-LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado}
-MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir}
+LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
+MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir} | recuperacao.MANDAR
 
 
 class Atendente(BaseHTTPRequestHandler):
@@ -143,6 +147,9 @@ def main():
     s = ThreadingHTTPServer(("127.0.0.1", 0), Atendente)
     novo = PASTA / "porta.novo"
     novo.write_text(f'.pragma library\nvar porta = {s.server_port}\nvar chave = "{CHAVE}"\n')
+    # Na Recuperação do menu de ligar, quem mostra as telas é a conta sem poder nenhum, dona do grupo desta pasta.
+    os.chown(novo, 0, PASTA.stat().st_gid)
+    novo.chmod(0o640)
     novo.replace(PASTA / "porta.js")
     s.serve_forever()
 

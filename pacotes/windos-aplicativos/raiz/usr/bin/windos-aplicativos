@@ -5,6 +5,9 @@
   windos-aplicativos conferir                      lê os repositórios de novo e guarda o resultado (administrador)
   windos-aplicativos instalar NOME[:ORIGEM]...     instala (administrador); ORIGEM é debian, site ou flathub
   windos-aplicativos instalar --basicos [--sem NOME]...
+  windos-aplicativos pacotes                       os pacotes do apt que vão no pendrive, um por linha
+
+"instalar --pendrive PASTA" usa só os pacotes dessa pasta, sem internet. É o que o instalador faz.
 
 "listar" usa o que a última conferência guardou, então funciona sem internet.
 """
@@ -19,7 +22,8 @@ from pathlib import Path
 DADOS = Path(os.environ.get("WINDOS_DADOS", "/usr/share/windos"))
 GUARDADO = Path(os.environ.get("WINDOS_GUARDADO", "/var/lib/windos/catalogo.json"))
 FONTES = Path("/etc/apt/sources.list.d")
-GRUPOS = ["basico", "jogos", "internet", "trabalho", "criacao", "sistema"]
+GRUPOS = ["basico", "jogos", "internet", "trabalho", "midia", "sistema"]
+TEMA = Path("/usr/share/icons/Yaru/256x256")
 
 
 class Erro(Exception):
@@ -63,13 +67,38 @@ def do_apt(app, cache):
     certa = esperada["origem"] if esperada else "Debian"
     if certa not in origens:
         raise Erro(f"{app['apt'][0]}: devia vir de {certa}, mas vem de {', '.join(sorted(origens))}")
+    # O tamanho de verdade: com tudo o que ele traz junto e ainda não está no sistema.
+    cache.clear()
+    for p in app["apt"]:
+        if not cache[p].is_installed:
+            cache[p].mark_install(auto_inst=True, auto_fix=False)
+    novos = cache.get_changes()
+    cache.clear()
+    # Do que já está instalado, conta o que sairia junto com ele.
+    if not novos:
+        sobra = lambda: {p.name for p in cache if p.is_installed and p.is_auto_removable}
+        antes = sobra()
+        for p in app["apt"]:
+            cache[p].mark_delete(auto_fix=False)
+        novos = [cache[n] for n in sobra() - antes]
+        cache.clear()
+    contam = {p.name: p for p in novos} | {cache[p].name: cache[p] for p in app["apt"]}
     return selo | {
         "disponivel": True,
         "pacotes": app["apt"],
         "versao": versao.version,
-        "baixa": sum(cache[p].candidate.size for p in app["apt"]),
-        "ocupa": sum(cache[p].candidate.installed_size for p in app["apt"]),
+        "baixa": sum(p.candidate.size for p in contam.values()),
+        "ocupa": sum(p.candidate.installed_size for p in contam.values()),
     }
+
+
+def icone(nome, app):
+    """O ícone real: o do tema, igual ao do menu e da barra, ou o do próprio projeto. Sem nenhum, None."""
+    if "icone" in app:
+        for pasta in ("apps", "devices"):
+            if (TEMA / pasta / f"{app['icone']}.png").exists():
+                return str(TEMA / pasta / f"{app['icone']}.png")
+    return next((str(DADOS / f"icones/{nome}{f}") for f in (".svg", ".png") if (DADOS / f"icones/{nome}{f}").exists()), None)
 
 
 def do_flathub():
@@ -98,6 +127,8 @@ def em_bytes(texto):
 def conferir():
     import apt
 
+    apt.apt_pkg.init_config()
+    apt.apt_pkg.config.set("APT::Install-Recommends", "false")
     cache = apt.Cache()
     flathub = do_flathub()
     lista = {}
@@ -123,7 +154,9 @@ def conferir():
         # A preferida é a primeira que dá para instalar.
         origens.sort(key=lambda o: not o["disponivel"])
         lista[nome] = {"grupo": app["grupo"], "nome": app["nome"], "funcao": app["funcao"],
-                       "marcado": app["grupo"] == "basico", "origens": origens}
+                       "marcado": app["grupo"] == "basico", "offline": app.get("offline", False),
+                       "completa": app.get("offline", False) and app.get("marcado", True),
+                       "icone": icone(nome, app), "origens": origens}
     return lista, problemas
 
 
@@ -205,7 +238,16 @@ def escolher(pedidos, catalogo):
     return escolhas
 
 
-def instalar(escolhas, catalogo):
+def instalar(escolhas, catalogo, pendrive=None):
+    apt = ["apt-get", "-q"]
+    if pendrive:
+        # Só para esta vez: a lista de fontes do sistema não muda.
+        lista = Path("/run/windos-pendrive.list")
+        lista.write_text(f"deb [trusted=yes] file:{pendrive} ./\n")
+        apt += ["-o", f"Dir::Etc::sourcelist={lista}", "-o", "Dir::Etc::sourceparts=-", "-o", "Dir::State::lists=/run/windos-listas",
+                # Com o Windows no mesmo computador, o relógio do pendrive pode estar horas atrás da data dos pacotes.
+                "-o", "Acquire::Check-Date=false"]
+        Path("/run/windos-listas/partial").mkdir(parents=True, exist_ok=True)
     dpkg = lambda *a: subprocess.run(["dpkg", *a], capture_output=True, text=True).stdout.split()
     do_apt = {n: catalogo[n] for n, o in escolhas.items() if o != "flathub"}
     mudou = False
@@ -215,14 +257,18 @@ def instalar(escolhas, catalogo):
         if app.get("i386") and "i386" not in dpkg("--print-foreign-architectures"):
             rodar("dpkg", "--add-architecture", "i386")
             mudou = True
-    if mudou:
-        rodar("apt-get", "-q", "update")
+    if mudou or pendrive:
+        rodar(*apt, "update")
     # Só o que está escrito no catálogo, sem os recomendados: é o que deixa a lista curta.
     for completo in (False, True):
         pacotes = [p for a in do_apt.values() if a.get("completo", False) == completo for p in a["apt"]]
         if pacotes:
             extra = [] if completo else ["--no-install-recommends"]
-            rodar("apt-get", "-q", "-y", *extra, "install", *pacotes)
+            rodar(*apt, "-y", *extra, "install", *pacotes)
+    dormir = [u for a in do_apt.values() for u in a.get("dormir", [])]
+    if dormir:
+        # Desligados do início. Quem abre cada um é o soquete dele, quando um programa chama.
+        subprocess.run(["systemctl", "disable", "--quiet", *dormir], stderr=subprocess.DEVNULL)
     ids = [catalogo[n]["flatpak"] for n, o in escolhas.items() if o == "flathub"]
     if ids:
         rodar("flatpak", "install", "--system", "--noninteractive", "-y", "flathub", *ids)
@@ -240,6 +286,8 @@ def main():
     i.add_argument("nomes", nargs="*")
     i.add_argument("--basicos", action="store_true")
     i.add_argument("--sem", action="append", default=[])
+    i.add_argument("--pendrive", metavar="PASTA")
+    s.add_parser("pacotes")
     a = p.parse_args()
     idioma = "pt" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")).startswith("pt") else "en"
 
@@ -249,6 +297,9 @@ def main():
             print(json.dumps({n: x for n, x in lista.items() if a.grupo in (None, x["grupo"])}, ensure_ascii=False, indent=1))
         else:
             mostrar(lista, a.grupo, idioma)
+        return
+    if a.acao == "pacotes":
+        print("\n".join(p for x in ler_catalogo().values() if x.get("offline") for p in x["apt"]))
         return
     if os.geteuid():
         raise Erro(f"Rode com sudo: sudo windos-aplicativos {a.acao}")
@@ -265,7 +316,7 @@ def main():
     nomes = [n for n in nomes if n.partition(":")[0] not in a.sem]
     if not nomes:
         raise Erro("Nada para instalar.")
-    instalar(escolher(nomes, catalogo), catalogo)
+    instalar(escolher(nomes, catalogo), catalogo, a.pendrive)
 
 
 if __name__ == "__main__":

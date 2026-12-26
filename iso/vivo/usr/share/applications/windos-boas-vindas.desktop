@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Wind OS
+Exec=/usr/share/windos/vivo/boas-vindas
+Icon=/usr/share/calamares/branding/windos/marca.svg
+NoDisplay=true

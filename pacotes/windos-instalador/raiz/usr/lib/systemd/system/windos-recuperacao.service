@@ -1,0 +1,16 @@
+[Unit]
+Description=Recuperação do Wind OS: tranca a conta do pendrive e abre o ajudante
+ConditionKernelCommandLine=windos.recuperacao
+Before=greetd.service systemd-logind.service getty.target
+After=local-fs.target systemd-tmpfiles-setup.service
+
+[Service]
+ExecStartPre=/usr/share/windos/recuperacao/trancar
+ExecStart=/usr/share/windos/instalador/ajudante
+ExecStopPost=-/usr/bin/umount -Rl /run/windos-alvo /run/windos-topo
+Restart=on-failure
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
+RequiredBy=greetd.service

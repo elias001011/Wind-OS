@@ -5,9 +5,13 @@ if [ "$1" = configure ] && [ -z "$2" ]; then
     systemctl --global mask --quiet filter-chain.service 2>/dev/null || true
     # O GameMode do Debian abre junto com a sessão. Aqui ele só abre quando um jogo chama, pelo D-Bus.
     systemctl --global disable --quiet gamemoded.service 2>/dev/null || true
+    # O grupo dele só nasceria no próximo início.
+    systemd-sysusers gamemode.conf || true
 fi
 if [ "$1" = configure ] && [ -z "$2" ]; then
-    systemctl enable --quiet windos-kernels.timer 2>/dev/null || true
+    systemctl enable --quiet windos-kernels.timer windos-reserva.service 2>/dev/null || true
+    # O fwupd só abre quando a página de atualizações pergunta; não procura firmware sozinho.
+    systemctl mask --quiet fwupd-refresh.timer 2>/dev/null || true
 fi
 # A tela de ligar. Quem trocar por outra continua com ela.
 if [ "$1" = configure ] && [ -z "$2" ]; then plymouth-set-default-theme windos; fi

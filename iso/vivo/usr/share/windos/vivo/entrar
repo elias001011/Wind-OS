@@ -24,6 +24,8 @@ r = pedir("create_session", username="windos")
 while r["type"] == "auth_message":
     r = pedir("post_auth_message_response", response=None)
 if r["type"] == "success":
-    r = pedir("start_session", cmd=["wind-session"], env=[])
+    # No menu de ligar de um computador, a mesma imagem serve de Recuperação.
+    recuperacao = "windos.recuperacao" in open("/proc/cmdline").read().split()
+    r = pedir("start_session", cmd=["/usr/share/windos/recuperacao/sessao" if recuperacao else "wind-session"], env=[])
 if r["type"] != "success":
     sys.exit(r.get("description", "o greetd recusou"))
