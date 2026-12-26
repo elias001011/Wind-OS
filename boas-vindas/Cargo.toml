@@ -12,7 +12,7 @@ publish = false
 gtk = { package = "gtk4", version = "0.11", features = ["v4_18"] }
 gio-unix = "0.22"
 async-channel = "2"
-wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "d5c5e2a49e845726d708f40aa2440c67e788be0f" }
+wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "837529319fb85a09b6d60e6ee7ff9fb4efe86863" }
 libc = "0.2"
 serde_json = { version = "1", features = ["preserve_order"] }
 nt-hive = "0.3"
@@ -22,7 +22,7 @@ ruzstd = { version = "0.9", default-features = false, features = ["std"] }
 rusqlite = { version = "0.44", default-features = false, features = ["serialize"] }
 
 [dev-dependencies]
-wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "d5c5e2a49e845726d708f40aa2440c67e788be0f", features = ["testes"] }
+wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "837529319fb85a09b6d60e6ee7ff9fb4efe86863", features = ["testes"] }
 
 [profile.release]
 opt-level = "s"
