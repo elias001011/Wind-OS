@@ -126,7 +126,7 @@ pub fn keep(p: &mut Program) -> io::Result<()> {
         let icon = if e.icon.is_empty() { "application-x-executable".into() } else { folder.join(&e.icon).to_string_lossy().into_owned() };
         let text = format!(
             "[Desktop Entry]\nType=Application\nName={}\nComment={}\nExec=windos-windows executar {} {n}\nTryExec=windos-windows\nIcon={}\n\
-             Categories=X-Windows;\nKeywords=windows;exe;proton;\nStartupWMClass={}\nX-Windos-Programa={}\nActions=remover;\n\n\
+             Categories=X-Windows;\nKeywords=windows;exe;proton;\nStartupWMClass={}\nX-Windos-Programa={}\nX-Wind-Caminho={}\nActions=remover;\n\n\
              [Desktop Action remover]\nName={}\nExec=windos-windows remover {}\n",
             value(&e.name),
             value(&p.maker),
@@ -134,6 +134,7 @@ pub fn keep(p: &mut Program) -> io::Result<()> {
             value(&icon),
             run::window_class(&p.id),
             p.id,
+            value(&p.prefix().join("drive_c").to_string_lossy()),
             tr("Remover"),
             p.id,
         );

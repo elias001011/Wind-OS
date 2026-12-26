@@ -85,7 +85,7 @@ pub fn all() -> Vec<Shortcut> {
         let k = glib::KeyFile::new();
         k.load_from_file(d.path(), glib::KeyFileFlags::NONE).ok()?;
         let text = |key| k.string(GROUP, key).ok().map(|v| v.to_string());
-        Some(Shortcut { id, name: text("Name")?, file: text("X-Wind-Arquivo")?.into(), mark: text("X-Wind-Marca").unwrap_or_default() })
+        Some(Shortcut { id, name: text("Name")?, file: text("X-Wind-Caminho")?.into(), mark: text("X-Wind-Marca").unwrap_or_default() })
     };
     fs::read_dir(applications()).into_iter().flatten().flatten().filter_map(one).collect()
 }
@@ -145,7 +145,7 @@ pub fn find(file: &Path) -> Option<Shortcut> {
     let old = lost.into_iter().find(|s| s.mark == mark)?;
     let k = glib::KeyFile::new();
     k.load_from_file(old.path(), glib::KeyFileFlags::KEEP_TRANSLATIONS).ok()?;
-    point(&k, file);
+    point(&k, file, &old.id);
     save(&k, &old.path()).ok()?;
     Some(Shortcut { file: file.into(), ..old })
 }
@@ -169,11 +169,24 @@ fn quoted(text: &str) -> String {
     out + "\""
 }
 
-fn point(k: &glib::KeyFile, file: &Path) {
+/// `X-Wind-Caminho` e `X-Wind-Remover` são lidos pelo menu da Wind, no "Abrir local do arquivo" e no "Desinstalar".
+fn point(k: &glib::KeyFile, file: &Path, id: &str) {
     let path = file.to_string_lossy();
     k.set_string(GROUP, "Exec", &format!("windos-windows abrir {}", quoted(&path)));
-    k.set_string(GROUP, "X-Wind-Arquivo", &path);
+    k.set_string(GROUP, "X-Wind-Caminho", &path);
     let _ = k.remove_key(GROUP, GONE);
+    let action = "Desktop Action remover";
+    if own_folder(file).is_none() {
+        k.set_string(GROUP, "X-Wind-Remover", &format!("windos-windows apagar {id}"));
+        let _ = k.remove_key(GROUP, "Actions");
+        let _ = k.remove_group(action);
+    } else {
+        // A pasta pode ter mais do que ele: só a nossa janela pergunta o que vai junto.
+        let _ = k.remove_key(GROUP, "X-Wind-Remover");
+        k.set_string(GROUP, "Actions", "remover;");
+        k.set_string(action, "Name", tr("Remover"));
+        k.set_string(action, "Exec", &format!("windos-windows remover {id}"));
+    }
     // Sem a permissão de execução o TryExec esconderia o atalho para sempre; aí vale só a faxina.
     if fs::metadata(file).is_ok_and(|m| m.permissions().mode() & 0o100 != 0) {
         k.set_string(GROUP, "TryExec", &path);
@@ -197,7 +210,7 @@ pub fn add(file: &Path, face: &Face) -> io::Result<Shortcut> {
     if !face.comment.is_empty() {
         k.set_string(GROUP, "Comment", &face.comment);
     }
-    point(&k, file);
+    point(&k, file, &s.id);
     let icon = face.icon.as_ref().and_then(|i| {
         let end = i.extension().and_then(|e| e.to_str()).filter(|e| *e == "svg").unwrap_or("png");
         let to = icons().join(format!("{}.{end}", s.id));
@@ -209,10 +222,6 @@ pub fn add(file: &Path, face: &Face) -> io::Result<Shortcut> {
         k.set_string(GROUP, "StartupWMClass", &face.class);
     }
     k.set_string(GROUP, "X-Wind-Marca", &s.mark);
-    k.set_string(GROUP, "Actions", "remover;");
-    let action = "Desktop Action remover";
-    k.set_string(action, "Name", tr("Remover"));
-    k.set_string(action, "Exec", &format!("windos-windows remover {}", s.id));
     save(&k, &s.path())?;
     Ok(s)
 }

@@ -187,7 +187,16 @@ pub fn is_common(dir: &Path) -> bool {
     let home = glib::home_dir();
     let known = [U::Downloads, U::Desktop, U::Documents, U::Pictures, U::Videos, U::Music, U::PublicShare, U::Templates];
     let shared = ["/", "/tmp", "/home", "/mnt", "/media", "/run", "/opt", "/usr", "/var", "/etc"];
+    // Pelo nome também: nem todo sistema diz quais são as pastas da pessoa.
+    let names = [
+        "downloads", "transferências", "desktop", "área de trabalho", "documentos", "documents", "imagens", "pictures", "vídeos", "videos",
+        "música", "músicas", "music", "público", "public", "modelos", "templates", "programas", "programs", "aplicativos", "applications",
+        "apps", "appimages", "jogos", "games", "bin", ".local", ".config", ".cache",
+    ];
+    let name = dir.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     home.starts_with(dir)
+        || dir.parent() == Some(&home) && names.contains(&name.as_str())
+        || dir == home.join(".local/bin")
         || known.into_iter().filter_map(glib::user_special_dir).any(|d| d == dir)
         || shared.iter().any(|s| dir == Path::new(s))
         // A raiz de um pendrive.
@@ -281,6 +290,7 @@ mod tests {
     #[test]
     fn pastas_de_uso_geral() {
         assert!(is_common(&glib::home_dir()) && is_common(Path::new("/")) && is_common(Path::new("/tmp")));
-        assert!(!is_common(&glib::home_dir().join("Jogos/Meu Jogo")));
+        assert!(is_common(&glib::home_dir().join("Downloads")) && is_common(&glib::home_dir().join("Jogos")));
+        assert!(!is_common(&glib::home_dir().join("Jogos/Meu Jogo")) && !is_common(&glib::home_dir().join("Antigravity")));
     }
 }

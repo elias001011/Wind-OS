@@ -4,6 +4,7 @@
 //!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe, um .deb, um AppImage, um script ou outro programa
 //!   windos-windows menu ARQUIVO    põe no menu um programa de Linux baixado
 //!   windos-windows remover CÓDIGO  pergunta e remove um programa que está no menu
+//!   windos-windows apagar ID       tira um programa de Linux do menu e manda o arquivo para a lixeira, sem perguntar
 //!   windos-windows arrumar         tira do menu os programas de Linux que a pessoa apagou
 //!   windos-windows executar CÓDIGO [N]   abre um programa da lista; é o que os atalhos do menu chamam
 //!   windos-windows atualizacoes    versões novas do Proton, em JSON, para o atualizador da Wind; com --procurar, consulta o GitHub
@@ -77,6 +78,17 @@ fn main() -> glib::ExitCode {
             }
             let Some(p) = library::Program::load(id) else { return glib::ExitCode::FAILURE };
             run(gio::ApplicationFlags::NON_UNIQUE, move |app| home::remove(app, None, &p, || {}))
+        }
+        // Quem chama é a janela de desinstalar da Wind, que já perguntou.
+        ["apagar", id] => {
+            let Some(m) = menu::all().into_iter().find(|m| m.id == id) else { return glib::ExitCode::FAILURE };
+            match menu::remove(&m, Some(&m.file)) {
+                Ok(()) => glib::ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("{e}");
+                    glib::ExitCode::FAILURE
+                }
+            }
         }
         ["arrumar"] => {
             menu::tidy();
