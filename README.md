@@ -69,7 +69,17 @@ Sem criptografia, quem tem o computador na mão pode ligar por outro pendrive ou
 
 ## Montar a ISO
 
-`sudo iso/montar.sh` monta em `dist/`, com o que já estiver lá. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa. O primeiro comentário do arquivo explica as opções. `windos-boas-vindas` e `windos-windows` são em Rust: precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev`.
+Em um Ubuntu 24.04 ou mais novo, Linux Mint 22 ou Debian 13, com 12 GB livres e os pacotes já prontos em `dist/`:
+
+```sh
+sudo sh iso/montar-aqui.sh
+```
+
+Ele instala as ferramentas que faltarem (`mmdebstrap`, `squashfs-tools`, `xorriso`, `mtools`, `dosfstools`, `attr`, `rsync` e `debian-archive-keyring`), baixa perto de 1,5 GB do Debian, da Brave e do Zenify e deixa a ISO e o SHA-256 na pasta do projeto. Não mexe em disco nem em partição.
+
+Quem faz o trabalho é o `iso/montar.sh`, e o primeiro comentário dele explica as opções. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa.
+
+Para fazer também os pacotes, rode `./empacotar.sh` antes, com o pacote da Wind em `dist/`. `windos-boas-vindas` e `windos-windows` são em Rust e precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev` do Debian Testing: sem eles, vale o pacote que já estiver em `dist/`.
 
 ## Testes
 

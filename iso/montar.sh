@@ -25,7 +25,7 @@ passo() { printf '\n== %s (%s s)\n' "$*" "$SECONDS"; }
 soltar() { awk -v t="$t/" 'index($2, t) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount -l; }
 trap soltar EXIT
 soltar
-rm -rf "$t"
+rm -rf --one-file-system "$t"
 mkdir -p "$t"/{wind,vivo}/{cima,obra,junto} "$t/iso"/{live,boot/grub,.disk,EFI/BOOT}
 
 # Liga e desliga uma raiz: o que os scripts dos pacotes esperam encontrar, e a internet de quem monta.
