@@ -1,0 +1,301 @@
+#!/usr/bin/python3 -I
+"""Cópias do sistema, para voltar atrás quando uma atualização quebra algo.
+
+    windos-copia listar [--json]
+    windos-copia criar [comentário]
+    windos-copia apagar <cópia>
+    windos-copia voltar <cópia>      vale depois de reiniciar
+    windos-copia arrumar             tira as antigas e refaz o menu de ligar; roda sozinho ao ligar
+
+O sistema é o subvolume @ do Btrfs. Cada cópia fica em @copias/<data>_<hora>/sistema, ao lado dele, com um "info".
+A pasta pessoal, o registro e os pacotes baixados são outros subvolumes: ficam fora da cópia e nunca voltam no tempo.
+"""
+
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+TOPO = Path("/run/windos/disco")
+COPIAS = TOPO / "@copias"
+MENU = Path("/boot/grub/copias.cfg")
+ESTADO = Path("/var/lib/windos/copias.json")
+# A página Restauração da Wind lê a lista daqui, no formato do Timeshift.
+WIND = Path("/var/lib/wind/pontos")
+NOME = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
+
+QUANTAS = 5
+DIAS = 30
+# Com menos que isto livre no disco, sobra só a mais nova.
+LIVRE = 0.10
+LIVRE_ATE = 20 * 10**9
+
+# As que o sistema faz. As da pessoa só saem quando ela apaga.
+AUTOMATICAS = ("atualizar", "voltar")
+
+
+class Erro(Exception):
+    pass
+
+
+def rodar(*comando):
+    r = subprocess.run(comando, capture_output=True, text=True, env=os.environ | {"LC_ALL": "C.UTF-8"})
+    if r.returncode:
+        raise Erro((r.stderr or r.stdout).strip() or f"{comando[0]} não funcionou")
+    return r.stdout
+
+
+def raiz():
+    """O disco do sistema, se ele é do jeito que o instalador faz. Senão, None: sem Btrfs não há cópia na hora."""
+    if subprocess.run(["systemd-detect-virt", "--quiet", "--chroot"]).returncode == 0:
+        return None
+    campos = rodar("findmnt", "--noheadings", "--raw", "--output", "FSTYPE,FSROOT,UUID", "/").split()
+    # O kernel tem de estar dentro da cópia, senão ela não liga depois que ele muda.
+    if len(campos) != 3 or campos[:2] != ["btrfs", "/@"] or os.path.ismount("/boot"):
+        return None
+    return campos[2]
+
+
+# Guardar e ler.
+
+
+def ler(pasta):
+    d = {"id": pasta.name, "tipo": "atualizar", "comentario": "", "kernel": ""}
+    try:
+        for linha in (pasta / "info").read_text().splitlines():
+            chave, _, valor = linha.partition("=")
+            d[chave] = valor
+    except FileNotFoundError:
+        pass
+    return d
+
+
+def todas():
+    """Da mais nova para a mais velha."""
+    if not COPIAS.is_dir():
+        return []
+    return [ler(p) for p in sorted(COPIAS.iterdir(), reverse=True) if NOME.fullmatch(p.name) and (p / "sistema").is_dir()]
+
+
+def kernel_de(sistema):
+    """O kernel mais novo que está inteiro na cópia: arquivo de partida, módulos e initrd."""
+    def ordem(v):
+        return [int(n) if n.isdigit() else n for n in re.split(r"(\d+)", v)]
+    tem = [p.name.removeprefix("vmlinuz-") for p in (sistema / "boot").glob("vmlinuz-*")]
+    tem = [v for v in tem if (sistema / f"boot/initrd.img-{v}").exists() and (sistema / f"usr/lib/modules/{v}").is_dir()]
+    return max(tem, key=ordem, default="")
+
+
+def criar(tipo, comentario):
+    agora = datetime.now()
+    while (COPIAS / agora.strftime("%Y-%m-%d_%H-%M-%S")).exists():
+        agora += timedelta(seconds=1)
+    pasta = COPIAS / agora.strftime("%Y-%m-%d_%H-%M-%S")
+    pasta.mkdir(parents=True)
+    try:
+        # O que ainda está na memória vai junto.
+        os.sync()
+        rodar("btrfs", "subvolume", "snapshot", "-r", str(TOPO / "@"), str(pasta / "sistema"))
+        # O kernel em uso já ligou este computador, então é o que se sabe que funciona.
+        usado = os.uname().release
+        inteiro = all((pasta / "sistema" / c).exists() for c in (f"boot/vmlinuz-{usado}", f"boot/initrd.img-{usado}", f"usr/lib/modules/{usado}"))
+        kernel = usado if inteiro else kernel_de(pasta / "sistema")
+        (pasta / "info").write_text(f"tipo={tipo}\ncomentario={comentario}\nkernel={kernel}\n")
+    except (Erro, OSError):
+        shutil.rmtree(pasta, ignore_errors=True)
+        raise
+    return pasta.name
+
+
+def apagar(nome):
+    pasta = COPIAS / nome
+    if (pasta / "sistema").is_dir():
+        rodar("btrfs", "property", "set", "-f", "-ts", str(pasta / "sistema"), "ro", "false")
+        rodar("btrfs", "subvolume", "delete", "--recursive", str(pasta / "sistema"))
+    shutil.rmtree(pasta)
+
+
+def espaco():
+    s = os.statvfs(TOPO)
+    return s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize
+
+
+def tirar_antigas(vai_criar=False):
+    """Ficam as mais novas, por um tempo. A última nunca sai por idade: pode ser a única que liga."""
+    velhas = [c for c in todas() if c["tipo"] in AUTOMATICAS]
+    limite = (datetime.now() - timedelta(days=DIAS)).strftime("%Y-%m-%d_%H-%M-%S")
+    ficam = QUANTAS - 1 if vai_criar else QUANTAS
+    for i, c in enumerate(velhas):
+        if i >= ficam or (i > 0 and c["id"] < limite):
+            apagar(c["id"])
+    velhas = [c for c in todas() if c["tipo"] in AUTOMATICAS]
+    livre, total = espaco()
+    while livre < min(total * LIVRE, LIVRE_ATE) and len(velhas) > (0 if vai_criar else 1):
+        apagar(velhas.pop()["id"])
+        # O Btrfs devolve o espaço aos poucos.
+        rodar("btrfs", "subvolume", "sync", str(TOPO))
+        livre, _ = espaco()
+
+
+# Voltar.
+
+
+def voltar(nome):
+    if not (COPIAS / nome / "sistema").is_dir():
+        raise Erro("Esta cópia não existe mais.")
+    rodar("/usr/lib/windos/voltar", str(TOPO), nome, datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+
+
+def depois_de_voltar(uuid):
+    """No primeiro início depois de voltar, acerta o que o menu de ligar não tinha como saber."""
+    voltou = None
+    for p in COPIAS.glob("*/voltou") if COPIAS.is_dir() else []:
+        de = p.read_text().strip()
+        pasta = p.parent
+        p.unlink()
+        voltou = de
+        # Lá a hora ainda era a do relógio da placa, que pode estar em outro fuso.
+        ligou = datetime.now() - timedelta(seconds=time.clock_gettime(time.CLOCK_BOOTTIME))
+        certo = COPIAS / ligou.strftime("%Y-%m-%d_%H-%M-%S")
+        if not certo.exists():
+            pasta.rename(certo)
+    return voltou
+
+
+# O menu de ligar.
+
+
+def opcoes_do_kernel():
+    texto = "set -a; . /etc/default/grub; for f in /etc/default/grub.d/*.cfg; do [ ! -e \"$f\" ] || . \"$f\"; done; echo \"$GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT\""
+    r = subprocess.run(["sh", "-c", texto, "update-grub"], capture_output=True, text=True)
+    return re.sub(r"[^\w\s.,:=/@+%-]", "", r.stdout).strip()
+
+
+def data(nome, ingles=False):
+    d = datetime.strptime(nome, "%Y-%m-%d_%H-%M-%S")
+    return d.strftime("%Y-%m-%d, %H:%M" if ingles else "%d/%m/%Y, %H:%M")
+
+
+def em_ingles():
+    try:
+        return "LANG=en" in Path("/etc/default/locale").read_text() or "LANG=en" in Path("/etc/locale.conf").read_text()
+    except FileNotFoundError:
+        return False
+
+
+def menu(uuid, lista):
+    ingles = em_ingles()
+    ligam = [c for c in lista if re.fullmatch(r"[\w.+~-]+", c["kernel"])]
+    texto = "# Feito pelo windos-copia. Muda sozinho.\n"
+    if ligam:
+        texto += 'submenu "%s" --class restore {\n' % ("Go back to a copy of the system" if ingles else "Voltar a uma cópia do sistema")
+        for c in ligam:
+            base = f"/@copias/{c['id']}/sistema/boot"
+            texto += (f'    menuentry "{data(c["id"], ingles)}" {{\n'
+                      f"        insmod btrfs\n        search --no-floppy --fs-uuid --set=root {uuid}\n"
+                      f"        linux {base}/vmlinuz-{c['kernel']} root=UUID={uuid} ro rootflags=subvol=@ {opcoes_do_kernel()} windos.voltar={c['id']}\n"
+                      f"        initrd {base}/initrd.img-{c['kernel']}\n    }}\n")
+        texto += "}\n"
+    if MENU.parent.is_dir() and (not MENU.exists() or MENU.read_text() != texto):
+        novo = MENU.with_suffix(".novo")
+        novo.write_text(texto)
+        novo.replace(MENU)
+
+
+def publicar(uuid, extra=None):
+    """O menu, e a lista que qualquer programa pode ler sem senha."""
+    lista = todas()
+    menu(uuid, lista)
+    dados = {"disponivel": True, "quantas": QUANTAS, "dias": DIAS, "copias": lista} | (extra or {})
+    for arquivo, texto in (
+        (ESTADO, json.dumps(dados, ensure_ascii=False, indent=1) + "\n"),
+        (WIND, "".join(f"{i:<4} >  {c['id']}  O  {c['comentario']}\n" for i, c in enumerate(lista))),
+    ):
+        if arquivo.exists() and arquivo.read_text() == texto:
+            continue
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(texto)
+
+
+# O programa.
+
+
+def main():
+    p = argparse.ArgumentParser(prog="windos-copia", description="Cópias do sistema, para voltar atrás.")
+    s = p.add_subparsers(dest="acao", required=True, metavar="ação")
+    s.add_parser("listar").add_argument("--json", action="store_true")
+    a = s.add_parser("criar")
+    a.add_argument("comentario", nargs="?", default="Criada por você")
+    a.add_argument("--tipo", choices=("voce", "atualizar"), default="voce", help=argparse.SUPPRESS)
+    for n in ("apagar", "voltar"):
+        s.add_parser(n).add_argument("copia")
+    s.add_parser("arrumar")
+    a = p.parse_args()
+
+    if a.acao == "listar":
+        try:
+            dados = json.loads(ESTADO.read_text())
+        except FileNotFoundError:
+            dados = {"disponivel": raiz() is not None, "copias": []}
+        if a.json:
+            print(json.dumps(dados, ensure_ascii=False, indent=1))
+        else:
+            for c in dados["copias"]:
+                print(f"{c['id']}  {data(c['id'])}  {c['comentario']}")
+        return 0
+
+    if os.geteuid():
+        raise Erro("Precisa ser administrador: sudo windos-copia " + a.acao)
+    if a.acao in ("apagar", "voltar") and not NOME.fullmatch(a.copia):
+        raise Erro("O nome da cópia é como 2026-12-25_18-30-00. Veja com: windos-copia listar")
+    uuid = raiz()
+    if not uuid:
+        if a.acao == "arrumar":
+            return 0
+        raise Erro("Este sistema não está em um disco Btrfs feito pelo instalador do Wind OS, então não há como copiar.")
+
+    os.makedirs("/run/windos", exist_ok=True)
+    trava = open("/run/windos/copia.trava", "w")
+    fcntl.flock(trava, fcntl.LOCK_EX)
+    # O disco inteiro aparece só para este programa, e some com ele.
+    os.unshare(os.CLONE_NEWNS)
+    rodar("mount", "--make-rprivate", "/")
+    TOPO.mkdir(exist_ok=True)
+    rodar("mount", "-t", "btrfs", "-o", "subvolid=5,noatime", f"/dev/disk/by-uuid/{uuid}", str(TOPO))
+
+    extra = {}
+    if a.acao == "criar":
+        tirar_antigas(vai_criar=a.tipo == "atualizar")
+        comentario = re.sub(r"[^\w\s.,:()+-]", "", a.comentario).replace("\n", " ").strip()[:80]
+        print(criar(a.tipo, comentario))
+    elif a.acao == "apagar":
+        if not (COPIAS / a.copia).is_dir():
+            raise Erro("Esta cópia não existe.")
+        apagar(a.copia)
+    elif a.acao == "voltar":
+        voltar(a.copia)
+        print("Pronto. Reinicie para ligar com a cópia.")
+        # A lista e o menu do sistema que volta são refeitos quando ele ligar.
+        return 0
+    else:
+        voltou = depois_de_voltar(uuid)
+        if voltou:
+            extra = {"voltou": voltou}
+        tirar_antigas()
+    publicar(uuid, extra)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Erro as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)

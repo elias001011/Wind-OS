@@ -23,6 +23,7 @@ Pagina {
     Component.onCompleted: {
         Global.insert("windos_fora", "")
         Ajudante.pedir("/aplicativos", null, function (r) { if (r) { apps = r; Global.insert("windos_quantos", r.length) } })
+        Ajudante.pedir("/estado", null, function (r) { if (r && r.windos_fora) { fora = r.windos_fora.split(" "); Global.insert("windos_fora", r.windos_fora) } })
     }
     Grid {
         id: grade

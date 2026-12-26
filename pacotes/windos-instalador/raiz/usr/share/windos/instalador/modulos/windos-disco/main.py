@@ -1,0 +1,55 @@
+"""Abre espaço no disco e cria as partições, do jeito que a pessoa escolheu na tela do disco."""
+import json
+import sys
+
+import libcalamares
+from libcalamares.utils import debug
+
+sys.path.insert(0, "/usr/share/windos/instalador")
+import disco  # noqa: E402
+
+gs = libcalamares.globalstorage
+FRASES = {
+    "conferir": ("Conferindo o disco", "Checking the disk", 0.05),
+    "ensaio": ("Conferindo os arquivos do Windows", "Checking the Windows files", 0.1),
+    "diminuir": ("Diminuindo o Windows. Não desligue o computador", "Making Windows smaller. Do not turn off the computer", 0.3),
+    "apagar": ("Apagando o disco", "Erasing the disk", 0.3),
+    "criar": ("Criando o espaço do Wind OS", "Creating the space for Wind OS", 0.8),
+}
+frase = "conferir"
+
+
+def ingles():
+    return gs.value("windos_idioma") == "en"
+
+
+def pretty_name():
+    return "Preparing the disk" if ingles() else "Preparando o disco"
+
+
+def pretty_status_message():
+    return FRASES[frase][ingles()]
+
+
+def avisar(passo):
+    global frase
+    frase = passo
+    debug(f"windos: disco, {passo}")
+    libcalamares.job.setprogress(FRASES[passo][2])
+
+
+def run():
+    escolha = json.loads(gs.value("windos_disco"))
+    try:
+        partes = disco.preparar(escolha, avisar)
+    except disco.Erro as e:
+        debug(f"windos: {e}")
+        return (e.en if ingles() else e.pt, e.detalhe)
+    gs.insert("partitions", partes)
+    efi = disco.uefi()
+    gs.insert("firmwareType", "efi" if efi else "bios")
+    if efi:
+        gs.insert("efiSystemPartition", "/boot/efi")
+    else:
+        gs.insert("bootLoader", {"installPath": escolha["disco"]})
+    return None

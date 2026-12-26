@@ -2,12 +2,15 @@ import io.calamares.ui 1.0
 import io.calamares.core 1.0
 import QtQuick
 import "."
+import "ajudante.js" as Ajudante
 
 Rectangle {
     id: lado
     color: Cores.fundo
     width: 190
     property bool en: false
+    property int pulados: 0
+    Component.onCompleted: Ajudante.pedir("/estado", null, function (r) { if (r && r.tela && r.tela !== "inicio") pulados = 3 })
     readonly property var passos: [["languages", "Idioma", "Language"], ["wifi", "Internet", "Internet"], ["layout-grid", "Aplicativos", "Apps"], ["hard-drive", "Disco", "Disk"],
         ["user", "Conta", "Account"], ["list-checks", "Resumo", "Summary"], ["download", "Instalação", "Installing"], ["circle-check", "Pronto", "Done"]]
     // O aviso de mudança chega com o Global ainda trancado: ler ali dentro travaria tudo.
@@ -24,7 +27,7 @@ Rectangle {
             Rectangle {
                 required property var modelData
                 required property int index
-                readonly property int agora: ViewManager.currentStepIndex
+                readonly property int agora: ViewManager.currentStepIndex + lado.pulados
                 width: 164
                 height: 42
                 radius: 21

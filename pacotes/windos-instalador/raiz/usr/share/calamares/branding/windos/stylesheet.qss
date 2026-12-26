@@ -24,3 +24,4 @@ QToolTip { background: #1b1b1e; color: #f1f1f4; border: 1px solid #55565e; }
 QTabWidget::pane { border: none; }
 /* O botão de ver o registro é só para quem desenvolve; em uma falha, os detalhes aparecem na tela final. */
 #slideshow QToolBar { max-width: 0; max-height: 0; border: none; }
+QScrollBar:horizontal { background: transparent; height: 0; }

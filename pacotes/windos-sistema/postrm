@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then systemctl disable --quiet windos-kernels.timer 2>/dev/null || true; fi
+if [ "$1" = purge ]; then rm -f /etc/apt/apt.conf.d/01windos-kernels /var/lib/windos/kernels-bons; fi

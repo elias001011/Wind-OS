@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Wind OS
+Description=O logo do vento e um carregamento simples
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/windos
+ScriptFile=/usr/share/plymouth/themes/windos/windos.script

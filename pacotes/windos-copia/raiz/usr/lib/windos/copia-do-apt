@@ -1,0 +1,18 @@
+#!/bin/sh
+# O apt chama isto antes de mexer nos pacotes, com a lista do que vai mudar. Se algum já instalado vai trocar de versão,
+# é uma atualização: faz a cópia. Uma por vez que o apt roda, mesmo que ele chame o dpkg várias vezes.
+# Sem conseguir copiar, avisa e deixa atualizar: ficar sem correção de segurança seria pior.
+lista=$(sed '1,/^$/d')
+echo "$lista" | awk '$2 != "-" && $NF ~ /\.deb$/ && $2 != $6 { achou = 1 } END { exit !achou }' || exit 0
+# Entre o apt e este programa há um "sh".
+apt=$(awk '/^PPid:/ { print $2 }' "/proc/$PPID/status")
+vez="$apt-$(cut -d' ' -f22 "/proc/$apt/stat")"
+[ "$(cat /run/windos/copia-do-apt 2>/dev/null)" != "$vez" ] || exit 0
+if erro=$(/usr/bin/windos-copia criar --tipo atualizar "Antes de atualizar" 2>&1 >/dev/null); then
+    mkdir -p /run/windos
+    echo "$vez" > /run/windos/copia-do-apt
+    echo "Cópia do sistema feita. Para voltar a ela: menu de ligar, Voltar a uma cópia do sistema."
+else
+    echo "Sem cópia do sistema desta vez: $erro" >&2
+fi
+exit 0

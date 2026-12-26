@@ -1,0 +1,9 @@
+Package: windos-copia
+Architecture: all
+Section: admin
+Priority: optional
+Depends: python3, btrfs-progs (>= 6.12), coreutils (>= 9.5), util-linux, initramfs-tools, grub-common
+Description: cópia do sistema antes de cada atualização do Wind OS
+ Antes de o apt trocar um pacote, guarda o sistema como está, na hora e quase sem
+ ocupar espaço, com o Btrfs. Se algo quebrar, o menu ao ligar volta a ela. As cópias
+ antigas somem sozinhas. Os arquivos da pasta pessoal não entram e nunca mudam.

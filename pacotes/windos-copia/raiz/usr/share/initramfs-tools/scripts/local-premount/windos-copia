@@ -1,0 +1,18 @@
+#!/bin/sh
+# Volta a uma cópia do sistema, se ela foi escolhida no menu de ligar.
+case "$1" in prereqs) echo btrfs; exit 0 ;; esac
+. /scripts/functions
+copia=
+for o in $(cat /proc/cmdline); do
+    case "$o" in windos.voltar=*) copia=${o#windos.voltar=} ;; esac
+done
+case "$copia" in [0-9]*_[0-9]*) ;; *) exit 0 ;; esac
+case "$copia" in *[!0-9_-]*) exit 0 ;; esac
+disco=$(resolve_device "$ROOT")
+mkdir -p /windos-topo
+if mount -t btrfs -o subvolid=5 "$disco" /windos-topo; then
+    PATH=/usr/lib/windos:$PATH /usr/lib/windos/voltar /windos-topo "$copia" "$(date +%Y-%m-%d_%H-%M-%S)" ||
+        log_failure_msg "Não consegui voltar à cópia $copia. O sistema continua como estava."
+    umount /windos-topo
+fi
+exit 0

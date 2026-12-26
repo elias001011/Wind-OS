@@ -1,0 +1,27 @@
+#!/bin/sh
+# Troca o sistema por uma cópia. Roda no initrd, quando se escolhe a cópia no menu de ligar, e pelo windos-copia.
+#   voltar <topo do Btrfs> <cópia> <data e hora de agora>
+# O sistema de agora não se perde: vira uma cópia também. A troca é de uma vez só, então faltar luz no meio não
+# deixa o computador sem sistema.
+set -e
+topo="$1"; copia="$2"; agora="$3"
+de="$topo/@copias/$copia/sistema"
+[ -d "$de" ] && [ -d "$topo/@" ] || { echo "A cópia $copia não existe." >&2; exit 1; }
+# Restos de uma vez que não terminou.
+[ ! -d "$topo/@novo" ] || btrfs subvolume delete "$topo/@novo" >/dev/null
+btrfs subvolume snapshot "$de" "$topo/@novo" >/dev/null
+# O GRUB que está no começo do disco é o de agora, e só lê os módulos da própria versão.
+for m in i386-pc x86_64-efi; do
+    [ -d "$topo/@/boot/grub/$m" ] || continue
+    rm -rf "$topo/@novo/boot/grub/$m"
+    cp -a "$topo/@/boot/grub/$m" "$topo/@novo/boot/grub/$m"
+done
+mkdir -p "$topo/@copias/$agora"
+kernel=$(sed -n 's/^kernel=//p' "$topo/@copias/$copia/info")
+[ -e "$topo/@/boot/vmlinuz-$(uname -r)" ] && kernel=$(uname -r)
+printf 'tipo=voltar\ncomentario=Antes de voltar\nkernel=%s\n' "$kernel" > "$topo/@copias/$agora/info"
+echo "$copia" > "$topo/@copias/$agora/voltou"
+sync
+mv --exchange --no-target-directory "$topo/@novo" "$topo/@"
+mv "$topo/@novo" "$topo/@copias/$agora/sistema"
+sync

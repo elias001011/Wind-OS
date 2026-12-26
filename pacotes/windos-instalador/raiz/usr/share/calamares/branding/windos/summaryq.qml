@@ -8,67 +8,107 @@ Pagina {
     titulo: t("Resumo", "Summary")
     detalhe: t("Até aqui, nada mudou no computador.", "Nothing has changed on this computer so far.")
     property bool copia: false
-    property string disco: ""
+    property bool aberto: false
+    property var disco: null
+    property string tecnico: ""
     property string conta: ""
     property string quantos: ""
+    readonly property bool perde: !!disco && disco.modo === "apagar" && !disco.vazio
     function onLeave() { Global.insert("windos_trava", "") }
     // O módulo do Calamares não avisa a página ao abrir e não lê configuração (por isso o nome
     // deste arquivo é o do módulo). Quem avisa é a lista de mudanças, refeita a cada entrada.
     Connections { target: config.summaryModel; function onModelReset() { Qt.callLater(p.juntar) } }
+    function gb(n) { return Math.round(n / 1e9) + " GB" }
     function juntar() {
         en = Global.value("windos_idioma") === "en"
         copia = false
+        aberto = false
         Global.insert("windos_trava", "copia")
-        var m = config.summaryModel
-        // A segunda linha do resumo do Calamares é a do disco; o papel 256 é o texto dela.
-        var achado = ""
-        for (var i = 0; i < m.rowCount(); i++) {
-            var s = String(m.data(m.index(i, 0), 256) || "")
-            if (/dev\/|<strong>/.test(s) && s.length > achado.length) achado = s
+        var e = Global.value("windos_disco")
+        disco = e ? JSON.parse(e) : null
+        if (disco) {
+            tecnico = disco.modo === "apagar" ? t("Nova tabela em ", "New table on ") + disco.disco + t(", partição EFI de 512 MB e Btrfs no resto.", ", 512 MB EFI partition and Btrfs on the rest.")
+                : (disco.particao ? disco.particao + t(" passa de ", " goes from ") + Math.round(disco.antes / 1048576) + t(" para ", " to ") + Math.round(disco.novo / 1048576) + " MiB. " : "")
+                  + t("Nova partição Btrfs de ", "New Btrfs partition of ") + Math.round(disco.fica / 1048576) + " MiB, " + t("com a partida na partição EFI que já existe em ", "using the existing EFI partition on ") + disco.disco + "."
+        } else {
+            // Partições escolhidas à mão: o texto é o do Calamares. O papel 256 é o texto de cada linha.
+            var m = config.summaryModel
+            tecnico = ""
+            for (var i = 0; i < m.rowCount(); i++) {
+                var s = String(m.data(m.index(i, 0), 256) || "")
+                if (/dev\/|<strong>/.test(s) && s.length > tecnico.length) tecnico = s
+            }
+            aberto = true
         }
-        disco = achado
         conta = Global.value("username") + "@" + (Global.value("hostname") || "windos")
         var todos = Global.value("windos_quantos") || 0
         var ficam = todos - (Global.value("windos_fora") || "").split(" ").filter(Boolean).length
         quantos = t(ficam + " de " + todos + " básicos", ficam + " of " + todos + " basic apps")
     }
-    component Item2: Item {
+    component Dado: Item {
         property string icone
         property string rotulo
         property string valor
-        width: parent.width
-        height: 50
-        Icone { x: 20; nome: parent.icone; cor: Cores.apagado; anchors.verticalCenter: parent.verticalCenter }
-        Texto { x: 54; text: parent.rotulo; anchors.verticalCenter: parent.verticalCenter }
-        Texto { text: parent.valor; color: Cores.apagado; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
+        property bool alerta: false
+        width: parent ? parent.width : 0
+        height: 44
+        Icone { x: 20; nome: parent.icone; cor: parent.alerta ? Cores.aviso : Cores.apagado; anchors.verticalCenter: parent.verticalCenter }
+        Texto { id: rot; x: 54; text: parent.rotulo; anchors.verticalCenter: parent.verticalCenter }
+        Texto { text: parent.valor; color: parent.alerta ? Cores.aviso : Cores.apagado; width: parent.width - rot.x - rot.implicitWidth - 40; horizontalAlignment: Text.AlignRight; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
     }
-    Column {
-        width: parent.width
-        spacing: 14
-        Cartao {
+    Flickable {
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: pronto.top; bottomMargin: 14 }
+        contentHeight: tudo.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        Column {
+            id: tudo
             width: parent.width
-            height: 158
-            Column {
-                y: 4
+            spacing: 14
+            Cartao {
                 width: parent.width
-                Item2 { icone: "layout-dashboard"; rotulo: p.t("Ambiente", "Desktop"); valor: "Wind" }
-                Item2 { icone: "layout-grid"; rotulo: p.t("Aplicativos", "Apps"); valor: p.quantos }
-                Item2 { icone: "user"; rotulo: p.t("Conta", "Account"); valor: p.conta }
+                height: 140
+                Column {
+                    y: 4
+                    width: parent.width
+                    Dado { icone: "layout-dashboard"; rotulo: p.t("Ambiente", "Desktop"); valor: "Wind" }
+                    Dado { icone: "layout-grid"; rotulo: p.t("Aplicativos", "Apps"); valor: p.quantos }
+                    Dado { icone: "user"; rotulo: p.t("Conta", "Account"); valor: p.conta }
+                }
+            }
+            Texto { text: p.t("O que muda no disco", "What changes on the disk"); color: Cores.apagado; forte: true; leftPadding: 4 }
+            Cartao {
+                width: parent.width
+                height: mudancas.height + 8
+                Column {
+                    id: mudancas
+                    y: 4
+                    width: parent.width
+                    Dado { visible: !!p.disco; icone: "hard-drive"; rotulo: p.t("Disco", "Disk"); valor: p.disco ? p.disco.nome : "" }
+                    Dado { visible: p.perde; alerta: true; icone: "trash-2"; rotulo: p.t("Será apagado", "Will be erased"); valor: p.disco && p.disco.windows ? p.t("O Windows e todos os arquivos deste disco", "Windows and every file on this disk") : p.t("Tudo o que está neste disco", "Everything on this disk") }
+                    Dado { visible: !!p.disco && !!p.disco.particao; icone: "minimize-2"; rotulo: p.t("O Windows fica menor", "Windows gets smaller"); valor: p.disco && p.disco.particao ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
+                    Dado { visible: !!p.disco; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
+                    Dado { visible: !!p.disco && p.disco.modo === "lado"; icone: "shield-check"; rotulo: p.t("Continua como está", "Stays as it is"); valor: p.disco && p.disco.windows ? p.t("O Windows e os arquivos dele", "Windows and its files") : p.t("O que já está no disco", "What is already on the disk") }
+                    Item {
+                        width: parent.width
+                        height: 38
+                        visible: !!p.disco
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: p.aberto = !p.aberto
+                        Texto { id: det; x: 54; text: p.t("Detalhes técnicos", "Technical details"); color: parent.activeFocus ? Cores.texto : Cores.apagado; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                        Icone { nome: "chevron-down"; rotation: p.aberto ? 180 : 0; width: 16; cor: Cores.apagado; anchors { left: det.right; leftMargin: 6; verticalCenter: parent.verticalCenter } }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.aberto = !p.aberto }
+                    }
+                    Text { visible: p.aberto; x: p.disco ? 54 : 20; width: parent.width - x - 20; text: p.tecnico; textFormat: Text.StyledText; wrapMode: Text.WordWrap; color: Cores.apagado; font.family: Cores.letra; font.pixelSize: 13; lineHeight: 1.35; bottomPadding: 14; topPadding: p.disco ? 0 : 12 }
+                }
             }
         }
-        Texto { text: p.t("O que muda no disco", "What changes on the disk"); color: Cores.apagado; forte: true; leftPadding: 4 }
-        Cartao {
-            width: parent.width
-            height: Math.min(texto.implicitHeight + 36, 190)
-            clip: true
-            Flickable {
-                anchors { fill: parent; margins: 18 }
-                contentHeight: texto.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
-                Text { id: texto; width: parent.width; text: p.disco; textFormat: Text.StyledText; wrapMode: Text.WordWrap; color: Cores.texto; font.family: Cores.letra; font.pixelSize: 13; lineHeight: 1.35 }
-            }
-        }
-        Cartao { width: parent.width; height: 62; Linha { height: 62; icone: "hard-drive"; titulo: p.t("Tenho cópia dos meus arquivos importantes", "I have a backup of my important files"); marcado: p.copia; onClicado: { p.copia = !p.copia; Global.insert("windos_trava", p.copia ? "" : "copia") } } }
+    }
+    Cartao {
+        id: pronto
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 6 }
+        height: 62
+        Linha { height: 62; icone: "shield-check"; titulo: p.t("Tenho cópia dos meus arquivos importantes", "I have a backup of my important files"); marcado: p.copia; onClicado: { p.copia = !p.copia; Global.insert("windos_trava", p.copia ? "" : "copia") } }
     }
 }
