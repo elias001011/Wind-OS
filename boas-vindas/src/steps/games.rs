@@ -18,14 +18,9 @@ const SIZE: i32 = 38;
 pub fn picture(id: &str) -> gtk::Widget {
     let file = ["svg", "png"].iter().map(|end| std::path::Path::new(ICONS).join(format!("{id}.{end}"))).find(|f| f.exists());
     if let Some(f) = file {
-        // Um ícone menor que o espaço fica no tamanho dele, sem esticar.
-        let own = gtk::gdk::Texture::from_filename(&f).map_or(SIZE, |t| if f.extension() == Some("svg".as_ref()) { SIZE } else { t.width() });
-        let icon = gtk::Image::builder().gicon(&gtk::gio::FileIcon::new(&gtk::gio::File::for_path(f))).css_classes(["app-icon"]);
-        let icon = icon.pixel_size(own.min(SIZE)).halign(gtk::Align::Center).valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
-        // A mesma largura para todos, para os nomes ficarem alinhados.
-        let place = gtk::CenterBox::builder().width_request(SIZE).build();
-        place.set_center_widget(Some(&icon));
-        return place.upcast();
+        let icon = gtk::Image::builder().gicon(&gtk::gio::FileIcon::new(&gtk::gio::File::for_path(f))).pixel_size(SIZE);
+        let icon = icon.css_classes(["app-icon"]).valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
+        return icon.upcast();
     }
     // Drivers e codecs não são aplicativos: levam um desenho neutro.
     let drawn = match id {
