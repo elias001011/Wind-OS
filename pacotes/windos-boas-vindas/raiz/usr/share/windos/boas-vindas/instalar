@@ -1,0 +1,50 @@
+#!/usr/bin/python3 -I
+"""Instala, um por um, os aplicativos escolhidos nas boas-vindas. É chamado pelo pkexec, com a senha de administrador.
+
+  instalar NOME[:ORIGEM]...
+
+Só aceita nomes do catálogo: quem confere e instala é o windos-aplicativos. Para cada um escreve "inicio NOME" e depois
+"fim NOME" ou "erro NOME". Se quem chamou fechar a entrada, termina o que começou e não passa para o próximo.
+"""
+import os
+import re
+import select
+import subprocess
+import sys
+
+CERTO = re.compile(r"[a-z0-9][a-z0-9-]*(:(debian|flathub|site))?")
+
+
+def parou():
+    pronto, _, _ = select.select([0], [], [], 0)
+    return bool(pronto) and os.read(0, 1) == b""
+
+
+def diz(texto):
+    try:
+        print(texto, flush=True)
+    except BrokenPipeError:
+        # A janela fechou. O que está instalando termina do mesmo jeito.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+
+
+def main():
+    nomes = sys.argv[1:]
+    if not nomes or not all(CERTO.fullmatch(n) for n in nomes):
+        sys.exit("nome estranho")
+    falhas = 0
+    for nome in nomes:
+        if parou():
+            break
+        diz(f"inicio {nome}")
+        # O texto do apt e do Flatpak vai para o diário do sistema, para quem precisar saber por que falhou.
+        with subprocess.Popen(["systemd-cat", "-t", "boas-vindas"], stdin=subprocess.PIPE) as diario:
+            r = subprocess.run(["/usr/bin/windos-aplicativos", "instalar", nome], stdin=subprocess.DEVNULL, stdout=diario.stdin, stderr=diario.stdin)
+            diario.stdin.close()
+        falhas += r.returncode != 0
+        diz(f"{'erro' if r.returncode else 'fim'} {nome}")
+    sys.exit(bool(falhas))
+
+
+if __name__ == "__main__":
+    main()

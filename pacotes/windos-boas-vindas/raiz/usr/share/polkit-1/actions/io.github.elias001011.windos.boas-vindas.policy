@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="io.github.elias001011.windos.boas-vindas.instalar">
+    <description>Install the chosen apps</description>
+    <description xml:lang="pt">Instalar os aplicativos escolhidos</description>
+    <description xml:lang="pt_BR">Instalar os aplicativos escolhidos</description>
+    <message>Your password is needed to install the apps you chose</message>
+    <message xml:lang="pt">A senha é necessária para instalar os aplicativos que você escolheu</message>
+    <message xml:lang="pt_BR">A senha é necessária para instalar os aplicativos que você escolheu</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/windos/boas-vindas/instalar</annotate>
+  </action>
+</policyconfig>

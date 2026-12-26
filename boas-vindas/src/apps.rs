@@ -25,10 +25,19 @@ pub struct App {
 /// Os que cabem nas boas-vindas. Os outros continuam na loja e no instalador.
 const SHOWN: [&str; 6] = ["steam", "heroic", "lutris", "mangohud", "discord", "linuxtoys"];
 
-pub fn offered() -> Vec<App> {
+/// O catálogo, com o que cada repositório oferece. Não precisa de internet.
+fn catalogue() -> Value {
     let out = Command::new("windos-aplicativos").args(["listar", "--json"]).stderr(std::process::Stdio::null()).output();
-    let list = out.ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice(&o.stdout).ok());
-    let mut all = read(&list.unwrap_or(Value::Null));
+    out.ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or(Value::Null)
+}
+
+/// Dá para instalar isto pelo catálogo?
+pub fn has(id: &str) -> bool {
+    catalogue()[id]["origens"].as_array().is_some_and(|all| all.iter().any(|o| o["disponivel"] == true))
+}
+
+pub fn offered() -> Vec<App> {
+    let mut all = read(&catalogue());
     for a in &mut all {
         a.installed = installed(a);
     }

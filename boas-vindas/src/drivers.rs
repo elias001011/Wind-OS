@@ -44,7 +44,10 @@ fn devices(root: &Path) -> Vec<Device> {
 pub fn missing() -> Vec<Missing> {
     let plugin =
         |n: &str| ["x86_64-linux-gnu", "aarch64-linux-gnu"].iter().any(|a| Path::new(&format!("/usr/lib/{a}/gstreamer-1.0/{n}")).exists());
-    which(&devices(Path::new("/sys/bus/pci/devices")), plugin("libgstlibav.so"))
+    let mut all = which(&devices(Path::new("/sys/bus/pci/devices")), plugin("libgstlibav.so"));
+    // Só oferece o que o sistema sabe instalar.
+    all.retain(|m| crate::apps::has(m.id));
+    all
 }
 
 fn which(all: &[Device], codecs: bool) -> Vec<Missing> {

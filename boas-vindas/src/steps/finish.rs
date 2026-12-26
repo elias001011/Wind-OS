@@ -356,7 +356,8 @@ fn run_installer(jobs: Rc<Vec<(String, Job)>>, names: Vec<String>, ended: Option
                     Some(("inicio", n)) => find(n).iter().for_each(|j| j.work(tr("Instalando"), None)),
                     Some(("fim", n)) => {
                         finished.push(n.into());
-                        find(n).iter().for_each(|j| j.end(tr("Pronto"), true))
+                        find(n).iter().for_each(|j| j.end(tr("Pronto"), true));
+                        prepare(n);
                     }
                     Some(("erro", n)) => {
                         finished.push(n.into());
@@ -375,6 +376,19 @@ fn run_installer(jobs: Rc<Vec<(String, Job)>>, names: Vec<String>, ended: Option
             f();
         }
     });
+}
+
+/// Steam, Heroic e Lutris usam o mesmo Proton do sistema, em vez de cada um baixar o seu.
+/// Quem liga um ao outro é o app dos aplicativos de Windows, na conta da pessoa.
+fn prepare(name: &str) {
+    const PREPARE: &str = "windos-proton";
+    let id = name.split(':').next().unwrap_or(name);
+    if ["steam", "heroic", "lutris"].contains(&id)
+        && crate::system::has(PREPARE)
+        && let Ok(mut c) = std::process::Command::new(PREPARE).args(["preparar", id]).stdout(std::process::Stdio::null()).spawn()
+    {
+        std::thread::spawn(move || c.wait());
+    }
 }
 
 fn again(j: &Job, name: &str, why: &str) {

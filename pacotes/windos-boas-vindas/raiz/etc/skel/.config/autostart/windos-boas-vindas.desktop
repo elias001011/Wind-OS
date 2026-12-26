@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Name[pt]=Boas-vindas
+Comment=Opens once, on the first login
+Comment[pt]=Abre uma vez só, no primeiro início
+Exec=windos-boas-vindas --primeiro-inicio
+TryExec=windos-boas-vindas
+Icon=windos-boas-vindas
