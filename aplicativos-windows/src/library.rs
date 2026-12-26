@@ -84,6 +84,7 @@ impl Settings {
         if let Err(e) = store(&root().join("preferencias.json"), &s) {
             eprintln!("windos-windows: não consegui gravar as preferências: {e}");
         }
+        crate::proton::settled(&s);
     }
 }
 

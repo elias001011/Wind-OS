@@ -2,6 +2,7 @@
 
 use crate::wind::i18n::tr;
 use crate::library::{self, Settings};
+use crate::share;
 use crate::wind::ui;
 use serde::{Deserialize, Serialize};
 use std::os::fd::AsRawFd;
@@ -51,28 +52,23 @@ pub struct Installed {
     pub path: PathBuf,
 }
 
-pub fn folder() -> PathBuf {
-    library::root().join("proton")
-}
-
 /// Números de um nome de versão, para comparar: "11.0-20261204" depois de "11.0-20261015".
 pub fn order(version: &str) -> Vec<u64> {
     version.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse().ok()).collect()
 }
 
-/// As versões que estão no computador, da mais nova para a mais antiga.
+/// As versões que estão no computador, da mais nova para a mais antiga, também as que outro programa baixou.
 pub fn installed(family: Family) -> Vec<Installed> {
-    let start = format!("{}-", family.key());
-    let mut out: Vec<Installed> = std::fs::read_dir(folder())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|d| {
-            let version = d.file_name().to_str()?.strip_prefix(&start)?.to_string();
-            let path = d.path();
-            path.join("toolmanifest.vdf").exists().then_some(Installed { family, version, path })
-        })
-        .collect();
+    let mut out: Vec<Installed> = Vec::new();
+    for d in share::places().iter().filter_map(|p| std::fs::read_dir(p).ok()).flatten().flatten() {
+        // O nome da pasta varia com quem baixou; este arquivo é do próprio Proton: "1797453517 cachyos-11.0-20261204-slr".
+        let Ok(text) = std::fs::read_to_string(d.path().join("version")) else { continue };
+        let Some(version) = text.split_whitespace().nth(1).and_then(|tag| family.version(tag)) else { continue };
+        let Ok(path) = std::fs::canonicalize(d.path()) else { continue };
+        if path.join("toolmanifest.vdf").exists() && path.join("proton").exists() && !out.iter().any(|i| i.version == version) {
+            out.push(Installed { family, version, path });
+        }
+    }
     out.sort_by_key(|i| std::cmp::Reverse(order(&i.version)));
     out
 }
@@ -241,7 +237,9 @@ pub type Progress<'a> = &'a (dyn Fn(f64, &str) + Sync);
 
 /// Baixa continuando de onde parou, avisa o andamento e confere a soma.
 fn fetch(url: &str, bytes: u64, sha256: &str, to: &Path, tell: &dyn Fn(u64)) -> Result<(), Failure> {
-    let part = to.with_extension("parte");
+    let mut part = to.as_os_str().to_os_string();
+    part.push(".parte");
+    let part = PathBuf::from(part);
     let size = || std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
     if bytes > 0 && size() > bytes {
         let _ = std::fs::remove_file(&part);
@@ -328,7 +326,7 @@ fn runtime(name: &'static str, short: &str) -> Result<Runtime, Failure> {
 
 /// A versão instalada das bibliotecas da Valve.
 fn runtime_installed(name: &str) -> Option<String> {
-    let t = std::fs::read_to_string(library::root().join("umu").join(name).join("VERSIONS.txt")).ok()?;
+    let t = std::fs::read_to_string(share::umu().join(name).join("VERSIONS.txt")).ok()?;
     let line = t.lines().find(|l| !l.starts_with('#') && l.split('\t').next().is_some_and(|n| name.contains(n) || ["steamrt4", "sniper"].contains(&n)))?;
     Some(line.split('\t').nth(1)?.trim().into())
 }
@@ -340,16 +338,21 @@ const SHIM: &str = "#!/bin/sh\nexec \"$@\"\n";
 pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), Failure> {
     let failed = |e: std::io::Error| e.to_string();
     let store = library::root().join("baixados");
-    let umu = library::root().join("umu");
+    let umu = share::umu();
     std::fs::create_dir_all(&store).map_err(failed)?;
-    std::fs::create_dir_all(folder()).map_err(failed)?;
+    share::ready().map_err(failed)?;
     std::fs::create_dir_all(umu.join("var")).map_err(failed)?;
     // Um de cada vez: o atualizador e a janela não baixam o mesmo arquivo juntos.
     let lock = std::fs::File::create(store.join("trava")).map_err(failed)?;
     if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
         return Err(tr("O Proton já está sendo baixado em outra janela.").into());
     }
-    let to = folder().join(format!("{}-{}", family.key(), release.version));
+    // O nome da pasta é o do pacote, o mesmo que a pessoa teria baixando por conta própria.
+    let name = release.url.rsplit('/').next().unwrap_or_default().split(".tar").next().unwrap_or_default();
+    if name.is_empty() || name.starts_with('.') {
+        return Err(tr("O pacote não é o que eu esperava.").into());
+    }
+    let to = installed(family).into_iter().find(|i| i.version == release.version).map_or(share::folder().join(name), |i| i.path);
     let share = |bytes: u64, from: f64, to: f64, done: u64| from + (to - from) * (done as f64 / bytes.max(1) as f64).min(1.0);
     if !to.join("toolmanifest.vdf").exists() {
         let file = store.join(format!("{}-{}", family.key(), release.version));
@@ -358,7 +361,8 @@ pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), 
             tell(share(release.bytes, 0.0, 0.6, n), &tf!("{}: {} de {}", name, ui::size(n), ui::size(release.bytes)))
         })?;
         tell(0.62, tr("Abrindo o pacote"));
-        unpack(&file, &to, |_| Ok(()))?;
+        // A marca de que veio daqui: só estas o atualizador pode apagar depois.
+        unpack(&file, &to, |new| std::fs::write(new.join(OURS), ""))?;
         let _ = std::fs::remove_file(&file);
     }
     if let Some((name, short)) = runtime_of(&to) {
@@ -389,6 +393,7 @@ pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), 
     let shim = umu.join("umu-shim");
     std::fs::write(&shim, SHIM).map_err(failed)?;
     std::fs::set_permissions(&shim, std::os::unix::fs::PermissionsExt::from_mode(0o755)).map_err(failed)?;
+    settled(&Settings::load());
     tell(1.0, tr("Pronto"));
     Ok(())
 }
@@ -398,11 +403,23 @@ fn length(url: &str) -> u64 {
     out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok()).unwrap_or(0)
 }
 
-/// Apaga as versões antigas que ninguém usa: ficam a mais nova, a presa e as abertas.
+const OURS: &str = ".wind-os";
+
+/// Depois de baixar ou de escolher outra versão: quem usa a daqui passa para a nova.
+pub fn settled(settings: &Settings) {
+    if let Some(now) = current(settings.proton, settings)
+        && let Err(e) = share::heroic(&now)
+    {
+        eprintln!("windos-windows: Heroic: {e}");
+    }
+}
+
+/// Apaga as versões antigas que ninguém usa: ficam a mais nova, a presa, as abertas e as de outros programas.
 pub fn clean(settings: &Settings) {
     for f in Family::ALL {
         for old in installed(f).into_iter().skip(1) {
-            if settings.pinned.get(&f) != Some(&old.version) && crate::run::is_free(&old) {
+            let ours = old.path.join(OURS).exists() && settings.pinned.get(&f) != Some(&old.version);
+            if ours && crate::run::is_free(&old) && share::users(&old).is_empty() {
                 let _ = std::fs::remove_dir_all(&old.path);
             }
         }

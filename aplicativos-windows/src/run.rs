@@ -4,7 +4,8 @@
 //! do que entra, e não do que sai. A de dentro (pressure-vessel, da Valve) dá as bibliotecas que o Proton espera.
 //! Fora da pasta dele, o que entra é só para leitura.
 
-use crate::library::{self, Program, Settings};
+use crate::library::{Program, Settings};
+use crate::share;
 use crate::proton::{self, Installed};
 use gtk::gio::prelude::*;
 use gtk::{gio, glib};
@@ -57,7 +58,7 @@ pub fn window_class(id: &str) -> String {
 /// `target` é um caminho do Windows, um arquivo do computador ou um comando do próprio Wine, como `msiexec`.
 fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> Command {
     let home = glib::home_dir();
-    let root = library::root();
+    let shared = share::umu();
     let run = glib::user_runtime_dir();
     let mut b = Args(Vec::new());
     b.add(&[&"--unshare-user", &"--unshare-pid", &"--unshare-ipc", &"--unshare-uts", &"--unshare-cgroup-try"]);
@@ -120,7 +121,7 @@ fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> 
     p.folders.iter().for_each(|f| b.write(f));
     // O pressure-vessel monta cada execução com ligações para o Runtime, e elas só existem dentro da mesma montagem.
     // Para o programa, tudo isto é só leitura: ver PRESSURE_VESSEL_FILESYSTEMS_RO.
-    b.write(root.join("umu"));
+    b.write(&shared);
     b.read(&proton.path);
     b.add(&[&"--ro-bind", &umu(), &"/opt/umu"]);
     // O msiexec recebe o arquivo como "Z:\...".
@@ -144,12 +145,12 @@ fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> 
     b.set("GAMEID", format!("umu-{}", p.id.replace('-', "_")));
     b.set("WINEPREFIX", &prefix);
     b.set("PROTONPATH", &proton.path);
-    b.set("UMU_FOLDERS_PATH", &root);
+    b.set("UMU_FOLDERS_PATH", glib::user_data_dir());
     // Quem procura versão nova é o atualizador, quando a pessoa manda.
     b.set("UMU_RUNTIME_UPDATE", "0");
     b.set("PROTONFIXES_DISABLE_UPSCALERS", "1");
-    b.set("PRESSURE_VESSEL_VARIABLE_DIR", root.join("umu/var"));
-    let mut fixed = root.join("umu").into_os_string();
+    b.set("PRESSURE_VESSEL_VARIABLE_DIR", shared.join("var"));
+    let mut fixed = shared.into_os_string();
     fixed.push(":");
     fixed.push(&proton.path);
     b.set("PRESSURE_VESSEL_FILESYSTEMS_RO", fixed);
@@ -244,7 +245,7 @@ pub fn wait(p: &Program, target: &str, args: &[OsString]) -> Result<ExitStatus, 
     let family = p.proton.unwrap_or(settings.proton);
     let proton = proton::current(family, &settings).or_else(|| proton::current(settings.proton, &settings)).ok_or(Trouble::NoProton)?;
     fs::create_dir_all(p.prefix()).map_err(Trouble::Start)?;
-    fs::create_dir_all(library::root().join("umu/var")).map_err(Trouble::Start)?;
+    fs::create_dir_all(share::umu().join("var")).map_err(Trouble::Start)?;
     let _using = hold(&proton).map_err(Trouble::Start)?;
     let log = File::create(p.folder().join("ultima-vez.log")).map_err(Trouble::Start)?;
     let mut c = command(p, &proton, target, args);

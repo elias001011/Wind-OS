@@ -4,6 +4,8 @@
 //!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe
 //!   windos-windows executar CÓDIGO [N]   abre um programa da lista; é o que os atalhos do menu chamam
 //!   windos-windows atualizacoes    versões novas do Proton, em JSON, para o atualizador da Wind; com --procurar, consulta o GitHub
+//!   windos-windows baixar cachyos|ge   baixa a versão mais nova, para o instalador e as boas-vindas
+//!   windos-windows preparar [heroic]   deixa o Proton onde a Steam, o Lutris e o Heroic o encontram, sem baixarem outro
 //!   windos-windows atualizar       baixa e instala as versões novas, dizendo o andamento
 #[macro_use]
 mod wind;
@@ -19,6 +21,7 @@ mod pe;
 mod pictures;
 mod proton;
 mod run;
+mod share;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -51,6 +54,17 @@ fn main() -> glib::ExitCode {
         ["atualizacoes"] => updates(false),
         ["atualizacoes", "--procurar"] => updates(true),
         ["atualizar"] => update(),
+        ["baixar", family] => match proton::Family::ALL.into_iter().find(|f| f.key() == family) {
+            Some(f) => fetch(f),
+            None => glib::ExitCode::from(2),
+        },
+        ["preparar", ref names @ ..] => match share::prepare(names) {
+            Ok(()) => glib::ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                glib::ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!("Uso: windos-windows [abrir ARQUIVO]");
             glib::ExitCode::from(2)
@@ -109,24 +123,35 @@ fn updates(look: bool) -> glib::ExitCode {
     glib::ExitCode::SUCCESS
 }
 
-/// Uma linha por passo: de 0 a 100, um espaço e o que está acontecendo.
+/// Mostra o andamento na saída, uma linha por passo: de 0 a 100, um espaço e o que está acontecendo.
+fn told(from: f64, to: f64, job: impl FnOnce(proton::Progress) -> Result<(), String>) -> bool {
+    let last = std::sync::Mutex::new(String::new());
+    let done = job(&|at, what| {
+        let line = format!("{:.0} {what}", (from + (to - from) * at) * 100.0);
+        let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
+        if *last != line {
+            println!("{line}");
+            *last = line;
+        }
+    });
+    done.inspect_err(|e| eprintln!("{e}")).is_ok()
+}
+
+fn fetch(family: proton::Family) -> glib::ExitCode {
+    let done = told(0.0, 1.0, |tell| {
+        let r = proton::look(&[family])?.remove(&family).ok_or("sem versões")?;
+        proton::install(family, &r, tell)
+    });
+    if done { glib::ExitCode::SUCCESS } else { glib::ExitCode::FAILURE }
+}
+
 fn update() -> glib::ExitCode {
     let settings = library::Settings::load();
     let all = proton::updates(&settings);
-    for (i, (f, r)) in all.iter().enumerate() {
-        let last = std::sync::Mutex::new(String::new());
-        let done = proton::install(*f, r, &|at, what| {
-            let line = format!("{:.0} {what}", (i as f64 + at) / all.len() as f64 * 100.0);
-            let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
-            if *last != line {
-                println!("{line}");
-                *last = line;
-            }
-        });
-        if let Err(e) = done {
-            eprintln!("{e}");
-            return glib::ExitCode::FAILURE;
-        }
+    let share = |i: usize| i as f64 / all.len() as f64;
+    let done = all.iter().enumerate().all(|(i, (f, r))| told(share(i), share(i + 1), |tell| proton::install(*f, r, tell)));
+    if !done {
+        return glib::ExitCode::FAILURE;
     }
     proton::clean(&settings);
     glib::ExitCode::SUCCESS
