@@ -244,7 +244,9 @@ def instalar(escolhas, catalogo, pendrive=None):
         # Só para esta vez: a lista de fontes do sistema não muda.
         lista = Path("/run/windos-pendrive.list")
         lista.write_text(f"deb [trusted=yes] file:{pendrive} ./\n")
-        apt += ["-o", f"Dir::Etc::sourcelist={lista}", "-o", "Dir::Etc::sourceparts=-", "-o", "Dir::State::lists=/run/windos-listas"]
+        apt += ["-o", f"Dir::Etc::sourcelist={lista}", "-o", "Dir::Etc::sourceparts=-", "-o", "Dir::State::lists=/run/windos-listas",
+                # Com o Windows no mesmo computador, o relógio do pendrive pode estar horas atrás da data dos pacotes.
+                "-o", "Acquire::Check-Date=false"]
         Path("/run/windos-listas/partial").mkdir(parents=True, exist_ok=True)
     dpkg = lambda *a: subprocess.run(["dpkg", *a], capture_output=True, text=True).stdout.split()
     do_apt = {n: catalogo[n] for n, o in escolhas.items() if o != "flathub"}

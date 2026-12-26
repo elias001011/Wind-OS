@@ -6,13 +6,15 @@ import "."
 Pagina {
     id: p
     readonly property bool falhou: config.failed
+    property string faltou: ""
+    onAberta: faltou = Global.value("windos_faltou") || ""
     titulo: falhou ? t("A instalação parou", "The installation stopped") : t("O Wind OS está instalado", "Wind OS is installed")
     detalhe: falhou ? config.failureMessage : t("Ao reiniciar, tire o pendrive.", "Remove the drive when the computer restarts.")
     Column {
         width: parent.width
         spacing: 20
         Texto { visible: p.falhou; width: parent.width; text: config.failureDetails; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; maximumLineCount: 14 }
-        Texto { visible: !p.falhou && !!Global.value("windos_faltou"); width: parent.width; text: p.t("Estes não entraram, e dá para instalar depois pela loja: ", "These could not be added; you can get them later from the store: ") + Global.value("windos_faltou"); wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
+        Texto { visible: !p.falhou && !!p.faltou; width: parent.width; text: p.t("Estes não entraram, e dá para instalar depois pela loja: ", "These could not be added; you can get them later from the store: ") + p.faltou; wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
         Row {
             spacing: 12
             Botao { principal: true; visible: !p.falhou; text: p.t("Reiniciar agora", "Restart now"); onClicked: { config.restartNowWanted = true; ViewManager.quit() } }
