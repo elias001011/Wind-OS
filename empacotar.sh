@@ -27,6 +27,7 @@ for p in "$@"; do
     {
         echo "Wind OS, https://github.com/elias001011/Wind-OS"
         echo "Copyright (C) 2026 Elias Nunes"
+        echo "Licença: GPL-3.0-only. O texto está em /usr/share/common-licenses/GPL-3. O que tiver outra licença está dito abaixo."
         [ ! -f "pacotes/$p/copyright" ] || { echo; cat "pacotes/$p/copyright"; }
     } > "$r/usr/share/doc/$p/copyright"
     awk -v v="$versao" -v kb="$(du -sk --exclude=DEBIAN "$r" | cut -f1)" '

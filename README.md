@@ -74,3 +74,7 @@ Sem criptografia, quem tem o computador na mão pode ligar por outro pendrive ou
 ## Testes
 
 `testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
+
+## Licença
+
+GPL-3.0-only, a mesma da Wind. O texto está em [LICENSE](LICENSE). As fotos do pacote `wind-wallpapers-wilma` são do Unsplash e têm licença própria, e cada programa instalado mantém a sua.
