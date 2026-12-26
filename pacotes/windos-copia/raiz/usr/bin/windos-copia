@@ -221,7 +221,10 @@ def publicar(uuid, extra=None):
         if arquivo.exists() and arquivo.read_text() == texto:
             continue
         arquivo.parent.mkdir(parents=True, exist_ok=True)
-        arquivo.write_text(texto)
+        # Com o disco cheio a escrita falha, e o arquivo de antes continua inteiro.
+        novo = arquivo.with_name(arquivo.name + ".novo")
+        novo.write_text(texto)
+        novo.replace(arquivo)
 
 
 # O programa.
@@ -288,6 +291,9 @@ def main():
         voltou = depois_de_voltar(uuid)
         if voltou:
             extra = {"voltou": voltou}
+        falhou = Path("/run/initramfs/windos-nao-voltou")
+        if falhou.exists():
+            extra = {"nao_voltou": falhou.read_text().strip()}
         tirar_antigas()
     publicar(uuid, extra)
     return 0

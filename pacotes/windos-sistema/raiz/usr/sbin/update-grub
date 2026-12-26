@@ -8,6 +8,8 @@ grub-mkconfig -o /boot/grub/grub.cfg "$@"
 [ ! -f /etc/default/locale ] || . /etc/default/locale
 [ ! -f /etc/locale.conf ] || . /etc/locale.conf
 sed -i -E "/^[[:space:]]*(menuentry|submenu) '/s/Wind OS GNU\/Linux/Wind OS/" /boot/grub/grub.cfg
+# Sem "Loading Linux..." antes do logo.
+sed -i -E "/^[[:space:]]*echo[[:space:]]+'/d" /boot/grub/grub.cfg
 case "$LANG" in
     pt*) sed -i -E "/^[[:space:]]*(menuentry|submenu) '/{
         s/'(Advanced options for|Opções avançadas para) Wind OS'/'Escolher o kernel'/

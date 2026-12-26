@@ -2,11 +2,11 @@
 # O espaço que o sistema guarda para si: sem nenhum espaço livre, a sessão não consegue nem abrir.
 #
 #   windos-reserva            mostra quanto está guardado e quanto está livre, em bytes
-#   windos-reserva definir N  guarda N gigabytes (0 desliga); pede administrador
+#   windos-reserva definir N  guarda N bytes, e N tem de ser uma das opções; pede administrador
 #   windos-reserva arrumar    roda ao ligar: com o disco cheio, solta a reserva; com espaço de volta, guarda de novo
 #
 # É um arquivo do tamanho da reserva, já ocupado de verdade. Fica em /var/cache, que não entra nas cópias do sistema: ao
-# apagar, o espaço volta na hora.
+# apagar, o espaço volta na hora. As opções e a escolha ficam em /var/lib/windos/reserva.json, que todos podem ler.
 set -e
 arquivo=/var/cache/windos/reserva
 conf=/etc/windos/reserva
@@ -15,19 +15,35 @@ gb=1000000000
 livre() { df --output=avail -B1 /var/cache | tail -n 1 | tr -d ' '; }
 total() { df --output=size -B1 /var/cache | tail -n 1 | tr -d ' '; }
 tem() { stat -c %s $arquivo 2>/dev/null || echo 0; }
-# Sem escolha da pessoa: 2% do disco, de 1 a 5 GB.
+# 1, 2, 5 e 10 GB, sem passar de um décimo do disco. A menor aparece sempre.
+opcoes() {
+    limite=$(($(total) / 10))
+    echo $gb
+    for n in 2 5 10; do [ $((n * gb)) -gt $limite ] || echo $((n * gb)); done
+}
+vale() { opcoes | grep -qx "$1"; }
+# Sem escolha da pessoa: a maior até 2% do disco, no máximo 5 GB.
 quer() {
     n=$(cat $conf 2>/dev/null || true)
     case "$n" in
-    "" | *[!0-9]*) n=$(($(total) / 50)); [ "$n" -gt $gb ] || n=$gb; [ "$n" -lt $((5 * gb)) ] || n=$((5 * gb)); echo "$n" ;;
-    *) echo $((n * gb)) ;;
+    "" | *[!0-9]*) ;;
+    *) if vale "$n"; then echo "$n"; return; fi ;;
     esac
+    r=$gb
+    for n in $(opcoes); do if [ "$n" -le $(($(total) / 50)) ] && [ "$n" -le $((5 * gb)) ]; then r=$n; fi; done
+    echo "$r"
+}
+contar() {
+    j=/var/lib/windos/reserva.json
+    mkdir -p "${j%/*}"
+    # Com o disco cheio a escrita falha pela metade: só troca se o novo saiu inteiro.
+    printf '{"bytes": %s, "guardado": %s, "opcoes": [%s]}\n' "$(quer)" "$(tem)" "$(opcoes | paste -sd, | sed 's/,/, /g')" > $j.novo &&
+        grep -q '}$' $j.novo && chmod 644 $j.novo && mv $j.novo $j || rm -f $j.novo
 }
 guardar() {
     n=$(quer)
     [ "$n" != "$(tem)" ] || return 0
     rm -f $arquivo
-    [ "$n" -gt 0 ] || return 0
     # Só guarda se depois ainda sobrar com folga.
     [ "$(livre)" -gt $((n * 2)) ] || return 0
     mkdir -p "$(dirname $arquivo)"
@@ -49,14 +65,16 @@ arrumar)
     else
         guardar
     fi
+    contar
     ;;
 definir)
     [ "$(id -u)" = 0 ] || { echo "Precisa ser administrador." >&2; exit 1; }
-    case "$2" in "" | *[!0-9]* | ???*) echo "Diga quantos gigabytes, de 0 a 99." >&2; exit 2 ;; esac
-    [ $(($2 * gb)) -le $(($(total) / 4)) ] || { echo "É mais de um quarto do disco." >&2; exit 2; }
+    case "$2" in "" | *[!0-9]*) echo "Diga quantos bytes." >&2; exit 2 ;; esac
+    vale "$2" || { echo "Não é uma das opções:" $(opcoes) >&2; exit 2; }
     mkdir -p "$(dirname $conf)"
     echo "$2" > $conf
     guardar
+    contar
     ;;
-*) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
+*) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

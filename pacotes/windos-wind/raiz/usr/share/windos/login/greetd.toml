@@ -3,7 +3,8 @@
 service = "windos-login"
 
 [terminal]
-vt = 7
+# O mesmo terminal do logo de ligar: a tela não pisca nem mostra o "login:" de texto no meio.
+vt = 1
 
 [default_session]
 command = "wind-entrada"

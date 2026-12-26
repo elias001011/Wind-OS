@@ -8,11 +8,20 @@ for o in $(cat /proc/cmdline); do
 done
 case "$copia" in [0-9]*_[0-9]*) ;; *) exit 0 ;; esac
 case "$copia" in *[!0-9_-]*) exit 0 ;; esac
+# O que aconteceu fica em /run/initramfs/windos-voltar.log até desligar.
+mkdir -p /run/initramfs
+exec 3>&2 2>/run/initramfs/windos-voltar.log
+set -x
 disco=$(resolve_device "$ROOT")
+PATH=/usr/lib/windos:$PATH
 mkdir -p /windos-topo
+certo=
 if mount -t btrfs -o subvolid=5 "$disco" /windos-topo; then
-    PATH=/usr/lib/windos:$PATH /usr/lib/windos/voltar /windos-topo "$copia" "$(date +%Y-%m-%d_%H-%M-%S)" ||
-        log_failure_msg "Não consegui voltar à cópia $copia. O sistema continua como estava."
+    /usr/lib/windos/voltar /windos-topo "$copia" "$(date +%Y-%m-%d_%H-%M-%S)" && certo=sim
     umount /windos-topo
+fi
+if [ -z "$certo" ]; then
+    log_failure_msg "Não consegui voltar à cópia $copia. O sistema continua como estava." 2>&3
+    echo "$copia" > /run/initramfs/windos-nao-voltou
 fi
 exit 0
