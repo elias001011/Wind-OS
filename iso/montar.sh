@@ -166,7 +166,12 @@ dentro "$V" passwd --quiet --delete windos
 install -d "$V/home/windos/.config/wind" "$V/home/windos/.config/autostart"
 printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n\n[dock]\nfixados=windos-instalador.desktop;brave-origin.desktop;nemo.desktop;org.gnome.Ptyxis.desktop;\n' > "$V/home/windos/.config/wind/wind.conf"
 printf '[Desktop Entry]\nType=Application\nName=Wind OS\nExec=/usr/share/windos/vivo/boas-vindas\n' > "$V/home/windos/.config/autostart/windos-boas-vindas.desktop"
-dentro "$V" chown -R windos:windos /home/windos/.config
+# A conta do pendrive não tem senha, e sem ela o chaveiro pediria uma ao abrir o navegador. Este fica aberto, só na memória.
+install -d -m 700 "$V/home/windos/.local" "$V/home/windos/.local/share" "$V/home/windos/.local/share/keyrings"
+printf '[keyring]\ndisplay-name=Pendrive\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' > "$V/home/windos/.local/share/keyrings/Pendrive.keyring"
+printf 'Pendrive' > "$V/home/windos/.local/share/keyrings/default"
+chmod 600 "$V"/home/windos/.local/share/keyrings/*
+dentro "$V" chown -R windos:windos /home/windos/.config /home/windos/.local
 ln -sf /usr/share/zoneinfo/America/Sao_Paulo "$V/etc/localtime"
 dentro "$V" update-initramfs -c -k all
 cp "$V"/boot/vmlinuz-* "$t/iso/live/vmlinuz"
