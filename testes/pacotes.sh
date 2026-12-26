@@ -22,7 +22,12 @@ certo "o apt não procura nada sozinho" bash -c '[ "$(apt-config shell x APT::Pe
 for t in apt-daily apt-daily-upgrade man-db e2scrub_all; do
     certo "$t.timer parado" bash -c "[ \"\$(systemctl is-enabled $t.timer)\" = masked ]"
 done
-errado "nada de fwupd, unattended-upgrades ou snap" bash -c 'dpkg-query -W -f "\${db:Status-Status}\n" fwupd unattended-upgrades snapd 2>/dev/null | grep -qx installed'
+errado "nada de unattended-upgrades ou snap" bash -c 'dpkg-query -W -f "\${db:Status-Status}\n" unattended-upgrades snapd 2>/dev/null | grep -qx installed'
+certo "o fwupd não procura firmware sozinho" bash -c '[ "$(systemctl is-enabled fwupd-refresh.timer)" != enabled ]'
+certo "impressão e rede local dormem até alguém chamar" bash -c '
+    dpkg-query -W -f "\${db:Status-Status}" cups 2>/dev/null | grep -qx installed || exit 0
+    for s in cups.service avahi-daemon.service; do [ "$(systemctl is-enabled $s)" != enabled ] || exit 1; done
+    systemctl is-enabled --quiet cups.socket && grep -qx "PreserveJobFiles No" /etc/cups/cupsd.conf'
 
 certo "a tela de entrada é a do greetd" bash -c 'systemctl is-enabled greetd && [ "$(basename "$(readlink /etc/systemd/system/display-manager.service)")" = greetd.service ]'
 certo "a configuração dela existe" bash -c 'python3 -c "import tomllib;c=tomllib.load(open(\"/usr/share/windos/login/greetd.toml\",\"rb\"));import os;assert os.path.exists(\"/etc/pam.d/\"+c[\"general\"][\"service\"])"'
