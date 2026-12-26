@@ -16,6 +16,8 @@
 #   offline      vai no pendrive: dá para escolher sem internet
 #   marcado      false: não entra na instalação "Completa", só se a pessoa marcar
 #   dormir       serviços que o Debian deixa sempre abertos e que aqui só abrem quando algum programa chama
+#   acordar      o que fica escutando no lugar deles, sem gastar nada
+#   acertar      linhas de configuração: a primeira palavra diz qual linha do arquivo cada uma substitui
 
 # Básicos: vêm marcados na tela do pacote da Wind e podem ser desmarcados.
 
@@ -114,8 +116,11 @@ grupo = "basico"
 nome = { pt = "Impressoras", en = "Printers" }
 funcao = { pt = "Por cabo ou pela rede", en = "Over USB or network" }
 icone = "printer"
-apt = ["system-config-printer", "cups", "cups-client", "cups-filters", "ipp-usb", "avahi-daemon"]
-dormir = ["cups.service", "cups.path", "avahi-daemon.service"]
+apt = ["cups", "cups-client", "cups-filters", "cups-ipp-utils", "ipp-usb", "avahi-daemon", "libnss-mdns"]
+dormir = ["cups.service", "cups-browsed.service", "avahi-daemon.service"]
+acordar = ["cups.socket", "cups.path", "avahi-daemon.socket"]
+# Sem estas duas linhas, o serviço de impressão não volta a dormir depois de imprimir.
+acertar = { "/etc/cups/cupsd.conf" = ["WebInterface No", "PreserveJobFiles No"] }
 
 # Mais programas: vão no pendrive e entram na instalação "Completa". Na "Essencial" ficam desmarcados.
 

@@ -286,6 +286,18 @@ def escolher(pedidos, catalogo):
     return escolhas
 
 
+def acertar(arquivo, linhas):
+    if not arquivo.exists():
+        return
+    texto = arquivo.read_text()
+    for linha in linhas:
+        qual = linha.split()[0]
+        texto, trocou = re.subn(rf"(?mi)^{re.escape(qual)}\s.*$", linha, texto)
+        if not trocou:
+            texto = f"{linha}\n{texto}"
+    arquivo.write_text(texto)
+
+
 def instalar(escolhas, catalogo, pendrive=None):
     apt = ["apt-get", "-q"]
     if pendrive:
@@ -323,6 +335,11 @@ def instalar(escolhas, catalogo, pendrive=None):
     if dormir:
         # Desligados do início. Quem abre cada um é o soquete dele, quando um programa chama.
         subprocess.run(["systemctl", "disable", "--quiet", *dormir], stderr=subprocess.DEVNULL)
+    acordar = [u for a in do_apt.values() for u in a.get("acordar", [])]
+    if acordar:
+        subprocess.run(["systemctl", "enable", "--quiet", *acordar], stderr=subprocess.DEVNULL)
+    for arquivo, linhas in ((a, l) for app in do_apt.values() for a, l in app.get("acertar", {}).items()):
+        acertar(Path(arquivo), linhas)
     ids = [catalogo[n]["flatpak"] for n, o in escolhas.items() if o == "flathub"]
     if ids:
         rodar("flatpak", "install", "--system", "--noninteractive", "-y", "flathub", *ids)
