@@ -297,7 +297,7 @@ impl Deb {
         let (title, detail) = match &p.offered {
             _ if p.source => (tr("Atualiza junto com o sistema").to_string(), tr("Ele cadastra o endereço de atualizações de quem o fez.")),
             Some(v) => (tf!("O Debian também tem, na versão {}", v), tr("A de lá se atualiza junto com o sistema.")),
-            None => (tr("Não se atualiza sozinho").to_string(), tr("Para atualizar, baixe a versão nova e abra aqui.")),
+            None => (tr("O sistema não atualiza este").to_string(), tr("Se ele não avisar, baixe a versão nova e abra aqui.")),
         };
         card.add(&ui::row(Some(&ui::dim_icon("restart")), &title, detail, None));
         let yes = match &p.have {

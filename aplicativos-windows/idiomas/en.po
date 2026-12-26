@@ -106,11 +106,11 @@ msgstr "Debian has it too, version {}"
 msgid "A de lá se atualiza junto com o sistema."
 msgstr "That one updates along with the system."
 
-msgid "Não se atualiza sozinho"
-msgstr "Doesn't update by itself"
+msgid "O sistema não atualiza este"
+msgstr "The system doesn't update this one"
 
-msgid "Para atualizar, baixe a versão nova e abra aqui."
-msgstr "To update it, download the new version and open it here."
+msgid "Se ele não avisar, baixe a versão nova e abra aqui."
+msgstr "If it doesn't tell you, download the new version and open it here."
 
 msgid "Instalar"
 msgstr "Install"
