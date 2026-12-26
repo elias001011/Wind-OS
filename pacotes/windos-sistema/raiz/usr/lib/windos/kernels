@@ -1,0 +1,33 @@
+#!/bin/sh
+# Guarda o kernel anterior. Roda uma vez, alguns minutos depois de ligar: se chegou até aqui, o kernel em uso funciona.
+# Ficam três, no máximo: o em uso, o mais novo (que pode ainda não ter ligado) e o último que funcionou antes deste.
+set -e
+export PATH=/usr/sbin:/usr/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+bons=/var/lib/windos/kernels-bons
+usado=$(uname -r)
+[ -e "/boot/vmlinuz-$usado" ] || exit 0
+mkdir -p /var/lib/windos
+touch $bons
+# O mais recente por último, sem repetir.
+{ grep -vxF "$usado" $bons || true; echo "$usado"; } | tail -n 10 > $bons.novo
+mv $bons.novo $bons
+
+novo=$(cd /boot && ls vmlinuz-* | sed 's/^vmlinuz-//' | sort -V | tail -n 1)
+antes=$(grep -vxF -e "$usado" $bons | while read -r v; do [ ! -e "/boot/vmlinuz-$v" ] || echo "$v"; done | tail -n 1)
+# Quem limpa as sobras do apt também não leva estes.
+regra=/etc/apt/apt.conf.d/01windos-kernels
+{
+    echo "// Kernels que ficam guardados. Feito por /usr/lib/windos/kernels a cada vez que o computador liga."
+    for v in $usado $novo $antes; do echo "$v"; done | sort -u | sed 's/[.+]/\\\\&/g; s/.*/APT::NeverAutoRemove:: "^linux-.*-&$";/'
+} > $regra.novo
+if cmp -s $regra.novo $regra; then rm $regra.novo; else mv $regra.novo $regra; fi
+
+sobras=
+for f in /boot/vmlinuz-*; do
+    v=${f#/boot/vmlinuz-}
+    case "$v" in "$usado" | "$novo" | "$antes") continue ;; esac
+    # Só os do Debian que vieram com as atualizações. Um que a pessoa pôs à mão é dela.
+    p=$(dpkg-query -S "$f" 2>/dev/null | cut -d: -f1) || continue
+    [ -n "$p" ] && [ -n "$(apt-mark showauto "$p")" ] && sobras="$sobras $p"
+done
+[ -z "$sobras" ] || exec apt-get -q -y -o DPkg::Lock::Timeout=600 purge $sobras

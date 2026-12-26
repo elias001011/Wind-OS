@@ -79,6 +79,11 @@ def sistema():
         except subprocess.CalledProcessError as e:
             # Sobrar um aplicativo não é motivo para perder a instalação.
             warning(f"windos: não consegui tirar {pacotes}: {e}")
+    # A fonte do fabricante só fica com o aplicativo dele.
+    def fontes(nomes):
+        return {o["arquivo"] for n in nomes if n in catalogo for o in catalogo[n]["origens"] if o["tipo"] == "site"}
+    for arquivo in fontes(fora) - fontes({n for n, a in catalogo.items() if a["marcado"]} - fora):
+        (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
     libcalamares.job.setprogress(0.4)
 
     if gs.contains("autoLoginUser"):

@@ -1,0 +1,7 @@
+#!/bin/sh
+# As cópias do sistema mudam sem refazer o menu inteiro: ficam em um arquivo ao lado.
+cat <<'F'
+if [ -f ${prefix}/copias.cfg ]; then
+    source ${prefix}/copias.cfg
+fi
+F

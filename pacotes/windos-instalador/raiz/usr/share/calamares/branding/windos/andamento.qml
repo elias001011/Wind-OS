@@ -10,7 +10,7 @@ Rectangle {
     property int agora: 0
     readonly property var frases: [["Nada roda sem você pedir", "Sem procura de atualização, sem registro de uso e sem aviso em segundo plano.", "Nothing runs unless you ask", "No update checks, no usage tracking, no background nagging."],
         ["Um lugar para atualizar", "Configurações, Atualizações: o sistema, a Wind e os aplicativos na mesma lista.", "One place to update", "Settings, Updates: the system, Wind and your apps in one list."],
-        ["Feito para jogos", "Na Steam, use game-performance %command% e o computador só acelera com o jogo aberto.", "Made for games", "On Steam, use game-performance %command% to speed up only while you play."],
+        ["Feito para jogos", "O computador dá o máximo só enquanto um jogo pede, e volta ao normal depois.", "Made for games", "On Steam, use game-performance %command% to speed up only while you play."],
         ["Super abre o menu", "Digite para procurar. Super + Tab mostra as áreas de trabalho.", "Super opens the menu", "Type to search. Super + Tab shows your workspaces."]]
     function onActivate() { p.en = Global.value("windos_idioma") === "en"; tempo.start() }
     function onLeave() { tempo.stop() }

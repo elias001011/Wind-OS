@@ -1,0 +1,93 @@
+# Tela de ligar e de desligar: o logo do vento e um carregamento simples, em preto como o resto do sistema.
+# As imagens são quatro vezes o tamanho de uma tela comum, para ficarem nítidas em 4K.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+# Com mais de um monitor, cada um tem o próprio desenho no meio; aqui vale o tamanho do primeiro.
+largura = Window.GetWidth();
+altura = Window.GetHeight();
+escala = Math.Max(1, altura / 1080) / 4;
+meio_x = Window.GetX() + largura / 2;
+meio_y = Window.GetY() + altura / 2;
+
+fun imagem(nome) {
+    i = Image(nome);
+    return i.Scale(i.GetWidth() * escala, i.GetHeight() * escala);
+}
+fun centro(s, i, y) {
+    s.SetX(Math.Int(meio_x - i.GetWidth() / 2));
+    s.SetY(Math.Int(y - i.GetHeight() / 2));
+}
+
+logo.i = imagem("logo.png");
+logo.s = Sprite(logo.i);
+centro(logo.s, logo.i, meio_y - 40 * escala * 4);
+
+roda.i = imagem("roda.png");
+roda.y = meio_y + 90 * escala * 4;
+roda.s = Sprite(roda.i);
+centro(roda.s, roda.i, roda.y);
+roda.angulo = 0;
+roda.liga = 1;
+
+fun girar() {
+    if (roda.liga == 0) return;
+    roda.angulo += 0.12;
+    if (roda.angulo > 6.2832) roda.angulo -= 6.2832;
+    roda.s.SetImage(roda.i.Rotate(roda.angulo));
+}
+Plymouth.SetRefreshFunction(girar);
+
+# A senha de um disco protegido.
+campo.i = imagem("campo.png");
+campo.s = Sprite();
+ponto.i = imagem("ponto.png");
+pergunta.s = Sprite();
+quantos = 0;
+
+fun letra(tamanho) { return "Sans " + Math.Int(tamanho * escala * 4); }
+fun esconder_pontos(de) {
+    for (n = de; n < quantos; n++) pontos[n].SetOpacity(0);
+}
+fun senha(texto, digitados) {
+    roda.liga = 0;
+    roda.s.SetOpacity(0);
+    pergunta.i = Image.Text(texto, 0.63, 0.63, 0.65, 1, letra(11));
+    pergunta.s.SetImage(pergunta.i);
+    pergunta.s.SetOpacity(1);
+    centro(pergunta.s, pergunta.i, meio_y + 60 * escala * 4);
+    campo.s.SetImage(campo.i);
+    campo.s.SetOpacity(1);
+    centro(campo.s, campo.i, meio_y + 104 * escala * 4);
+    mostra = Math.Min(digitados, 20);
+    passo = 14 * escala * 4;
+    for (n = 0; n < mostra; n++) {
+        if (!pontos[n]) pontos[n] = Sprite(ponto.i);
+        pontos[n].SetPosition(Math.Int(meio_x - mostra * passo / 2 + n * passo + 2 * escala * 4), Math.Int(meio_y + 104 * escala * 4 - ponto.i.GetHeight() / 2), 2);
+        pontos[n].SetOpacity(1);
+    }
+    esconder_pontos(mostra);
+    quantos = Math.Max(quantos, mostra);
+}
+Plymouth.SetDisplayPasswordFunction(senha);
+
+fun normal() {
+    pergunta.s.SetOpacity(0);
+    campo.s.SetOpacity(0);
+    esconder_pontos(0);
+    roda.liga = 1;
+    roda.s.SetOpacity(1);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+# Avisos do sistema, como a verificação de um disco.
+aviso.s = Sprite();
+fun avisar(texto) {
+    aviso.i = Image.Text(texto, 0.63, 0.63, 0.65, 1, letra(11));
+    aviso.s.SetImage(aviso.i);
+    aviso.s.SetOpacity(1);
+    centro(aviso.s, aviso.i, meio_y + 160 * escala * 4);
+}
+fun calar(texto) { aviso.s.SetOpacity(0); }
+Plymouth.SetDisplayMessageFunction(avisar);
+Plymouth.SetHideMessageFunction(calar);

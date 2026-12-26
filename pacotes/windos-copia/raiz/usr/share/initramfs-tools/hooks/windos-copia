@@ -1,0 +1,10 @@
+#!/bin/sh
+case "$1" in prereqs) exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+copy_exec /usr/bin/btrfs
+# O "mv" do initrd não sabe trocar duas pastas de uma vez.
+mkdir -p "$DESTDIR/usr/lib/windos"
+copy_exec /usr/bin/mv /usr/lib/windos/mv
+copy_exec /usr/bin/cp /usr/lib/windos/cp
+copy_file script /usr/lib/windos/voltar /usr/lib/windos/voltar || true
+manual_add_modules btrfs

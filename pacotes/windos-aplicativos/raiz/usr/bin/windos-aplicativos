@@ -52,7 +52,7 @@ def do_idioma(texto, idioma):
 def do_apt(app, cache):
     """A origem, a versão e o tamanho do pacote principal, pelo que o repositório dele assina."""
     esperada = ler_repositorio(app["repositorio"]) if "repositorio" in app else None
-    selo = {"tipo": "site", "selo": "Site oficial", "site": esperada["site"]} if esperada else {"tipo": "debian", "selo": "Debian"}
+    selo = {"tipo": "site", "selo": "Site oficial", "site": esperada["site"], "arquivo": esperada["arquivo"]} if esperada else {"tipo": "debian", "selo": "Debian"}
     faltam = [p for p in app["apt"] if p not in cache or not cache[p].candidate]
     if faltam:
         return selo | {"disponivel": False, "motivo": "não encontrado: " + ", ".join(faltam)}

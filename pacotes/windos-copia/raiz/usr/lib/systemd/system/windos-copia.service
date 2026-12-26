@@ -1,0 +1,13 @@
+[Unit]
+Description=Cópias do sistema: tira as antigas e refaz o menu de ligar
+ConditionVirtualization=!container
+ConditionKernelCommandLine=!boot=live
+After=local-fs.target time-set.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/windos-copia arrumar
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

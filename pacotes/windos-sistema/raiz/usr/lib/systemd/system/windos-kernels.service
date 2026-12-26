@@ -1,0 +1,10 @@
+[Unit]
+Description=Guarda o kernel que ligou bem e tira os muito antigos
+ConditionKernelCommandLine=!boot=live
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/windos/kernels
+Nice=19
+IOSchedulingClass=idle

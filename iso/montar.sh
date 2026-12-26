@@ -75,7 +75,7 @@ printf 'locales locales/locales_to_be_generated multiselect pt_BR.UTF-8 UTF-8, e
 abrir "$S"
 dentro "$S" debconf-set-selections /selecoes; rm "$S/selecoes"
 dentro "$S" apt-get -q update
-dentro "$S" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-base_*.deb /tmp/dist/windos-ajustes_*.deb /tmp/dist/windos-aplicativos_*.deb /tmp/dist/windos-sistema_*.deb'
+dentro "$S" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-base_*.deb /tmp/dist/windos-ajustes_*.deb /tmp/dist/windos-aplicativos_*.deb /tmp/dist/windos-copia_*.deb /tmp/dist/windos-sistema_*.deb'
 echo windos > "$S/etc/hostname"
 printf '127.0.0.1\tlocalhost\n127.0.1.1\twindos\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$S/etc/hosts"
 # O instalador faz o initrd certo para cada computador; este aqui só ocuparia espaço.

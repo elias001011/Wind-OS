@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    rm -f /boot/grub/copias.cfg
+    systemctl disable --quiet windos-copia.service 2>/dev/null || true
+    [ ! -d /etc/initramfs-tools ] || update-initramfs -u || true
+fi
+if [ "$1" = purge ]; then rm -f /var/lib/windos/copias.json; fi

@@ -27,13 +27,18 @@ Pagina {
     }
     function guardar() {
         Global.insert("windos_teclado", teclados[teclado][0] + " " + teclados[teclado][1])
+        Global.insert("windos_teclado_qual", teclado)
         Global.insert("windos_fuso", fuso)
         Ajudante.pedir("/teclado", { layout: teclados[teclado][0], variant: teclados[teclado][1] }, function () {})
     }
     Component.onCompleted: {
         idioma("pt")
-        guardar()
-        Ajudante.pedir("/fusos", null, function (r) { if (r) { fusos = r; caixa.currentIndex = r.indexOf(fuso) } })
+        // Ao voltar de "Escolher as partições", o instalador abre de novo com o que já estava escolhido.
+        Ajudante.pedir("/estado", null, function (r) {
+            if (r && r.windos_idioma) { idioma(r.windos_idioma); teclado = r.windos_teclado_qual; fuso = r.windos_fuso }
+            guardar()
+            Ajudante.pedir("/fusos", null, function (r) { if (r) { fusos = r; caixa.currentIndex = r.indexOf(fuso) } })
+        })
     }
 
     Column {
@@ -94,37 +99,13 @@ Pagina {
             width: parent.width
             spacing: 14
             Campo { width: (parent.width - 14) / 2; placeholderText: p.t("Teste o teclado aqui: ç, ã, é, ?", "Try the keyboard here") }
-            ComboBox {
+            Lista {
                 id: caixa
                 width: (parent.width - 14) / 2
-                height: 44
                 model: p.fusos
-                displayText: currentIndex < 0 ? "" : p.t("Fuso: ", "Time zone: ") + nome(currentText)
-                function nome(z) { return z.split("/").slice(1).reverse().join(", ").replace(/_/g, " ") }
+                antes: p.t("Fuso: ", "Time zone: ")
+                nome: function (z) { return z.split("/").slice(1).reverse().join(", ").replace(/_/g, " ") }
                 onActivated: { p.fuso = currentText; p.guardar() }
-                font.family: Cores.letra
-                font.pixelSize: 14
-                background: Rectangle { radius: 14; color: Cores.alto; border.width: caixa.activeFocus ? 2 : 0; border.color: Cores.claro }
-                contentItem: Texto { leftPadding: 16; text: caixa.displayText; verticalAlignment: Text.AlignVCenter }
-                indicator: Icone { nome: "chevrons-up-down"; cor: Cores.apagado; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
-                popup: Popup {
-                    y: -height - 6
-                    width: caixa.width
-                    height: 300
-                    padding: 6
-                    background: Rectangle { radius: 14; color: Cores.alto; border.color: Cores.contorno }
-                    contentItem: ListView { clip: true; model: caixa.popup.visible ? caixa.delegateModel : null; currentIndex: caixa.highlightedIndex; ScrollBar.vertical: ScrollBar {} }
-                }
-                delegate: ItemDelegate {
-                    id: d
-                    required property string modelData
-                    required property int index
-                    width: ListView.view ? ListView.view.width : 0
-                    height: 36
-                    highlighted: caixa.highlightedIndex === index
-                    background: Rectangle { radius: 10; color: d.highlighted ? "#2c2c31" : "transparent" }
-                    contentItem: Texto { text: caixa.nome(d.modelData); verticalAlignment: Text.AlignVCenter; font.pixelSize: 13 }
-                }
             }
         }
     }

@@ -11,37 +11,47 @@ Rectangle {
     height: 64
     property bool en: false
     property string trava: ""
-    property string aviso: ""
     // Cada trava vale só na tela que a pôs: voltar da conta sem senha não prende a do disco.
-    readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4
-    readonly property int passo: ViewManager.currentStepIndex
-    readonly property bool disco: passo === 3
+    readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4 || trava === "disco" && passo === 3 && !aMao
+    // "Escolher as partições" é a tela do Calamares, e o instalador abre de novo só para mostrá-la: sem as três primeiras
+    // telas, que já foram respondidas. Assim nada do que se mexeu em uma fica valendo na outra.
+    property string tela: "inicio"
+    readonly property bool aMao: tela === "manual"
+    readonly property int passo: ViewManager.currentStepIndex + (tela === "inicio" ? 0 : 3)
     function ler() {
         en = Global.value("windos_idioma") === "en"
         trava = Global.value("windos_trava") || ""
     }
     // Depois, e não na hora: o aviso chega com o Global ainda trancado.
     Connections { target: Global; function onChanged() { Qt.callLater(barra.ler) } }
-    // Na tela do disco, que é a do Calamares, os cuidados com o Windows ficam aqui embaixo.
-    onDiscoChanged: if (disco) Ajudante.pedir("/maquina", null, function (m) {
-        if (!m || !m.windows) { barra.aviso = ""; return }
-        barra.aviso = m.bitlocker ? (barra.en ? "This Windows is locked with BitLocker. Turn it off in Windows to install side by side."
-                                              : "Este Windows está trancado com BitLocker. Desligue o BitLocker no Windows para instalar ao lado.")
-            : m.hibernado ? (barra.en ? "Windows was not fully shut down. Start it, hold Shift and choose Shut down, then come back."
-                                      : "O Windows não foi desligado por completo. Entre nele, segure Shift ao clicar em Desligar e volte aqui.")
-            : (barra.en ? "Before going on, back up what matters and shut Windows down completely." : "Antes de seguir, faça uma cópia do que importa e desligue o Windows por completo.")
+    readonly property var respostas: ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_quantos"]
+    Component.onCompleted: Ajudante.pedir("/estado", null, function (r) {
+        if (!r || !r.tela) return
+        tela = r.tela
+        if (tela !== "inicio") respostas.forEach(function (k) { Global.insert(k, r[k]) })
     })
+    function reabrir(para) {
+        var e = { tela: para }
+        respostas.forEach(function (k) { e[k] = Global.value(k) })
+        Ajudante.pedir("/reabrir", e, function () {})
+    }
+    function avancar() {
+        if (passo === 3 && !aMao && Global.value("windos_manual")) reabrir("manual")
+        else ViewManager.next()
+    }
+    function voltar() {
+        if (passo === 3 && tela !== "inicio") reabrir(aMao ? "disco" : "inicio")
+        else ViewManager.back()
+    }
     RowLayout {
         anchors { fill: parent; leftMargin: 56; rightMargin: 56; bottomMargin: 20; topMargin: 2 }
         spacing: 12
-        Icone { visible: aviso.visible; Layout.preferredWidth: 18; Layout.preferredHeight: 18; nome: "triangle-alert"; cor: Cores.aviso }
-        Texto { id: aviso; visible: barra.disco && text; text: barra.aviso; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; maximumLineCount: 3 }
-        Item { visible: !aviso.visible; Layout.fillWidth: true }
+        Item { Layout.fillWidth: true }
         Botao {
             text: barra.en ? "Back" : "Voltar"
             visible: ViewManager.backAndNextVisible && barra.passo > 0 && barra.passo < 6
-            enabled: ViewManager.backEnabled
-            onClicked: ViewManager.back()
+            enabled: ViewManager.backEnabled || barra.passo === 3
+            onClicked: barra.voltar()
         }
         Botao {
             principal: true
@@ -50,7 +60,7 @@ Rectangle {
             text: barra.passo === 5 ? (barra.en ? "Install" : "Instalar")
                 : barra.passo === 1 && !Network.hasInternet ? (barra.en ? "Continue without internet" : "Continuar sem internet")
                 : (barra.en ? "Continue" : "Continuar")
-            onClicked: ViewManager.next()
+            onClicked: barra.avancar()
         }
     }
 }

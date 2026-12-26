@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""O que as telas do instalador precisam saber do computador: redes, aplicativos, fusos e se há um Windows no disco.
+"""O que as telas do instalador precisam saber do computador: redes, aplicativos, fusos e discos.
 
 Atende só este computador, em uma porta sorteada, e só quem manda a chave que está em /run/windos-instalador/porta.js,
 que é uma pasta do administrador. Não muda nada no disco.
@@ -9,10 +9,16 @@ import os
 import re
 import secrets
 import subprocess
-import tempfile
+import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import disco  # noqa: E402
+
+PASTA = Path("/run/windos-instalador")
+ESTADO = PASTA / "estado.json"
 CATALOGO = Path("/var/lib/windos/catalogo.json")
 CHAVE = secrets.token_hex(24)
 
@@ -82,35 +88,26 @@ def teclado(d):
     return {"certo": True}
 
 
-def maquina(_):
-    r = {"windows": False, "bitlocker": False, "hibernado": False, "uefi": Path("/sys/firmware/efi").exists()}
-    discos = json.loads(rodar("lsblk", "-J", "-p", "-l", "-o", "NAME,FSTYPE,SIZE,RM,MOUNTPOINT").stdout or '{"blockdevices": []}')["blockdevices"]
-    for d in discos:
-        if d["fstype"] == "BitLocker":
-            r["windows"] = r["bitlocker"] = True
-        if d["fstype"] != "ntfs" or d["mountpoint"]:
-            continue
-        with tempfile.TemporaryDirectory() as pasta:
-            # "ntfs" é o do kernel 7 em diante; "ntfs3", o de antes.
-            if all(rodar("mount", "-t", t, "-o", "ro,noexec,nosuid,nodev", d["name"], pasta).returncode for t in ("ntfs", "ntfs3")):
-                # Só leitura também falha quando o Windows deixou o disco em uso.
-                r["windows"] = r["hibernado"] = True
-                continue
-            try:
-                if any(Path(pasta, n).is_dir() for n in ("Windows", "windows")):
-                    r["windows"] = True
-                    try:
-                        with open(Path(pasta, "hiberfil.sys"), "rb") as f:
-                            r["hibernado"] |= f.read(4).lower() in (b"hibr", b"wake", b"rstr")
-                    except OSError:
-                        pass
-            finally:
-                rodar("umount", pasta)
-    return r
+def estado(_):
+    """O que já estava escolhido quando o instalador abriu de novo, e em que tela ele começa."""
+    try:
+        return json.loads(ESTADO.read_text())
+    except FileNotFoundError:
+        return {}
 
 
-LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/maquina": maquina}
-MANDAR = {"/conectar": conectar, "/teclado": teclado}
+def reabrir(d):
+    """Fecha o Calamares; o windos-instalador abre de novo, começando por esta tela."""
+    if d.get("tela") not in ("inicio", "disco", "manual"):
+        return {"certo": False}
+    ESTADO.write_text(json.dumps(d))
+    (PASTA / "de-novo").write_text(f"{d['tela']} {'en' if d.get('windos_idioma') == 'en' else 'pt'}\n")
+    threading.Timer(0.3, lambda: rodar("pkill", "-TERM", "-x", "calamares")).start()
+    return {"certo": True}
+
+
+LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado}
+MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir}
 
 
 class Atendente(BaseHTTPRequestHandler):
@@ -144,10 +141,9 @@ class Atendente(BaseHTTPRequestHandler):
 
 def main():
     s = ThreadingHTTPServer(("127.0.0.1", 0), Atendente)
-    pasta = Path("/run/windos-instalador")
-    novo = pasta / "porta.novo"
+    novo = PASTA / "porta.novo"
     novo.write_text(f'.pragma library\nvar porta = {s.server_port}\nvar chave = "{CHAVE}"\n')
-    novo.replace(pasta / "porta.js")
+    novo.replace(PASTA / "porta.js")
     s.serve_forever()
 
 

@@ -1,0 +1,3 @@
+// Uma cópia do sistema antes de cada atualização.
+DPkg::Pre-Install-Pkgs { "/usr/lib/windos/copia-do-apt || true"; };
+DPkg::Tools::Options::/usr/lib/windos/copia-do-apt::Version "3";

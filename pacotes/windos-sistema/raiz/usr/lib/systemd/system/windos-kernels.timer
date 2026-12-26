@@ -1,0 +1,8 @@
+[Unit]
+Description=Uma vez, três minutos depois de ligar
+
+[Timer]
+OnBootSec=3min
+
+[Install]
+WantedBy=timers.target
