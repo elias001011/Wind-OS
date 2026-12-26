@@ -7,7 +7,8 @@
 //! Nada fica rodando depois que a janela fecha.
 
 #[macro_use]
-mod wind;
+extern crate wind_ui;
+
 mod app;
 mod apps;
 mod drivers;
@@ -16,9 +17,8 @@ mod example;
 mod prefs;
 mod steps;
 mod system;
+mod ui;
 mod windows;
-
-use wind::{clamp, colors, i18n, icon, ui};
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -42,17 +42,31 @@ fn main() -> glib::ExitCode {
             return glib::ExitCode::SUCCESS;
         }
     }
-    // Interface leve, como a da Wind: sem usar a placa de vídeo.
-    if std::env::var_os("GSK_RENDERER").is_none() {
-        // Seguro: ainda não existe nenhuma outra thread.
-        unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
-    }
+    wind_ui::start(include_str!("../idiomas/en.po"));
     glib::set_prgname(Some(ID));
     let only_windows = args.iter().any(|a| a == "windows");
     let gtk_app = gtk::Application::builder().application_id(ID).flags(gio::ApplicationFlags::NON_UNIQUE).build();
+    wind_ui::follow(&gtk_app);
     gtk_app.connect_activate(move |a| match a.active_window() {
         Some(w) => w.present(),
         None => app::open(a, only_windows),
     });
     gtk_app.run_with_args::<&str>(&[])
+}
+
+#[cfg(test)]
+mod tests {
+    /// Todo texto marcado no código precisa ter tradução, com os mesmos espaços para valores.
+    #[test]
+    fn everything_is_translated() {
+        let src = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src"));
+        let own = include_str!("../idiomas/en.po");
+        let missing = wind_ui::i18n::untranslated(src, &[own, wind_ui::i18n::ENGLISH]);
+        assert!(missing.is_empty(), "sem tradução: {missing:#?}");
+        // Os textos dos drivers ficam em constantes.
+        let table = wind_ui::i18n::read(own);
+        for m in [crate::drivers::NVIDIA, crate::drivers::BROADCOM, crate::drivers::CODECS] {
+            assert!(table.contains_key(m.title) && table.contains_key(m.detail), "{}", m.id);
+        }
+    }
 }

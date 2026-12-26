@@ -1,16 +1,16 @@
 //! Clima no menu iniciar. Vem desligado: só liga quando a pessoa escolhe a cidade.
 
 use crate::app::App;
-use crate::i18n::tr;
-use crate::icon::Icon;
+use crate::prefs;
 use crate::ui::{self, Card, px};
-use crate::{i18n, prefs};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use serde_json::Value;
 use std::io::Write;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
+use wind_ui::i18n::{self, tr};
+use wind_ui::icon::Icon;
 
 #[derive(Clone, Debug, PartialEq)]
 struct City {
@@ -40,7 +40,7 @@ pub fn build(app: &Rc<App>) {
 
     root.append(&ui::text(
         tr("A previsão vem do Open-Meteo e só é pedida quando você abre o menu. O computador não procura onde você está."),
-        "note",
+        "set-note",
     ));
 
     let go = {
@@ -79,13 +79,13 @@ pub fn build(app: &Rc<App>) {
 fn list(app: &Rc<App>, results: &gtk::Box, all: Option<Vec<City>>) {
     ui::clear(results);
     let all = match all {
-        None => return results.append(&ui::text(tr("Sem resposta. Confira a internet e tente de novo."), "note")),
-        Some(a) if a.is_empty() => return results.append(&ui::text(tr("Nenhuma cidade com esse nome."), "note")),
+        None => return results.append(&ui::text(tr("Sem resposta. Confira a internet e tente de novo."), "set-note")),
+        Some(a) if a.is_empty() => return results.append(&ui::text(tr("Nenhuma cidade com esse nome."), "set-note")),
         Some(a) => a,
     };
     let card = Card::new();
     for c in all {
-        let b = gtk::Button::builder().css_classes(["choice"]).build();
+        let b = gtk::Button::builder().css_classes(["city"]).build();
         let (name, rest) = c.name.split_once(", ").unwrap_or((&c.name, ""));
         b.set_child(Some(&ui::row(Some(&ui::dim_icon("pin")), name, rest, None).root));
         let (weak, results) = (Rc::downgrade(app), results.clone());

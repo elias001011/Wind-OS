@@ -150,7 +150,7 @@ fn wallpaper(v: &Volume, record: u64, pictures: &Path) -> Option<PathBuf> {
         [0x89, b'P', b'N', b'G'] => "png",
         _ => return None,
     };
-    let file = pictures.join(format!("{}.{end}", crate::i18n::tr("Papel de parede do Windows")));
+    let file = pictures.join(format!("{}.{end}", wind_ui::i18n::tr("Papel de parede do Windows")));
     if fs::read(&file).is_ok_and(|old| old == b) {
         return Some(file);
     }
@@ -290,7 +290,7 @@ fn safe_name(name: &str) -> String {
 
 /// "foto.jpg" vira "foto (do Windows).jpg", e depois "foto (do Windows 2).jpg".
 fn other_name(path: &Path, i: u32) -> PathBuf {
-    let mark = crate::i18n::tr("do Windows");
+    let mark = wind_ui::i18n::tr("do Windows");
     let mark = if i == 1 { format!(" ({mark})") } else { format!(" ({mark} {i})") };
     let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     let end = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();

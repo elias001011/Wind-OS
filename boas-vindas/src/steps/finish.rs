@@ -1,8 +1,6 @@
 //! O último passo: faz o que foi escolhido, mostrando o andamento, ou só se despede.
 
 use crate::app::{App, Bring};
-use crate::i18n::{known, tr};
-use crate::icon::Icon;
 use crate::system::{count, size};
 use crate::ui::{self, Card, Row, px};
 use crate::windows::copy::{self, Progress, Report, Why};
@@ -11,9 +9,12 @@ use crate::{apps, drivers};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use wind_ui::i18n::{known, tr};
+use wind_ui::icon::Icon;
 
 /// Quem instala, com a senha de administrador. Recebe os nomes e avisa a cada um.
 const INSTALLER: &str = "/usr/share/windos/boas-vindas/instalar";
@@ -28,7 +29,12 @@ struct Job {
 
 impl Job {
     fn new(card: &Card, icon: &gtk::Widget, title: &str) -> Job {
-        let bar = gtk::ProgressBar::builder().css_classes(["bar"]).valign(gtk::Align::Center).width_request(px(150)).visible(false).build();
+        let bar = gtk::ProgressBar::builder()
+            .css_classes(["set-progress"])
+            .valign(gtk::Align::Center)
+            .width_request(px(150))
+            .visible(false)
+            .build();
         bar.set_pulse_step(0.08);
         let mark = ui::line(0);
         let end = ui::line(0);
@@ -150,14 +156,11 @@ fn goodbye(app: &Rc<App>) {
             ("Super + Tab", tr("Todas as janelas e áreas de trabalho")),
             ("Super + Shift + S", tr("Captura um pedaço da tela")),
         ] {
-            let k = gtk::Label::builder().label(keys).css_classes(["keys"]).valign(gtk::Align::Center).build();
+            let k = gtk::Label::builder().label(keys).css_classes(["key"]).valign(gtk::Align::Center).build();
             card.add(&ui::row(None, what, "", Some(k.upcast_ref())).root);
         }
         root.append(&card.0);
-        root.append(&ui::text(
-            tr("A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."),
-            "note",
-        ));
+        root.append(&ui::text(tr("A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."), "set-note"));
     }
     app.page(tr("Tudo pronto"), tr("Alguns atalhos ajudam no começo."), &root);
     app.on_next(tr("Começar a usar"), |a| a.window.close());
@@ -216,7 +219,9 @@ fn bring(app: &Rc<App>, card: &Card, extra: &gtk::Box, b: Bring, ended: Rc<impl 
                 }),
                 News::Done(r) => {
                     copying.iter().for_each(|j| j.row.root.set_tooltip_text(None));
-                    if let (Some(file), Some(app)) = (&r.wallpaper, app.upgrade()) {
+                    // Uma imagem que o sistema não abre deixaria a tela sem fundo.
+                    let opens = |f: &&PathBuf| gtk::gdk::Texture::from_filename(f).is_ok();
+                    if let (Some(file), Some(app)) = (r.wallpaper.as_ref().filter(opens), app.upgrade()) {
                         app.save(&[("fundo", "imagem", &file.to_string_lossy())]);
                     }
                     if !r.stopped && !r.full {
@@ -302,13 +307,13 @@ fn missed(r: &Report) -> gtk::Box {
         if all.is_empty() {
             continue;
         }
-        out.append(&ui::label(&format!("{} ({})", reason(why), count(all.len() as u64)), "head"));
+        out.append(&ui::label(&format!("{} ({})", reason(why), count(all.len() as u64)), "set-head"));
         let card = Card::new();
         let mut text = all[..all.len().min(SHOWN)].join("\n");
         if all.len() > SHOWN {
             text += &format!("\n{}", tf!("e mais {}", count((all.len() - SHOWN) as u64)));
         }
-        let l = ui::text(&text, "detail");
+        let l = ui::text(&text, "set-detail");
         l.add_css_class("list");
         l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         l.set_selectable(true);

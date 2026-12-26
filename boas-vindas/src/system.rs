@@ -44,13 +44,13 @@ pub fn size(bytes: u64) -> String {
     let n = bytes as f64 / unit as f64;
     let text = if n >= 100.0 || name == "kB" { format!("{n:.0}") } else { format!("{n:.1}") };
     let text = text.strip_suffix(".0").unwrap_or(&text).to_string();
-    format!("{} {name}", if crate::i18n::portuguese() { text.replace('.', ",") } else { text })
+    format!("{} {name}", if wind_ui::i18n::portuguese() { text.replace('.', ",") } else { text })
 }
 
 /// Um número com separador de milhar: "12.480".
 pub fn count(n: u64) -> String {
     let digits = n.to_string();
-    let mark = if crate::i18n::portuguese() { '.' } else { ',' };
+    let mark = if wind_ui::i18n::portuguese() { '.' } else { ',' };
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
         if i > 0 && (digits.len() - i).is_multiple_of(3) {

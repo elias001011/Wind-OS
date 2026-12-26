@@ -1,7 +1,7 @@
 Package: windos-boas-vindas
 Architecture: amd64
 Section: x11
-Depends: libc6 (>= 2.39), libgtk-4-1 (>= 4.18), libsqlite3-0, windos-aplicativos, python3, udisks2, polkitd, pkexec, curl
+Depends: libc6 (>= 2.39), libgtk-4-1 (>= 4.18), libgtk4-layer-shell0, libsqlite3-0, windos-aplicativos, python3, udisks2, polkitd, pkexec, curl
 Description: boas-vindas do primeiro início e arquivos do Windows
  Na primeira vez que uma conta entra, ajuda a escolher tema, clima, drivers e
  aplicativos de jogos, e copia documentos, fotos e favoritos do Windows que estiver

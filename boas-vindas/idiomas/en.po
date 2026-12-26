@@ -11,12 +11,6 @@ msgstr "Welcome"
 msgid "Voltar"
 msgstr "Back"
 
-msgid "Fechar"
-msgstr "Close"
-
-msgid "Minimizar"
-msgstr "Minimize"
-
 msgid "Continuar"
 msgstr "Continue"
 
@@ -409,31 +403,3 @@ msgstr "Windows wallpaper"
 
 msgid "do Windows"
 msgstr "from Windows"
-
-msgid "Neutro"
-msgstr "Neutral"
-
-msgid "Vermelho"
-msgstr "Red"
-
-msgid "Laranja"
-msgstr "Orange"
-
-msgid "Amarelo"
-msgstr "Yellow"
-
-msgid "Verde"
-msgstr "Green"
-
-msgid "Turquesa"
-msgstr "Teal"
-
-msgid "Azul"
-msgstr "Blue"
-
-msgid "Roxo"
-msgstr "Purple"
-
-msgid "Rosa"
-msgstr "Pink"
-

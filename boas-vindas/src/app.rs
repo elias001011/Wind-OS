@@ -1,8 +1,6 @@
 //! A janela: um passo por vez, com o que fazer embaixo.
 
-use crate::clamp::Clamp;
-use crate::i18n::tr;
-use crate::prefs::{self, Look};
+use crate::prefs;
 use crate::steps::{self, Step};
 use crate::ui::{self, px};
 use crate::windows::{Choice, Found, disk::Partition};
@@ -10,6 +8,10 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use wind_ui::clamp::Clamp;
+use wind_ui::config::{self, Look};
+use wind_ui::i18n::tr;
+use wind_ui::{style, window};
 
 /// Largura do conteúdo.
 const COLUMN: i32 = 660;
@@ -57,13 +59,10 @@ pub struct App {
 }
 
 pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
-    let look = prefs::look();
-    ui::style(&look);
-    let window = gtk::ApplicationWindow::builder().application(gtk_app).css_classes(["welcome"]).resizable(false).build();
-    window.set_title(Some(if only_windows { tr("Trazer do Windows") } else { tr("Boas-vindas") }));
-    // A margem da sombra entra na conta: 40 px em cada sentido.
-    window.set_default_size(px(760) + 40, px(580) + 40);
-    window.set_titlebar(Some(&gtk::Box::builder().visible(false).build()));
+    ui::style();
+    let name = if only_windows { tr("Trazer do Windows") } else { tr("Boas-vindas") };
+    let window = window::new(gtk_app, name, (px(760), px(580)));
+    window.set_resizable(false);
 
     let title = ui::label("", "page-title");
     let detail = ui::text("", "page-detail");
@@ -98,16 +97,14 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
     root.append(&scroll);
     root.append(&Clamp::new(&foot, px(COLUMN)));
     let over = gtk::Overlay::builder().child(&root).build();
-    let close = ui::icon_button("close", 18, tr("Fechar"), "window-button");
-    let less = ui::icon_button("minus", 18, tr("Minimizar"), "window-button");
-    let buttons = ui::line(0);
-    buttons.append(&less);
-    buttons.append(&close);
-    buttons.set_halign(gtk::Align::End);
-    buttons.set_valign(gtk::Align::Start);
-    buttons.set_margin_top(px(18));
-    buttons.set_margin_end(px(18));
-    over.add_overlay(&buttons);
+    let buttons = window::Buttons::new(&window);
+    // A janela tem um tamanho só.
+    let mut all = std::iter::successors(buttons.0.first_child(), |b| b.next_sibling());
+    if let Some(b) = all.find(|b| b.tooltip_text().is_some_and(|t| t == tr("Maximizar"))) {
+        buttons.0.remove(&b);
+    }
+    buttons.place(config::left_buttons());
+    over.add_overlay(&buttons.0);
     window.set_child(Some(&over));
 
     let app = Rc::new(App {
@@ -127,11 +124,11 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
         at: Cell::new(0),
         plan: RefCell::default(),
         partitions: RefCell::default(),
-        look: RefCell::new(look),
+        look: RefCell::new(config::look(None)),
         busy: Cell::new(false),
         only_windows,
     });
-    app.connect(&less, &close);
+    app.connect();
     let me = app.clone();
     glib::spawn_future_local(async move {
         let steps = steps::which(&me).await;
@@ -144,7 +141,7 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
 }
 
 impl App {
-    fn connect(self: &Rc<Self>, less: &gtk::Button, close: &gtk::Button) {
+    fn connect(self: &Rc<Self>) {
         // A janela é dona do app: quando ela fecha, tudo acaba.
         let own = RefCell::new(Some(self.clone()));
         self.window.connect_close_request(move |w| {
@@ -171,10 +168,6 @@ impl App {
         run(&self.next, |a| &a.on_next);
         run(&self.skip, |a| &a.on_skip);
         run(&self.back, |a| &a.on_back);
-        let w = self.window.downgrade();
-        less.connect_clicked(move |_| w.upgrade().iter().for_each(|w| w.minimize()));
-        let w = self.window.downgrade();
-        close.connect_clicked(move |_| w.upgrade().iter().for_each(|w| w.close()));
         let keys = gtk::ShortcutController::new();
         keys.set_scope(gtk::ShortcutScope::Global);
         let quit = gtk::CallbackAction::new(|w, _| {
@@ -271,12 +264,12 @@ impl App {
         self.next.set_sensitive(on);
     }
 
-    /// Grava preferências da Wind e já pinta esta janela com elas.
+    /// Grava preferências da Wind e já pinta esta janela com elas, sem esperar o aviso de que o arquivo mudou.
     pub fn save(&self, all: &[(&str, &str, &str)]) {
         prefs::save(all);
-        let look = prefs::look();
+        let look = config::look(None);
         if *self.look.borrow() != look {
-            ui::recolor(&look);
+            style::recolor(&look);
             self.look.replace(look);
         }
     }

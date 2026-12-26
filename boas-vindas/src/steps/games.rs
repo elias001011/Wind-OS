@@ -1,13 +1,13 @@
 //! Aplicativos de jogos. Nada vem marcado, e cada um mostra de onde vem.
 
 use crate::app::App;
-use crate::i18n::tr;
 use crate::ui::{self, Card, px};
 use crate::{apps, system};
 use gtk::prelude::*;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
+use wind_ui::i18n::tr;
 
 /// Os ícones de verdade dos aplicativos, um conjunto só para o sistema inteiro, pelo nome no catálogo.
 const ICONS: &str = "/usr/share/windos/catalogo/icones";
@@ -41,9 +41,9 @@ fn source_name(id: &str) -> &'static str {
 
 fn badge(source: &str) -> gtk::Widget {
     let b = ui::line(7);
-    b.add_css_class("badge");
+    b.add_css_class("origin");
     b.set_valign(gtk::Align::Center);
-    b.append(&gtk::Box::builder().css_classes(["badge-dot", source]).valign(gtk::Align::Center).build());
+    b.append(&gtk::Box::builder().css_classes(["origin-dot", source]).valign(gtk::Align::Center).build());
     b.append(&gtk::Label::new(Some(source_name(source))));
     b.upcast()
 }
@@ -62,7 +62,7 @@ pub fn build(app: &Rc<App>) {
         let bytes = all.iter().find(|a| a.id == id).and_then(|a| a.sources.iter().find(|s| s.id == source)).and_then(|s| s.bytes);
         picked.borrow_mut().insert(id.into(), (source.into(), bytes.unwrap_or(0)));
     }
-    let sum = ui::text(" ", "note");
+    let sum = ui::text(" ", "set-note");
     let changed = {
         let (picked, sum, app) = (picked.clone(), sum.clone(), Rc::downgrade(app));
         Rc::new(move || {
@@ -84,7 +84,7 @@ pub fn build(app: &Rc<App>) {
         let row = ui::row(Some(&picture(&a.id)), &a.name, &a.about, Some(&badge(&source.id)));
         if a.installed {
             row.root.remove(&row.root.last_child().unwrap());
-            row.root.append(&ui::label(tr("Já instalado"), "value"));
+            row.root.append(&ui::label(tr("Já instalado"), "set-value"));
         } else {
             let on = picked.borrow().contains_key(&a.id);
             let (picked, changed, source) = (picked.clone(), changed.clone(), source.clone());

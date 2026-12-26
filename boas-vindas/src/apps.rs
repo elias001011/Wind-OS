@@ -1,9 +1,9 @@
 //! Os aplicativos de jogos do catálogo do sistema, com a origem de cada um.
 //! Quem instala é o `windos-aplicativos`; aqui só se escolhe.
 
-use crate::i18n::portuguese;
 use serde_json::Value;
 use std::process::Command;
+use wind_ui::i18n::portuguese;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Source {

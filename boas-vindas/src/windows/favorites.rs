@@ -289,7 +289,7 @@ pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refus
 }
 
 fn tr_file_name() -> &'static str {
-    crate::i18n::tr("Favoritos do Windows.html")
+    wind_ui::i18n::tr("Favoritos do Windows.html")
 }
 
 /// A marca aponta para "computador-número": confere se o programa desse número ainda existe.

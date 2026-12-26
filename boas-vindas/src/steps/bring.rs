@@ -1,8 +1,6 @@
 //! Trazer do Windows: explicar, pedir a senha, olhar o disco e escolher.
 
 use crate::app::{App, Bring};
-use crate::i18n::tr;
-use crate::icon::Icon;
 use crate::system::{count, size};
 use crate::ui::{self, Card, px};
 use crate::windows::disk::{self, Partition, Refused};
@@ -13,6 +11,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use wind_ui::i18n::tr;
+use wind_ui::icon::Icon;
 
 pub fn kind_name(k: Kind) -> &'static str {
     match k {
@@ -88,7 +88,10 @@ fn offer(app: &Rc<App>, p: &Partition, again: bool) {
     );
     point(&card, "lock", tr("O Windows continua igual"), tr("O disco dele é aberto só para leitura. Nada é mudado nem apagado."));
     root.append(&card.0);
-    root.append(&ui::text(tr("Você escolhe o que trazer na próxima tela. Antes, o sistema pede a sua senha para abrir o disco."), "note"));
+    root.append(&ui::text(
+        tr("Você escolhe o que trazer na próxima tela. Antes, o sistema pede a sua senha para abrir o disco."),
+        "set-note",
+    ));
     let (title, detail) = if again {
         (
             tr("A cópia do Windows parou no meio"),
@@ -131,11 +134,11 @@ fn locked(app: &Rc<App>) {
     ];
     for (i, (title, detail)) in ways.into_iter().enumerate() {
         let n =
-            gtk::Label::builder().label((i + 1).to_string()).css_classes(["keys"]).valign(gtk::Align::Center).width_request(px(26)).build();
+            gtk::Label::builder().label((i + 1).to_string()).css_classes(["key"]).valign(gtk::Align::Center).width_request(px(26)).build();
         card.add(&ui::row(Some(n.upcast_ref()), title, detail, None).root);
     }
     root.append(&card.0);
-    root.append(&ui::text(tr("Para voltar a esta tela, abra Boas-vindas no menu."), "note"));
+    root.append(&ui::text(tr("Para voltar a esta tela, abra Boas-vindas no menu."), "set-note"));
     app.page(
         tr("O disco do Windows está protegido"),
         tr("Ele usa o BitLocker, que só o Windows abre. Seus arquivos estão lá, inteiros."),
@@ -159,7 +162,7 @@ fn reading(app: &Rc<App>, stop: &Arc<AtomicBool>) {
     });
     bar.set_margin_top(px(20));
     root.append(&bar);
-    root.append(&ui::text(tr("Somando o tamanho das pastas. Em um disco cheio isso leva um ou dois minutos."), "note"));
+    root.append(&ui::text(tr("Somando o tamanho das pastas. Em um disco cheio isso leva um ou dois minutos."), "set-note"));
     app.page(tr("Olhando o Windows"), tr("Procurando as contas e os arquivos de cada uma."), &root);
     app.no_skip();
     app.no_next();
@@ -256,7 +259,7 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
     });
     let choices: Rc<RefCell<Vec<Choice>>> = Rc::new(RefCell::new(start.collect()));
     let room = copy::home_room();
-    let sum = ui::label("", "note");
+    let sum = ui::label("", "set-note");
     let changed = {
         let (app, choices, found, sum, partition) =
             (Rc::downgrade(app), choices.clone(), found.clone(), sum.clone(), partition.to_string());
@@ -284,7 +287,7 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
 
     for (i, a) in found.accounts.iter().enumerate() {
         if several {
-            root.append(&ui::label(&a.name, "head"));
+            root.append(&ui::label(&a.name, "set-head"));
         }
         let mut cells: Vec<gtk::Widget> = Vec::new();
         for f in &a.folders {
@@ -331,7 +334,7 @@ fn choose(app: &Rc<App>, partition: &str, found: Found) {
         }
         let grid = gtk::Grid::builder().column_homogeneous(true).column_spacing(px(10)).row_spacing(px(8)).build();
         for (n, c) in cells.iter().enumerate() {
-            c.add_css_class("card");
+            c.add_css_class("set-card");
             c.set_hexpand(true);
             grid.attach(c, n as i32 % 2, n as i32 / 2, 1, 1);
         }
@@ -376,7 +379,7 @@ fn warning(text: &str) -> gtk::Box {
     i.add_css_class("warn");
     i.set_valign(gtk::Align::Start);
     b.append(&i);
-    let l = ui::text(text, "note");
+    let l = ui::text(text, "set-note");
     l.set_margin_top(0);
     l.add_css_class("flat");
     b.append(&l);

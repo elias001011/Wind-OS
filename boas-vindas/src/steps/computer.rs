@@ -2,10 +2,11 @@
 
 use crate::app::App;
 use crate::drivers;
-use crate::i18n::{known, tr};
 use crate::ui::{self, Card};
 use gtk::prelude::*;
 use std::rc::Rc;
+use wind_ui::i18n::{known, tr};
+use wind_ui::pieces;
 
 pub fn build(app: &Rc<App>) {
     let root = ui::column(0);
@@ -15,10 +16,10 @@ pub fn build(app: &Rc<App>) {
     #[cfg(not(debug_assertions))]
     let all = drivers::missing();
     for m in all {
-        let row = ui::row(Some(&ui::dim_icon(m.icon)), known(m.title), known(m.detail), None);
         let on = app.plan.borrow().drivers.contains(&m.id);
         let weak = Rc::downgrade(app);
-        ui::switch(&row, known(m.title), on, move |on| {
+        // O ícone entra depois porque alguns só existem aqui.
+        let row = pieces::switch(known(m.title), known(m.detail), on, move |on| {
             let Some(a) = weak.upgrade() else { return };
             let mut plan = a.plan.borrow_mut();
             plan.drivers.retain(|d| *d != m.id);
@@ -26,9 +27,10 @@ pub fn build(app: &Rc<App>) {
                 plan.drivers.push(m.id);
             }
         });
-        card.add(&row.root);
+        row.prepend(&ui::dim_icon(m.icon));
+        card.add(&row);
     }
     root.append(&card.0);
-    root.append(&ui::text(tr("O resto do computador já está com tudo o que precisa."), "note"));
+    root.append(&ui::text(tr("O resto do computador já está com tudo o que precisa."), "set-note"));
     app.page(tr("Este computador"), tr("Falta pouco para ele funcionar inteiro. Ligue o que quiser instalar."), &root);
 }
