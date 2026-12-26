@@ -84,7 +84,9 @@ def computador(_):
 
 def aplicativos(_):
     lista = []
-    for nome, app in json.loads(CATALOGO.read_text()).items():
+    novo = {"avx2", "bmi2", "fma", "movbe"} <= set(re.search(r"^flags\s*:(.*)", Path("/proc/cpuinfo").read_text(), re.M)[1].split())
+    catalogo = {n: a for n, a in json.loads(CATALOGO.read_text()).items() if novo or not a.get("novos")}
+    for nome, app in catalogo.items():
         # Sem internet só existe o que está no pendrive: o básico, que já está instalado nele, e os pacotes à parte.
         o = next((o for o in app["origens"] if o["disponivel"] and o["tipo"] != "flathub"), None)
         if not o or not (app["offline"] and PENDRIVE.exists() or
@@ -93,7 +95,7 @@ def aplicativos(_):
         lista.append({"id": nome, "origem": o, "rede": False} | {c: app[c] for c in ("nome", "funcao", "icone", "offline", "completa")})
     # O que só existe na internet. A página mostra se houver conexão, e nada disto vem marcado.
     ja = {a["id"] for a in lista}
-    for nome, app in json.loads(CATALOGO.read_text()).items():
+    for nome, app in catalogo.items():
         o = next((o for o in app["origens"] if o["disponivel"]), None)
         if nome not in ja and not app["offline"] and app["grupo"] not in ("basico", "driver") and o:
             lista.append({"id": nome, "origem": o, "rede": True, "completa": False} | {c: app[c] for c in ("nome", "funcao", "icone", "offline")})

@@ -15,6 +15,7 @@
 #   icone        o nome do ícone no tema. O que o tema não tem está em ../icones, com o nome daqui
 #   offline      vai no pendrive: dá para escolher sem internet
 #   marcado      false: não entra na instalação "Completa", só se a pessoa marcar
+#   novos        só abre em processadores de 2013 para cá (x86-64-v3): nos mais antigos, não aparece no instalador
 #   dormir       serviços que o Debian deixa sempre abertos e que aqui só abrem quando algum programa chama
 #   acordar      o que fica escutando no lugar deles, sem gastar nada
 #   acertar      linhas de configuração: a primeira palavra diz qual linha do arquivo cada uma substitui
@@ -166,6 +167,7 @@ apt = ["zenify"]
 github = "elias001011/Zenify"
 arquivo = "Zenify-linux-x64.deb"
 somas = "SHA256SUMS.txt"
+novos = true
 offline = true
 
 [camera]

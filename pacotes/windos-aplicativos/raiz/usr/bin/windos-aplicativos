@@ -203,7 +203,7 @@ def conferir():
         origens.sort(key=lambda o: not o["disponivel"])
         lista[nome] = {"grupo": app["grupo"], "nome": app["nome"], "funcao": app["funcao"],
                        "marcado": app["grupo"] == "basico", "offline": app.get("offline", False),
-                       "completa": app.get("offline", False) and app.get("marcado", True),
+                       "completa": app.get("offline", False) and app.get("marcado", True), "novos": app.get("novos", False),
                        "icone": icone(nome, app), "origens": origens}
     return lista, problemas
 
