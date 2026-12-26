@@ -1,0 +1,15 @@
+Licença: GPL-3.0. O texto está em /usr/share/common-licenses/GPL-3.
+
+O programa inclui bibliotecas livres escritas em Rust, compiladas junto. As versões exatas estão em boas-vindas/Cargo.lock.
+
+  GPL-3.0            wind-ui
+  GPL-2.0 ou depois  nt-hive
+  MIT                gtk4, gdk4, gsk4, glib, gio, pango, cairo-rs, gdk-pixbuf, graphene-rs, gtk4-layer-shell, rusqlite, ruzstd,
+                     slab, memoffset, zmij, winnow
+  Apache-2.0         gl
+  Zlib               foldhash
+  Unicode-3.0        unicode-ident (as tabelas)
+  MIT ou Apache-2.0  as outras: ext4-view, miniz_oxide, serde_json, libc, async-channel, futures, memchr, bitflags e as
+                     que elas usam
+
+Os textos das licenças MIT, Apache-2.0, Zlib e Unicode-3.0 vêm no código de cada biblioteca, em https://crates.io.

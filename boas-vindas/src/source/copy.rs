@@ -8,6 +8,7 @@ use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
@@ -224,7 +225,7 @@ impl Work<'_> {
         let mut to = name.clone();
         for i in 1.. {
             let Ok(old) = fs::symlink_metadata(&to) else { break };
-            if old.is_file() && old.len() == size && old.modified().is_ok_and(|t| near(t, time)) {
+            if old.is_file() && old.len() == size && old.modified().is_ok_and(|t| near(t, time)) && self.equal(&mut *content, &to, size)? {
                 self.report.same += 1;
                 self.advance(size, &e.name);
                 return Ok(());
@@ -237,6 +238,26 @@ impl Work<'_> {
             let _ = fs::remove_file(&part);
         }
         done.map(|_| self.report.files += 1)
+    }
+
+    /// O que já está aqui é mesmo este arquivo? Nome, tamanho e data iguais quase sempre bastam, mas um arquivo diferente ficaria para
+    /// trás sem aviso. Confere os pequenos inteiros, e dos grandes o começo, o meio e o fim.
+    fn equal(&mut self, content: &mut dyn Content, here: &Path, size: u64) -> Result<bool, Why> {
+        const PIECE: u64 = 128 * 1024;
+        let Ok(old) = File::open(here) else { return Ok(false) };
+        let spans = if size <= 8 * PIECE { vec![(0, size)] } else { [0, size / 2, size - PIECE].map(|at| (at, at + PIECE)).to_vec() };
+        for (mut at, end) in spans {
+            while at < end {
+                let most = self.buffer.len().min((end - at) as usize);
+                let n = content.read(at, &mut self.buffer[..most])?;
+                let mut mine = vec![0; n];
+                if n == 0 || old.read_exact_at(&mut mine, at).is_err() || mine != self.buffer[..n] {
+                    return Ok(false);
+                }
+                at += n as u64;
+            }
+        }
+        Ok(true)
     }
 
     fn write(&mut self, content: &mut dyn Content, part: &Path, time: SystemTime, name: &str) -> Result<(), Why> {

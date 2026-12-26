@@ -29,6 +29,10 @@ confere() { # NOME IMAGEM...
     certo "$n: favoritos" "$(python3 -I -c 'import json,sys; b=json.load(open(sys.argv[1]))["roots"]["bookmark_bar"]["children"]; print(sorted(x["name"] for x in b))' "$to/config/BraveSoftware/Brave-Origin/Default/Bookmarks" 2>&1 | tail -1)" "${FAV:-x}"
     "$prog" --imagem "$to" "$@" > "$to.2.txt" 2>&1
     certo "$n: a segunda vez não copia" "$(grep -o 'vieram 0' "$to.2.txt")" "vieram 0"
+    # Outra foto com o mesmo nome, tamanho e data não pode ficar para trás.
+    f=$to/Pictures/ana/foto; soma=$(sha256sum < "$f.jpg"); d=$(stat -c %y "$f.jpg"); printf 'xxxx' | dd of="$f.jpg" bs=1 seek=100000 conv=notrunc status=none; touch -d "$d" "$f.jpg"
+    "$prog" --imagem "$to" "$@" > "$to.3.txt" 2>&1
+    certo "$n: mesmo nome, outra foto" "$(sha256sum < "$f (do $SISTEMA).jpg") $(grep -o 'vieram 1 ' "$to.3.txt")" "$soma vieram 1 "
     certo "$n: o nome do sistema" "$(sed -n 's/^pasta \(.*\)\/ana Documents.*/\1/p' "$to.txt")" "$SISTEMA"
 }
 imagem() { truncate -s "$2" "$1"; }
