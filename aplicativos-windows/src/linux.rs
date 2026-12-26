@@ -1,9 +1,9 @@
 //! Programas de Linux baixados (AppImage, executável, .run, .sh): pede a permissão de execução na primeira vez.
 
 use crate::elf::{self, Kind};
-use crate::i18n::tr;
-use crate::sheet::{self, Sheet, badge};
-use crate::ui::{self, px};
+use crate::wind::i18n::tr;
+use crate::wind::sheet::{self, Sheet, badge};
+use crate::wind::ui::{self, px};
 use crate::pe::plain;
 use crate::pictures;
 use gtk::gio;

@@ -1,9 +1,13 @@
 //! As versões do Proton: quais existem, quais estão no computador e qual cada programa usa.
 
-use crate::i18n::tr;
+use crate::wind::i18n::tr;
 use crate::library::{self, Settings};
+use crate::wind::ui;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::os::fd::AsRawFd;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Family {
@@ -80,13 +84,17 @@ pub fn current(family: Family, settings: &Settings) -> Option<Installed> {
     pinned.or(all.first()).cloned()
 }
 
-/// O que a última procura achou no GitHub. Quem procura é a pessoa ou o atualizador da Wind, nunca este aplicativo sozinho.
+/// Uma versão que existe no GitHub.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 pub struct Release {
     pub version: String,
     pub bytes: u64,
+    pub url: String,
+    pub sha256: String,
 }
 
+/// O que a última procura achou. Quem procura é a pessoa ou o atualizador da Wind, nunca este aplicativo sozinho.
 pub type News = std::collections::BTreeMap<Family, Release>;
 
 pub fn news() -> News {
@@ -102,9 +110,316 @@ pub fn updates(settings: &Settings) -> Vec<(Family, Release)> {
     out
 }
 
+// Baixar e instalar. Usa o curl e o tar do sistema: sabem de proxy, de retomar e de recusar caminhos para fora.
+
+impl Family {
+    fn repository(self) -> &'static str {
+        match self {
+            Family::Cachy => "CachyOS/proton-cachyos",
+            Family::Ge => "GloriousEggroll/proton-ge-custom",
+        }
+    }
+
+    /// A versão de uma etiqueta do GitHub: "cachyos-11.0-20261204-slr" e "GE-Proton11-19". Outras não servem.
+    fn version(self, tag: &str) -> Option<String> {
+        let v = match self {
+            Family::Cachy => tag.strip_prefix("cachyos-")?.strip_suffix("-slr")?,
+            Family::Ge => tag.strip_prefix("GE-Proton")?,
+        };
+        let good = !v.is_empty() && v.starts_with(|c: char| c.is_ascii_digit()) && v.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c));
+        good.then(|| v.to_string())
+    }
+}
+
+/// O Proton do CachyOS tem uma compilação para processadores com AVX2, de 2013 em diante.
+fn modern() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    return std::is_x86_feature_detected!("avx2")
+        && std::is_x86_feature_detected!("bmi1")
+        && std::is_x86_feature_detected!("bmi2")
+        && std::is_x86_feature_detected!("fma")
+        && std::is_x86_feature_detected!("f16c")
+        && std::is_x86_feature_detected!("lzcnt")
+        && std::is_x86_feature_detected!("movbe");
+    #[cfg(not(target_arch = "x86_64"))]
+    false
+}
+
+pub type Failure = String;
+
+/// Endereços trocados só nos testes.
+fn place(key: &str, normal: &str) -> String {
+    std::env::var(key).unwrap_or_else(|_| normal.into())
+}
+
+fn curl(url: &str) -> Command {
+    let mut c = Command::new("curl");
+    // "http" só nos testes, para um servidor deste computador.
+    let only = if url.starts_with("http://127.0.0.1") { "=http" } else { "=https" };
+    c.args(["--fail", "--silent", "--show-error", "--location", "--proto", only, "--proto-redir", only, "--connect-timeout", "15"]);
+    // Rede que parou: menos de 1 KB/s por 30 segundos.
+    c.args(["--speed-limit", "1024", "--speed-time", "30", "--retry", "3", "--retry-delay", "2"]);
+    c.arg("--url").arg(url).stdin(Stdio::null());
+    c
+}
+
+fn text(url: &str) -> Result<Vec<u8>, Failure> {
+    let out = curl(url).args(["--max-filesize", "20000000"]).output().map_err(|e| e.to_string())?;
+    if out.status.success() { Ok(out.stdout) } else { Err(explain(out.status.code())) }
+}
+
+/// O motivo de o curl ter parado, em palavras simples.
+fn explain(code: Option<i32>) -> Failure {
+    match code {
+        Some(5 | 6 | 7) => tr("Sem internet. Confira a conexão e tente de novo."),
+        Some(18 | 28 | 35 | 52 | 55 | 56 | 92) => tr("A internet caiu no meio. Tente de novo: o que já baixou fica guardado."),
+        Some(22) => tr("O site respondeu com um erro. Tente de novo mais tarde."),
+        Some(23) => tr("Não há espaço livre no disco."),
+        _ => tr("Não consegui baixar. Tente de novo mais tarde."),
+    }
+    .into()
+}
+
+/// As versões de um Proton, da mais nova para a mais antiga.
+pub fn releases(family: Family, most: u8) -> Result<Vec<Release>, Failure> {
+    #[derive(Deserialize)]
+    struct Asset {
+        name: String,
+        size: u64,
+        browser_download_url: String,
+        digest: Option<String>,
+    }
+    #[derive(Deserialize)]
+    struct Found {
+        tag_name: String,
+        #[serde(default)]
+        draft: bool,
+        #[serde(default)]
+        prerelease: bool,
+        assets: Vec<Asset>,
+    }
+    let base = place("WINDOS_GITHUB", "https://api.github.com");
+    let data = text(&format!("{base}/repos/{}/releases?per_page={most}", family.repository()))?;
+    let all: Vec<Found> = serde_json::from_slice(&data).map_err(|_| explain(None))?;
+    let ends: &[&str] = match family {
+        Family::Cachy if modern() => &["-x86_64_v3.tar.xz", "-x86_64.tar.xz"],
+        Family::Cachy => &["-x86_64.tar.xz"],
+        Family::Ge => &["-x86_64.tar.gz", ".tar.gz"],
+    };
+    let mut out: Vec<Release> = all
+        .into_iter()
+        .filter(|r| !r.draft && !r.prerelease)
+        .filter_map(|r| {
+            let version = family.version(&r.tag_name)?;
+            let a = ends.iter().find_map(|e| r.assets.iter().find(|a| a.name.ends_with(e) && !a.name.contains("arm64")))?;
+            // Sem a soma não há como conferir, então a versão não serve.
+            let sha256 = a.digest.as_deref()?.strip_prefix("sha256:")?.to_string();
+            Some(Release { version, bytes: a.size, url: a.browser_download_url.clone(), sha256 })
+        })
+        .collect();
+    out.sort_by_key(|r| std::cmp::Reverse(order(&r.version)));
+    Ok(out)
+}
+
+/// Procura a versão mais nova de cada Proton pedido e guarda o resultado.
+pub fn look(families: &[Family]) -> Result<News, Failure> {
+    let mut all = news();
+    for f in families {
+        if let Some(r) = releases(*f, 10)?.into_iter().next() {
+            all.insert(*f, r);
+        }
+    }
+    let _ = std::fs::create_dir_all(library::root());
+    if let Ok(d) = serde_json::to_vec_pretty(&all) {
+        let _ = std::fs::write(library::root().join("novidades.json"), d);
+    }
+    Ok(all)
+}
+
+/// Como vai a instalação: de 0 a 1, e o que está acontecendo.
+pub type Progress<'a> = &'a (dyn Fn(f64, &str) + Sync);
+
+/// Baixa continuando de onde parou, avisa o andamento e confere a soma.
+fn fetch(url: &str, bytes: u64, sha256: &str, to: &Path, tell: &dyn Fn(u64)) -> Result<(), Failure> {
+    let part = to.with_extension("parte");
+    let size = || std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+    if bytes > 0 && size() > bytes {
+        let _ = std::fs::remove_file(&part);
+    }
+    if bytes == 0 || size() < bytes {
+        let mut child = curl(url).args(["--continue-at", "-", "--output"]).arg(&part).spawn().map_err(|e| e.to_string())?;
+        let end = loop {
+            match child.try_wait().map_err(|e| e.to_string())? {
+                Some(s) => break s,
+                None => std::thread::sleep(Duration::from_millis(200)),
+            }
+            tell(size());
+        };
+        if !end.success() {
+            return Err(explain(end.code()));
+        }
+    }
+    tell(size());
+    let out = Command::new("sha256sum").arg(&part).output().map_err(|e| e.to_string())?;
+    if String::from_utf8_lossy(&out.stdout).split(' ').next().map(|s| s.trim_start_matches('\\')) != Some(sha256) {
+        let _ = std::fs::remove_file(&part);
+        return Err(tr("O arquivo chegou com defeito e foi apagado. Tente de novo.").into());
+    }
+    std::fs::rename(part, to).map_err(|e| e.to_string())
+}
+
+/// Abre um pacote que traz uma pasta só, e a põe no lugar de uma vez.
+fn unpack(file: &Path, to: &Path, finish: impl Fn(&Path) -> std::io::Result<()>) -> Result<(), Failure> {
+    let failed = |e: std::io::Error| e.to_string();
+    let parent = to.parent().ok_or("pasta")?;
+    let new = parent.join(format!(".novo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&new);
+    std::fs::create_dir_all(&new).map_err(failed)?;
+    let done = Command::new("tar")
+        .args(["--extract", "--no-same-owner", "--no-same-permissions", "--file"])
+        .arg(file)
+        .arg("--directory")
+        .arg(&new)
+        .stdin(Stdio::null())
+        .status()
+        .map_err(failed)?;
+    let inner: Vec<PathBuf> = std::fs::read_dir(&new).map_err(failed)?.flatten().map(|d| d.path()).collect();
+    let result = if !done.success() {
+        Err(tr("Não consegui abrir o que baixei. Confira se há espaço livre no disco.").into())
+    } else if let [only] = &inner[..] {
+        finish(only).and_then(|_| if to.exists() { std::fs::remove_dir_all(to) } else { Ok(()) }).and_then(|_| std::fs::rename(only, to)).map_err(failed)
+    } else {
+        Err(tr("O pacote não é o que eu esperava.").into())
+    };
+    let _ = std::fs::remove_dir_all(&new);
+    result
+}
+
+/// O conjunto de bibliotecas da Valve que um Proton pede, pelo número escrito nele.
+fn runtime_of(proton: &Path) -> Option<(&'static str, &'static str)> {
+    let t = std::fs::read_to_string(proton.join("toolmanifest.vdf")).ok()?;
+    let id = t.split_once("\"require_tool_appid\"")?.1.split('"').nth(1)?;
+    match id {
+        "4183110" => Some(("steamrt4", "4")),
+        "1628350" => Some(("steamrt3", "sniper")),
+        _ => None,
+    }
+}
+
+struct Runtime {
+    name: &'static str,
+    version: String,
+    url: String,
+    sha256: String,
+}
+
+fn runtime(name: &'static str, short: &str) -> Result<Runtime, Failure> {
+    let base = format!("{}/{name}/images", place("WINDOS_VALVE", "https://repo.steampowered.com"));
+    let clean = |d: Vec<u8>| String::from_utf8_lossy(&d).trim().to_string();
+    let version = clean(text(&format!("{base}/latest-public-beta.txt"))?);
+    if version.is_empty() || !version.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        return Err(explain(None));
+    }
+    let file = format!("SteamLinuxRuntime_{short}.tar.xz");
+    let sums = clean(text(&format!("{base}/{version}/SHA256SUMS"))?);
+    let sha256 = sums.lines().find_map(|l| l.split_once([' ', '\t']).filter(|(_, f)| f.trim_start_matches([' ', '*']) == file)).ok_or(explain(None))?.0;
+    Ok(Runtime { name, url: format!("{base}/{version}/{file}"), sha256: sha256.into(), version })
+}
+
+/// A versão instalada das bibliotecas da Valve.
+fn runtime_installed(name: &str) -> Option<String> {
+    let t = std::fs::read_to_string(library::root().join("umu").join(name).join("VERSIONS.txt")).ok()?;
+    let line = t.lines().find(|l| !l.starts_with('#') && l.split('\t').next().is_some_and(|n| name.contains(n) || ["steamrt4", "sniper"].contains(&n)))?;
+    Some(line.split('\t').nth(1)?.trim().into())
+}
+
+/// O programinha que o umu põe entre as bibliotecas da Valve e o Proton. Vai pronto porque a pasta é só leitura para ele.
+const SHIM: &str = "#!/bin/sh\nexec \"$@\"\n";
+
+/// Baixa e instala um Proton e o que ele pede. Retoma o que tiver ficado pela metade.
+pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), Failure> {
+    let failed = |e: std::io::Error| e.to_string();
+    let store = library::root().join("baixados");
+    let umu = library::root().join("umu");
+    std::fs::create_dir_all(&store).map_err(failed)?;
+    std::fs::create_dir_all(folder()).map_err(failed)?;
+    std::fs::create_dir_all(umu.join("var")).map_err(failed)?;
+    // Um de cada vez: o atualizador e a janela não baixam o mesmo arquivo juntos.
+    let lock = std::fs::File::create(store.join("trava")).map_err(failed)?;
+    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        return Err(tr("O Proton já está sendo baixado em outra janela.").into());
+    }
+    let to = folder().join(format!("{}-{}", family.key(), release.version));
+    let share = |bytes: u64, from: f64, to: f64, done: u64| from + (to - from) * (done as f64 / bytes.max(1) as f64).min(1.0);
+    if !to.join("toolmanifest.vdf").exists() {
+        let file = store.join(format!("{}-{}", family.key(), release.version));
+        let name = family.name();
+        fetch(&release.url, release.bytes, &release.sha256, &file, &|n| {
+            tell(share(release.bytes, 0.0, 0.6, n), &tf!("{}: {} de {}", name, ui::size(n), ui::size(release.bytes)))
+        })?;
+        tell(0.62, tr("Abrindo o pacote"));
+        unpack(&file, &to, |_| Ok(()))?;
+        let _ = std::fs::remove_file(&file);
+    }
+    if let Some((name, short)) = runtime_of(&to) {
+        tell(0.7, tr("Vendo as bibliotecas da Valve"));
+        let r = runtime(name, short);
+        let have = runtime_installed(name);
+        match r {
+            // Sem a internet da Valve, a versão que já existe continua servindo.
+            Err(_) if have.is_some() => {}
+            Err(e) => return Err(e),
+            Ok(r) if have.as_deref() == Some(&r.version) && umu.join(name).join(".installed.ok").exists() => {}
+            Ok(r) => {
+                let file = store.join(format!("{name}-{}", r.version));
+                // A Valve não publica o tamanho: vem do próprio servidor.
+                let bytes = length(&r.url);
+                fetch(&r.url, bytes, &r.sha256, &file, &|n| {
+                    tell(share(bytes, 0.7, 0.94, n), &tf!("Bibliotecas da Valve: {} de {}", ui::size(n), ui::size(bytes)))
+                })?;
+                tell(0.95, tr("Abrindo o pacote"));
+                unpack(&file, &umu.join(r.name), |new| {
+                    let _ = std::os::unix::fs::symlink("_v2-entry-point", new.join("umu"));
+                    std::fs::write(new.join(".installed.ok"), "ok\n")
+                })?;
+                let _ = std::fs::remove_file(&file);
+            }
+        }
+    }
+    let shim = umu.join("umu-shim");
+    std::fs::write(&shim, SHIM).map_err(failed)?;
+    std::fs::set_permissions(&shim, std::os::unix::fs::PermissionsExt::from_mode(0o755)).map_err(failed)?;
+    tell(1.0, tr("Pronto"));
+    Ok(())
+}
+
+fn length(url: &str) -> u64 {
+    let out = curl(url).args(["--head", "--output", "/dev/null", "--write-out", "%header{content-length}"]).output();
+    out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok()).unwrap_or(0)
+}
+
+/// Apaga as versões antigas que ninguém usa: ficam a mais nova, a presa e as abertas.
+pub fn clean(settings: &Settings) {
+    for f in Family::ALL {
+        for old in installed(f).into_iter().skip(1) {
+            if settings.pinned.get(&f) != Some(&old.version) && crate::run::is_free(&old) {
+                let _ = std::fs::remove_dir_all(&old.path);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn le_a_versao_da_etiqueta() {
+        assert_eq!(Family::Cachy.version("cachyos-11.0-20261204-slr").as_deref(), Some("11.0-20261204"));
+        assert_eq!(Family::Ge.version("GE-Proton11-19").as_deref(), Some("11-19"));
+        assert_eq!(Family::Cachy.version("experimental-bleeding-edge-11.0"), None);
+        assert_eq!(Family::Ge.version("GE-Proton../../x"), None);
+    }
 
     #[test]
     fn compara_versoes() {

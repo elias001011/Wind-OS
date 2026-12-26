@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-const ENGLISH: &str = include_str!("../idiomas/en.po");
+const ENGLISH: &str = include_str!("../../idiomas/en.po");
 
 type Table = HashMap<&'static str, &'static str>;
 
@@ -52,7 +52,7 @@ pub fn fill(text: &str, values: &[String]) -> String {
 /// Como `format!`, com o texto traduzido antes. Só aceita "{}".
 macro_rules! tf {
     ($text:literal $(, $value:expr)* $(,)?) => {
-        $crate::i18n::fill($crate::i18n::tr($text), &[$($value.to_string()),*])
+        $crate::wind::i18n::fill($crate::wind::i18n::tr($text), &[$($value.to_string()),*])
     };
 }
 

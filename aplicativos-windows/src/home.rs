@@ -1,11 +1,15 @@
 //! A janela principal: os programas guardados, o Proton e o GameMode.
 
-use crate::i18n::tr;
-use crate::icon::Icon;
+use crate::wind::i18n::tr;
+use crate::wind::icon::Icon;
 use crate::library::{self, Program, Settings};
 use crate::proton::{self, Family};
-use crate::ui::{self, Card, head, px, row};
-use crate::{clamp::Clamp, pictures, wind};
+use crate::wind::ui::{self, Card, head, px, row};
+use crate::proton::Release;
+use crate::wind::clamp::Clamp;
+use crate::wind::look;
+use crate::wind::sheet::{Sheet, badge};
+use crate::{install, open, pictures};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::cell::RefCell;
@@ -30,7 +34,7 @@ pub fn show(app: &gtk::Application, page: Page) {
     if let Some(w) = app.active_window() {
         return w.present();
     }
-    let look = wind::look();
+    let look = look::look();
     ui::style(&look);
     let window = ui::window(app, tr("Aplicativos de Windows"), (720, 720));
     let title = ui::label("", "set-title");
@@ -139,6 +143,8 @@ impl Home {
         for (i, e) in p.entries.iter().enumerate() {
             let icon = pictures::of_png(Some(p.folder().join(&e.icon)).filter(|_| !e.icon.is_empty()), px(40));
             let open = ui::pill(tr("Abrir"), i == 0);
+            let id = p.id.clone();
+            open.connect_clicked(move |_| open::launch(&id, i));
             let detail = if i == 0 { [&p.maker, &p.version].into_iter().filter(|t| !t.is_empty()).cloned().collect::<Vec<_>>().join(" · ") } else { String::new() };
             let line = row(Some(&icon), &e.name, &detail, Some(open.upcast_ref()));
             line.add_css_class("set-item");
@@ -168,9 +174,93 @@ impl Home {
         card.0.add_css_class("set-gap");
         let dir = p.prefix().join("drive_c");
         card.add(&ui::action(Some(&ui::dim_icon("folder")), tr("Abrir a pasta dele"), "", "next", move || open_folder(&dir)));
-        card.add(&ui::action(Some(&ui::dim_icon("trash")), tr("Remover"), tr("Apaga o programa e tudo o que ele guardou."), "next", || {}));
+        card.add(&ui::action(Some(&ui::dim_icon("trash")), tr("Remover"), tr("Apaga o programa e tudo o que ele guardou."), "next", {
+            let (me, p) = (self.clone(), p.clone());
+            move || me.remove(&p)
+        }));
         root.append(&card.0);
         root
+    }
+
+    /// Janela de pergunta por cima desta.
+    fn ask(&self, title: &str) -> Option<Sheet> {
+        let s = Sheet::new(&self.window.application()?, title);
+        s.window.set_transient_for(Some(&self.window));
+        s.window.set_modal(true);
+        Some(s)
+    }
+
+    fn remove(self: &Rc<Self>, p: &Program) {
+        let Some(s) = self.ask(tr("Remover")) else { return };
+        let text = tr("Vai embora tudo o que ele guardou, como jogos salvos e configurações. Não dá para desfazer.");
+        s.start(&pictures::of_png(p.icon(), px(52)), &tf!("Remover o {}?", p.name), &[text]);
+        let (me, p, sheet) = (self.clone(), p.clone(), s.clone());
+        s.buttons(tr("Cancelar"), tr("Remover"), s.closer(), move || match install::remove(&p) {
+            Ok(()) => {
+                sheet.closer()();
+                me.go(Page::Home);
+            }
+            Err(e) => {
+                sheet.start(&badge("alert"), &tf!("Não consegui remover o {}", p.name), &[&e.to_string()]);
+                sheet.button(tr("Fechar"), sheet.closer());
+            }
+        });
+        s.window.present();
+    }
+
+    fn download(self: &Rc<Self>, family: Family, release: Option<Release>) {
+        let Some(s) = self.ask("Proton") else { return };
+        s.start(&badge("download"), &tf!("Baixando o {}", family.name()), &[]);
+        let (me, ok, bad) = (self.clone(), s.clone(), s.clone());
+        open::download(
+            &s,
+            family,
+            release,
+            move || {
+                ok.closer()();
+                me.draw();
+            },
+            move |why| {
+                bad.start(&badge("alert"), tr("O Proton não baixou"), &[why]);
+                bad.button(tr("Fechar"), bad.closer());
+            },
+        );
+        s.window.present();
+    }
+
+    /// As últimas versões que existem. Só consulta o GitHub porque a pessoa pediu.
+    fn versions(self: &Rc<Self>, family: Family) {
+        let Some(s) = self.ask(tr("Outras versões")) else { return };
+        s.start(&badge("package"), tr("Outras versões"), &[tr("Vendo quais existem.")]);
+        s.window.present();
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let found = gio::spawn_blocking(move || proton::releases(family, 12)).await;
+            let list = match found {
+                Ok(Ok(l)) if !l.is_empty() => l,
+                Ok(Err(e)) => {
+                    s.start(&badge("alert"), tr("Não deu para ver as versões"), &[&e]);
+                    return s.button(tr("Fechar"), s.closer());
+                }
+                _ => return s.closer()(),
+            };
+            s.start(&badge("package"), family.name(), &[tr("A escolhida fica fixa: não muda nas atualizações.")]);
+            let card = s.card();
+            let have: Vec<String> = proton::installed(family).into_iter().map(|i| i.version).collect();
+            for r in list.into_iter().take(5) {
+                let detail = if have.contains(&r.version) { tr("Já está aqui").to_string() } else { ui::size(r.bytes) };
+                let (me, s, there) = (me.clone(), s.clone(), have.contains(&r.version));
+                card.add(&ui::action(None, &r.version.clone(), &detail, if there { "check" } else { "download" }, move || {
+                    let v = r.version.clone();
+                    Settings::change(|s| {
+                        s.pinned.insert(family, v);
+                    });
+                    s.closer()();
+                    if there { me.draw() } else { me.download(family, Some(r.clone())) }
+                }));
+            }
+            s.button(tr("Fechar"), s.closer());
+        });
     }
 
     fn proton(self: &Rc<Self>) -> gtk::Box {
@@ -190,15 +280,26 @@ impl Home {
             let check = Icon::new("check", px(13));
             check.set_margin_start(px(4));
             mark.append(&check);
-            let end: gtk::Widget = if now.is_some() { ui::label("", "").upcast() } else { ui::pill(tr("Baixar"), false).upcast() };
+            let end: gtk::Widget = if now.is_some() {
+                gtk::Box::builder().build().upcast()
+            } else {
+                let b = ui::pill(tr("Baixar"), false);
+                let me = self.clone();
+                b.connect_clicked(move |_| me.download(f, None));
+                b.upcast()
+            };
             let line = row(Some(mark.upcast_ref()), f.name(), &detail, Some(&end));
             line.add_css_class("set-item");
             if now.is_some() {
                 let b = gtk::ToggleButton::builder().child(&line).css_classes(["set-choice"]).active(f == settings.proton).build();
                 b.set_group(first.as_ref());
+                let me = self.clone();
                 b.connect_toggled(move |b| {
                     if b.is_active() {
                         Settings::change(|s| s.proton = f);
+                        // As versões de baixo são as deste Proton.
+                        let me = me.clone();
+                        glib::idle_add_local_once(move || me.draw());
                     }
                 });
                 card.add(&b);
@@ -227,6 +328,8 @@ impl Home {
                 };
             })
         }));
+        let me = self.clone();
+        card.add(&ui::action(Some(&ui::dim_icon("download")), tr("Baixar outra versão"), "", "next", move || me.versions(family)));
         card.add(&ui::action(
             Some(&ui::dim_icon("restart")),
             tr("Atualizações"),

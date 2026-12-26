@@ -1,6 +1,6 @@
 //! Ícones: os de dentro dos programas de Windows, os dos aplicativos do sistema e um genérico para quem não tem.
 
-use crate::icon::Icon;
+use crate::wind::icon::Icon;
 use crate::pe::{self, Picture};
 use gio_unix::DesktopAppInfo;
 use gtk::prelude::*;

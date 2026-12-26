@@ -16,9 +16,9 @@ impl Theme {
 
     fn palette(self) -> &'static str {
         match self {
-            Theme::Light => include_str!("../dados/cores/claro.css"),
-            Theme::Dark { black: true } => include_str!("../dados/cores/dark.css"),
-            Theme::Dark { black: false } => include_str!("../dados/cores/escuro.css"),
+            Theme::Light => include_str!("../../dados/cores/claro.css"),
+            Theme::Dark { black: true } => include_str!("../../dados/cores/dark.css"),
+            Theme::Dark { black: false } => include_str!("../../dados/cores/escuro.css"),
         }
     }
 }

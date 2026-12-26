@@ -78,6 +78,30 @@ pub fn read(d: &[u8]) -> Option<Link> {
     Some(out)
 }
 
+/// Separa os argumentos de um atalho: por espaço, menos dentro de aspas.
+pub fn split(args: &str) -> Vec<String> {
+    let (mut out, mut now, mut quoted, mut any) = (Vec::new(), String::new(), false, false);
+    for c in args.chars() {
+        match c {
+            '"' => (quoted, any) = (!quoted, true),
+            c if c.is_whitespace() && !quoted => {
+                if any {
+                    out.push(std::mem::take(&mut now));
+                }
+                any = false;
+            }
+            c => {
+                now.push(c);
+                any = true;
+            }
+        }
+    }
+    if any {
+        out.push(now);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,5 +139,10 @@ mod tests {
             let _ = read(&d);
             d[i] = old;
         }
+    }
+
+    #[test]
+    fn separa_argumentos() {
+        assert_eq!(split(r#"-a "C:\\Meus Jogos\\x.ini"  -b "" "#.replace("\\\\", "\\").as_str()), ["-a", "C:\\Meus Jogos\\x.ini", "-b", ""]);
     }
 }

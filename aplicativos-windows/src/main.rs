@@ -2,14 +2,15 @@
 //!
 //!   windos-windows                 a lista de programas
 //!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe
+//!   windos-windows executar CÓDIGO [N]   abre um programa da lista; é o que os atalhos do menu chamam
+//!   windos-windows atualizacoes    versões novas do Proton, em JSON, para o atualizador da Wind; com --procurar, consulta o GitHub
+//!   windos-windows atualizar       baixa e instala as versões novas, dizendo o andamento
 #[macro_use]
-mod i18n;
-mod clamp;
-mod colors;
+mod wind;
 mod elf;
 mod equal;
 mod home;
-mod icon;
+mod install;
 mod library;
 mod linux;
 mod lnk;
@@ -17,9 +18,7 @@ mod open;
 mod pe;
 mod pictures;
 mod proton;
-mod sheet;
-mod ui;
-mod wind;
+mod run;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -47,6 +46,11 @@ fn main() -> glib::ExitCode {
             // Uma janela por arquivo: não se junta com a que já estiver aberta.
             run(gio::ApplicationFlags::NON_UNIQUE, move |app| if windows(&path) { open::show(app, &path) } else { linux::show(app, &path) })
         }
+        ["executar", id] => execute(id, 0),
+        ["executar", id, n] => execute(id, n.parse().unwrap_or(0)),
+        ["atualizacoes"] => updates(false),
+        ["atualizacoes", "--procurar"] => updates(true),
+        ["atualizar"] => update(),
         _ => {
             eprintln!("Uso: windos-windows [abrir ARQUIVO]");
             glib::ExitCode::from(2)
@@ -64,4 +68,66 @@ fn run(flags: gio::ApplicationFlags, f: impl Fn(&gtk::Application) + 'static) ->
     let app = gtk::Application::builder().application_id(ID).flags(flags).build();
     app.connect_activate(f);
     app.run_with_args::<&str>(&[])
+}
+
+/// Abre um programa da lista e espera ele fechar.
+fn execute(id: &str, n: usize) -> glib::ExitCode {
+    let Some(p) = library::Program::load(id) else {
+        eprintln!("windos-windows: não há programa com o código {id}");
+        return glib::ExitCode::FAILURE;
+    };
+    let Some(e) = p.entries.get(n) else { return glib::ExitCode::FAILURE };
+    let start = std::time::Instant::now();
+    let args: Vec<std::ffi::OsString> = lnk::split(&e.args).into_iter().map(Into::into).collect();
+    let why = match run::wait(&p, &e.target, &args) {
+        // Muitos programas fecham com um número qualquer. Só parece defeito quando ele mal abriu.
+        Ok(s) if s.success() || start.elapsed().as_secs() > 8 => return glib::ExitCode::SUCCESS,
+        Ok(_) => open::Why::Quick,
+        Err(run::Trouble::NoProton) => open::Why::NoProton,
+        Err(run::Trouble::Start(e)) => open::Why::Other(e.to_string()),
+    };
+    run(gio::ApplicationFlags::NON_UNIQUE, move |app| open::trouble(app, &p, &why))
+}
+
+fn updates(look: bool) -> glib::ExitCode {
+    let have: Vec<proton::Family> = proton::Family::ALL.into_iter().filter(|f| !proton::installed(*f).is_empty()).collect();
+    if look
+        && !have.is_empty()
+        && let Err(e) = proton::look(&have)
+    {
+        eprintln!("{e}");
+        return glib::ExitCode::FAILURE;
+    }
+    let list: Vec<_> = proton::updates(&library::Settings::load())
+        .into_iter()
+        .map(|(f, r)| {
+            let from = proton::installed(f).first().map(|i| i.version.clone());
+            serde_json::json!({ "codigo": f.key(), "nome": f.name(), "de": from, "para": r.version, "bytes": r.bytes })
+        })
+        .collect();
+    println!("{}", serde_json::Value::from(list));
+    glib::ExitCode::SUCCESS
+}
+
+/// Uma linha por passo: de 0 a 100, um espaço e o que está acontecendo.
+fn update() -> glib::ExitCode {
+    let settings = library::Settings::load();
+    let all = proton::updates(&settings);
+    for (i, (f, r)) in all.iter().enumerate() {
+        let last = std::sync::Mutex::new(String::new());
+        let done = proton::install(*f, r, &|at, what| {
+            let line = format!("{:.0} {what}", (i as f64 + at) / all.len() as f64 * 100.0);
+            let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
+            if *last != line {
+                println!("{line}");
+                *last = line;
+            }
+        });
+        if let Err(e) = done {
+            eprintln!("{e}");
+            return glib::ExitCode::FAILURE;
+        }
+    }
+    proton::clean(&settings);
+    glib::ExitCode::SUCCESS
 }

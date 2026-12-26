@@ -1,10 +1,10 @@
 //! Peças de interface no visual da Wind (WindDE, src/ui.rs e src/settings/mod.rs).
 
-use crate::clamp::Clamp;
-use crate::colors;
-use crate::i18n::tr;
-use crate::icon::Icon;
-use crate::wind::Look;
+use crate::wind::clamp::Clamp;
+use crate::wind::colors;
+use crate::wind::i18n::tr;
+use crate::wind::icon::Icon;
+use crate::wind::look::Look;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use std::cell::Cell;
@@ -53,7 +53,7 @@ pub fn style(look: &Look) {
         colors::css(look.theme, look.accent),
         if look.contrast { colors::stronger(look.theme) } else { "" },
         if look.font.is_empty() { "Inter" } else { &look.font },
-        scale_css(include_str!("../dados/estilo.css"), k, look.text)
+        scale_css(include_str!("../../dados/estilo.css"), k, look.text)
     ));
     gtk::style_context_add_provider_for_display(&display, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     if let Some(s) = gtk::Settings::default() {
@@ -296,6 +296,6 @@ pub fn size(bytes: u64) -> String {
         _ => (bytes as f64 / 1e9, "GB"),
     };
     let t = if n < 10.0 && unit != "KB" { format!("{n:.1}") } else { format!("{n:.0}") };
-    let t = if crate::i18n::portuguese() { t.replace('.', ",") } else { t };
+    let t = if crate::wind::i18n::portuguese() { t.replace('.', ",") } else { t };
     format!("{t}\u{a0}{unit}")
 }

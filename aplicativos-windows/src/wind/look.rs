@@ -1,6 +1,6 @@
 //! Aparência escolhida na Wind (~/.config/wind/wind.conf). Em outro ambiente vale o tema preto.
 
-use crate::colors::{Accent, Theme};
+use crate::wind::colors::{Accent, Theme};
 use gtk::glib;
 
 pub struct Look {

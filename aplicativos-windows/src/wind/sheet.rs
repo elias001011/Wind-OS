@@ -1,9 +1,9 @@
 //! A janela pequena das perguntas: um desenho e um título em cima, os detalhes no meio e dois botões embaixo.
 //! É a mesma para os programas de Windows e para os de Linux.
 
-use crate::icon::Icon;
-use crate::ui::{self, Card, px};
-use crate::wind;
+use crate::wind::icon::Icon;
+use crate::wind::ui::{self, Card, px};
+use crate::wind::look;
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -16,7 +16,7 @@ pub struct Sheet {
 
 impl Sheet {
     pub fn new(app: &gtk::Application, title: &str) -> Self {
-        ui::style(&wind::look());
+        ui::style(&look::look());
         let window = ui::window(app, title, (464, 0));
         window.set_resizable(false);
         let body = ui::column();
