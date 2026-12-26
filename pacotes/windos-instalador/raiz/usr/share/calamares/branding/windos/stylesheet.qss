@@ -27,4 +27,4 @@ QTabWidget::pane { border: none; }
 QScrollBar:horizontal { background: transparent; height: 0; }
 /* Durante a instalação, a barra e a frase ficam na mesma coluna das outras telas. */
 #exec-progress { margin: 0 56px; }
-#exec-message { margin: 10px 56px 30px 56px; color: #a3a4ad; }
+#exec-message { margin: 10px 56px 30px 52px; color: #a3a4ad; }
