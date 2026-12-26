@@ -2,7 +2,8 @@
 # Abre o instalador do Wind OS: o ajudante, que lê o computador para as telas, e o Calamares, que faz o trabalho.
 set -e
 if [ "$(id -u)" != 0 ]; then
-    exec sudo -n env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" LANG="${LANG:-pt_BR.UTF-8}" XDG_CURRENT_DESKTOP="$XDG_CURRENT_DESKTOP" "$0" "$@"
+    # O setsid solta o instalador do terminal: fechar a janela de onde ele foi aberto não para a instalação no meio.
+    exec setsid -w sudo -n env WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" LANG="${LANG:-pt_BR.UTF-8}" XDG_CURRENT_DESKTOP="$XDG_CURRENT_DESKTOP" "$0" "$@"
 fi
 exec 9>/run/windos-instalador.trava
 flock -n 9 || { echo "O instalador já está aberto." >&2; exit 0; }

@@ -29,8 +29,9 @@ marca=/var/lib/windos/menu.senha
 if [ ! -s $marca ]; then
     mkdir -p /var/lib/windos
     # Uma senha sorteada que ninguém guarda: quem precisa mudar algo usa a Recuperação ou o próprio sistema.
+    # Sem o setsid, o grub-mkpasswd larga o que recebe aqui e pergunta a senha no terminal de quem chamou.
     s=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
-    printf '%s\n%s\n' "$s" "$s" | LC_ALL=C grub-mkpasswd-pbkdf2 | sed -n 's/^PBKDF2 hash of your password is //p' > $marca
+    printf '%s\n%s\n' "$s" "$s" | LC_ALL=C setsid -w grub-mkpasswd-pbkdf2 | sed -n 's/^PBKDF2 hash of your password is //p' > $marca
     [ -s $marca ] || { rm -f $marca; echo "Não consegui trancar o menu de ligar; ele funciona, mas pode ser editado." >&2; exit 0; }
 fi
 {
