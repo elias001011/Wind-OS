@@ -104,7 +104,7 @@ pub fn name_from(file: &str) -> String {
         "64bit", "32bit", "linux", "portable", "release", "latest", "stable", "glibc", "gnu",
     ];
     let lower = file.to_lowercase();
-    let end = [".exe", ".msi", ".appimage", ".run", ".sh", ".bin"].iter().find(|e| lower.ends_with(*e)).map_or(file.len(), |e| file.len() - e.len());
+    let end = [".exe", ".msi", ".appimage", ".deb", ".run", ".sh", ".bin"].iter().find(|e| lower.ends_with(*e)).map_or(file.len(), |e| file.len() - e.len());
     let stem = file.get(..end).unwrap_or(file).replace("x86_64", "x64").replace("X86_64", "x64");
     let words = stem.split(['-', '_', ' ']).flat_map(|w| {
         // "npp.8.9.Installer" se divide nos pontos; "1.5" e "v1.5" são versões.

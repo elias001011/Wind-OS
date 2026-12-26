@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Open or install
+Name[pt]=Abrir ou instalar
+Exec=windos-windows abrir %f
+TryExec=windos-windows
+Icon=io.github.elias001011.WindOS.Windows
+NoDisplay=true
+StartupWMClass=io.github.elias001011.WindOS.Abrir
+MimeType=application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-dosexec;application/x-ms-dos-executable;application/x-msi;application/vnd.appimage;application/x-iso9660-appimage;application/x-executable;application/x-pie-executable;application/x-shellscript;application/x-makeself;application/vnd.debian.binary-package;

@@ -1,7 +1,7 @@
 //! Programas baixados no Wind OS: os de Windows, pelo Proton, e os de Linux.
 //!
 //!   windos-windows                 a lista de programas
-//!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe, um AppImage, um script ou outro programa
+//!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe, um .deb, um AppImage, um script ou outro programa
 //!   windos-windows menu ARQUIVO    põe no menu um programa de Linux baixado
 //!   windos-windows remover CÓDIGO  pergunta e remove um programa que está no menu
 //!   windos-windows arrumar         tira do menu os programas de Linux que a pessoa apagou
@@ -10,6 +10,7 @@
 //!   windos-windows baixar cachyos|ge   baixa a versão mais nova, para o instalador e as boas-vindas
 //!   windos-windows preparar [heroic]   deixa o Proton onde a Steam, o Lutris e o Heroic o encontram, sem baixarem outro
 //!   windos-windows atualizar       baixa e instala as versões novas, dizendo o andamento
+mod deb;
 mod elf;
 mod equal;
 mod home;
@@ -33,11 +34,18 @@ use gtk::{gio, glib};
 use std::path::PathBuf;
 
 const ID: &str = "io.github.elias001011.WindOS.Windows";
+/// As janelas de pergunta são outro aplicativo para a dock: um AppImage não é "Aplicativos de Windows".
+const ASK: &str = "io.github.elias001011.WindOS.Abrir";
 
 fn main() -> glib::ExitCode {
     wind_ui::start(include_str!("../idiomas/en.po"));
-    glib::set_prgname(Some(ID));
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // O Linux chama este nome com o caminho de um .exe que alguém tentou executar.
+    if std::env::args().next().is_some_and(|a| a.ends_with("windos-windows-abrir")) && !args.is_empty() {
+        args = vec!["abrir".into(), args.swap_remove(0)];
+    }
+    let main = args.first().is_none_or(|a| a == "proton" || a == "programa");
+    glib::set_prgname(Some(if main { ID } else { ASK }));
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => run(gio::ApplicationFlags::empty(), |app| home::show(app, home::Page::Home)),
         ["proton"] => run(gio::ApplicationFlags::empty(), |app| home::show(app, home::Page::Proton)),
@@ -50,6 +58,9 @@ fn main() -> glib::ExitCode {
             if windows(&path) {
                 // Uma janela por arquivo: não se junta com a que já estiver aberta.
                 return run(gio::ApplicationFlags::NON_UNIQUE, move |app| open::show(app, &path));
+            }
+            if deb::is(&path) {
+                return run(gio::ApplicationFlags::NON_UNIQUE, move |app| deb::show(app, &path));
             }
             match linux::open(&path) {
                 Some(ask) => run(gio::ApplicationFlags::NON_UNIQUE, move |app| linux::show(app, &path, &ask)),
@@ -101,7 +112,8 @@ fn windows(path: &std::path::Path) -> bool {
 }
 
 fn run(flags: gio::ApplicationFlags, f: impl Fn(&gtk::Application) + 'static) -> glib::ExitCode {
-    let app = gtk::Application::builder().application_id(ID).flags(flags).build();
+    let id = glib::prgname().map_or(ID.to_string(), |n| n.to_string());
+    let app = gtk::Application::builder().application_id(id).flags(flags).build();
     wind_ui::follow(&app);
     app.connect_startup(|_| ui::style());
     app.connect_activate(f);

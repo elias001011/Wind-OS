@@ -291,7 +291,7 @@ pub fn download(sheet: &Sheet, family: Family, release: Option<Release>, done: i
 }
 
 /// Move a barra enquanto não dá para saber quanto falta.
-fn pulse(bar: &gtk::ProgressBar) -> glib::SourceId {
+pub fn pulse(bar: &gtk::ProgressBar) -> glib::SourceId {
     let bar = bar.downgrade();
     glib::timeout_add_local(std::time::Duration::from_millis(120), move || match bar.upgrade() {
         Some(b) => {
@@ -316,7 +316,7 @@ pub fn launch(id: &str, n: usize) {
 }
 
 /// Abre a página do aplicativo na loja.
-fn store(id: &str) {
+pub fn store(id: &str) {
     if let Err(e) = gio::AppInfo::launch_default_for_uri(&format!("appstream:{id}"), gio::AppLaunchContext::NONE) {
         eprintln!("windos-windows: não consegui abrir a loja: {e}");
     }

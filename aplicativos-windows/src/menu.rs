@@ -270,29 +270,36 @@ pub fn face(file: &Path, temp: &Temp) -> Face {
     face
 }
 
-fn inside(file: &Path, offset: u64, to: &Path) -> Face {
+/// Lê um arquivo de fora numa caixa sem rede, que só enxerga o próprio arquivo (`/programa`) e uma pasta vazia (`/sai`).
+pub fn boxed(file: &Path, to: &Path, command: &[&str]) -> bool {
     let mut c = Command::new("bwrap");
-    c.args(["--unshare-all", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr"]);
+    c.args(["--unshare-all", "--die-with-parent", "--clearenv", "--setenv", "PATH", "/usr/bin", "--ro-bind", "/usr", "/usr"]);
     c.args(["--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--dev", "/dev", "--proc", "/proc"]);
-    c.arg("--ro-bind").arg(file).arg("/programa").arg("--bind").arg(to).arg("/sai");
-    c.args(["--", "/usr/bin/prlimit", "--fsize=20000000", "--cpu=10", "/usr/bin/unsquashfs", "-quiet", "-no-progress", "-no-xattrs"]);
-    c.args(["-force", "-follow-symlinks", "-offset", &offset.to_string(), "-dest", "/sai", "/programa", ".DirIcon", "*.desktop"]);
-    let _ = c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-    let mut out = Face::default();
-    // Um atalho de dentro do pacote poderia apontar para um arquivo da pessoa.
-    let real = |p: &Path| fs::canonicalize(p).ok().filter(|r| r.starts_with(to) && r.is_file());
+    c.args(["--tmpfs", "/tmp", "--ro-bind"]).arg(file).arg("/programa").arg("--bind").arg(to).arg("/sai");
+    c.args(["--chdir", "/sai", "--", "/usr/bin/prlimit", "--fsize=20000000", "--cpu=20"]).args(command);
+    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+/// Um arquivo que saiu da caixa. Um atalho de lá de dentro poderia apontar para um arquivo da pessoa.
+pub fn real(p: &Path, inside: &Path) -> Option<PathBuf> {
+    fs::canonicalize(p).ok().filter(|r| r.starts_with(inside) && r.is_file())
+}
+
+/// Nome, descrição e o resto, de um atalho que veio com o programa.
+pub fn described(desktop: &Path) -> Option<Face> {
+    let k = glib::KeyFile::new();
+    k.load_from_file(desktop, glib::KeyFileFlags::NONE).ok()?;
+    let text = |key| k.locale_string(GROUP, key, None).map(|v| plain(&v)).unwrap_or_default();
+    Some(Face { name: text("Name"), comment: text("Comment"), categories: text("Categories"), class: text("StartupWMClass"), icon: None })
+}
+
+fn inside(file: &Path, offset: u64, to: &Path) -> Face {
+    let offset = offset.to_string();
+    let take = ["unsquashfs", "-quiet", "-no-progress", "-no-xattrs", "-force", "-follow-symlinks", "-offset", &offset];
+    boxed(file, to, &[&take[..], &["-dest", "/sai", "/programa", ".DirIcon", "*.desktop"]].concat());
     let desktop = fs::read_dir(to).into_iter().flatten().flatten().map(|d| d.path()).find(|p| p.extension().is_some_and(|e| e == "desktop"));
-    if let Some(d) = desktop.and_then(|d| real(&d)) {
-        let k = glib::KeyFile::new();
-        if k.load_from_file(d, glib::KeyFileFlags::NONE).is_ok() {
-            let text = |key| k.locale_string(GROUP, key, None).map(|v| plain(&v)).unwrap_or_default();
-            out.name = text("Name");
-            out.comment = text("Comment");
-            out.categories = text("Categories");
-            out.class = text("StartupWMClass");
-        }
-    }
-    if let Some(i) = real(&to.join(".DirIcon")) {
+    let mut out = desktop.and_then(|d| real(&d, to)).and_then(|d| described(&d)).unwrap_or_default();
+    if let Some(i) = real(&to.join(".DirIcon"), to) {
         // Vem sem terminação: a do tipo de verdade é o que o menu espera.
         let svg = fs::read(&i).is_ok_and(|d| d.windows(4).take(1000).any(|w| w == b"<svg"));
         let named = to.join(if svg { "icone.svg" } else { "icone.png" });

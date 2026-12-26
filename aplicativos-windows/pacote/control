@@ -1,0 +1,11 @@
+Package: windos-windows
+Architecture: amd64
+Section: utils
+Depends: libc6 (>= 2.39), libgtk-4-1 (>= 4.18), libglib2.0-0t64 (>= 2.80), libgtk4-layer-shell0, bubblewrap, curl, xz-utils,
+ squashfs-tools, util-linux, python3 (>= 3.11), python3-urllib3, python3-xlib
+Recommends: wind (>= 0.7), gamemode, flatpak
+Description: abre programas baixados, de Windows e de Linux
+ Ao clicar em um .exe ou .msi, mostra quem fez, sugere a versão para Linux quando ela
+ existe e executa pelo Proton, com cada programa fechado na pasta dele. O Proton só é
+ baixado quando a pessoa pede. Também pede a permissão de execução de um AppImage ou de um
+ script na primeira vez, põe o programa no menu e instala pacotes .deb.

@@ -1,0 +1,10 @@
+[Nemo Action]
+Name=Add to menu
+Name[pt]=Adicionar ao menu
+Comment=Puts this program in the app menu
+Comment[pt]=Põe este programa no menu de aplicativos
+Exec=windos-windows menu %F
+Icon-Name=list-add-symbolic
+Selection=s
+Mimetypes=application/vnd.appimage;application/x-iso9660-appimage;application/x-executable;application/x-pie-executable;
+Dependencies=windos-windows;
