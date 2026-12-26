@@ -56,6 +56,7 @@ pub fn build(app: &Rc<App>) {
                 );
             }
             Ok("bitlocker") => return locked(app),
+            Ok("nada") => return nothing(app),
             Ok("lendo") => return reading(app, System::Windows, &Arc::default()),
             _ => return offer(app, &app.sources.borrow()[0].clone(), false),
         }
@@ -108,6 +109,10 @@ fn system_name(s: System) -> &'static str {
         System::Windows => "Windows",
         System::Linux => "Linux",
     }
+}
+
+fn pages(n: u64) -> String {
+    if n == 1 { tr("1 página").to_string() } else { tf!("{} páginas", count(n)) }
 }
 
 fn leave(app: &Rc<App>) {
@@ -163,7 +168,9 @@ fn offer(app: &Rc<App>, s: &Source, again: bool) {
     });
     let note = ui::text(
         if field.is_some() {
-            tr("É a senha que ele pede ao ligar. Ela só abre o disco agora e não fica guardada. Depois, o sistema pede a sua.")
+            tr(
+                "É a senha que ele pede ao ligar. Ela só abre o disco agora e não fica guardada. Depois, o sistema pede a sua duas vezes, para destravar e para ler.",
+            )
         } else {
             tr("Você escolhe o que trazer na próxima tela. Antes, o sistema pede a sua senha para abrir o disco.")
         },
@@ -326,7 +333,11 @@ fn failed(app: &Rc<App>, s: &Source, why: &Problem) {
         Problem::Nobody => (
             "disk",
             if windows { tr("Este disco não tem contas do Windows") } else { tr("Este disco não tem contas de outro Linux") },
-            tr("Se ele guarda arquivos seus, abra no aplicativo Arquivos."),
+            if windows {
+                tr("Se ele guarda arquivos seus, abra no aplicativo Arquivos.")
+            } else {
+                tr("As pastas pessoais podem estar em outro disco. Arquivos soltos abrem no aplicativo Arquivos.")
+            },
         ),
         Problem::Protected => (
             "lock",
@@ -375,7 +386,7 @@ fn empty_choice(a: &Account) -> Choice {
 
 fn bytes(found: &Found, choices: &[Choice]) -> u64 {
     let of = |c: &Choice| {
-        let a = found.accounts.iter().find(|a| a.key() == c.account);
+        let a = found.account(&c.account);
         a.map_or(0, |a| a.folders.iter().filter(|f| c.kinds.contains(&f.kind)).map(|f| f.total.bytes).sum())
     };
     choices.iter().map(of).sum()
@@ -456,7 +467,7 @@ fn choose(app: &Rc<App>, source: &str, found: Found) {
         }
         for b in &a.browsers {
             let title = tf!("Favoritos do {}", b.name);
-            let row = ui::row(Some(&ui::dim_icon("star")), &title, &tf!("{} páginas", count(b.marks.count() as u64)), None);
+            let row = ui::row(Some(&ui::dim_icon("star")), &title, &pages(b.marks.count() as u64), None);
             let on = choices.borrow()[i].browsers.contains(&b.name);
             let (choices, changed, name) = (choices.clone(), changed.clone(), b.name);
             ui::tick(&row, &title, on, move |on| {

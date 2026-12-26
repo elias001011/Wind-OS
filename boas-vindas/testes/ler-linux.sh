@@ -25,7 +25,7 @@ confere() { # NOME IMAGEM...
     certo "$n: nenhum segredo veio" "$(grep -rl -e segredo -e visitado.example "$to" | head -1)" ""
     certo "$n: nada fica como programa" "$(find "$to" -type f -perm /111 | head -1)$(find "$to" -type l | head -1)" ""
     certo "$n: data do arquivo" "$(stat -c %y "$to/Pictures/ana/foto.jpg" 2>/dev/null | cut -c1-19)" "$(date -d '2019-03-04 05:06:07 UTC' '+%F %T')"
-    certo "$n: os vídeos estão em outro lugar" "$(grep -c 'Videos.*Fica em outro lugar' "$to.txt")" 2
+    certo "$n: os vídeos estão em outro lugar" "$(grep -c 'Videos.*Fica fora da pasta' "$to.txt")" 2
     certo "$n: favoritos" "$(python3 -I -c 'import json,sys; b=json.load(open(sys.argv[1]))["roots"]["bookmark_bar"]["children"]; print(sorted(x["name"] for x in b))' "$to/config/BraveSoftware/Brave-Origin/Default/Bookmarks" 2>&1 | tail -1)" "${FAV:-x}"
     "$prog" --imagem "$to" "$@" > "$to.2.txt" 2>&1
     certo "$n: a segunda vez não copia" "$(grep -o 'vieram 0' "$to.2.txt")" "vieram 0"

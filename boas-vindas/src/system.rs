@@ -39,12 +39,12 @@ pub fn has(program: &str) -> bool {
 pub fn size(bytes: u64) -> String {
     let units = [(1_000_000_000_000u64, "TB"), (1_000_000_000, "GB"), (1_000_000, "MB"), (1_000, "kB")];
     let Some((unit, name)) = units.into_iter().find(|(u, _)| bytes >= *u) else {
-        return format!("{bytes} B");
+        return format!("{bytes}\u{a0}B");
     };
     let n = bytes as f64 / unit as f64;
     let text = if n >= 100.0 || name == "kB" { format!("{n:.0}") } else { format!("{n:.1}") };
     let text = text.strip_suffix(".0").unwrap_or(&text).to_string();
-    format!("{} {name}", if wind_ui::i18n::portuguese() { text.replace('.', ",") } else { text })
+    format!("{}\u{a0}{name}", if wind_ui::i18n::portuguese() { text.replace('.', ",") } else { text })
 }
 
 /// Um número com separador de milhar: "12.480".
@@ -73,11 +73,11 @@ mod tests {
 
     #[test]
     fn sizes_and_counts_read_well() {
-        assert_eq!(size(0), "0 B");
-        assert_eq!(size(42_310_000_000), "42,3 GB");
-        assert_eq!(size(476_000_000_000), "476 GB");
-        assert_eq!(size(2_000_000_000), "2 GB");
-        assert_eq!(size(12_400), "12 kB");
+        assert_eq!(size(0), "0\u{a0}B");
+        assert_eq!(size(42_310_000_000), "42,3\u{a0}GB");
+        assert_eq!(size(476_000_000_000), "476\u{a0}GB");
+        assert_eq!(size(2_000_000_000), "2\u{a0}GB");
+        assert_eq!(size(12_400), "12\u{a0}kB");
         assert_eq!(count(12_480), "12.480");
         assert_eq!(count(999), "999");
         assert_eq!(count(1_000_000), "1.000.000");

@@ -26,6 +26,9 @@ pub async fn which(app: &Rc<App>) -> Vec<Step> {
     #[cfg(debug_assertions)]
     if crate::example::on() {
         app.sources.replace(crate::example::sources());
+        if app.only_bring {
+            return vec![Step::Bring, Step::Finish];
+        }
         return vec![Step::Look, Step::Weather, Step::Bring, Step::Computer, Step::Games, Step::Finish];
     }
     app.sources.replace(source::disk::sources().await);

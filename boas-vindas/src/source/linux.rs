@@ -238,7 +238,7 @@ fn account(h: &Home, stop: &AtomicBool) -> Result<Account, Trouble> {
             Some(e) if e.is_dir() => folders.push(Folder::here(kind, e.id)),
             Some(e) if e.ty != Type::Link => {}
             None if said != Place::Outside => {}
-            _ => folders.push(Folder::elsewhere(kind, tr("Fica em outro lugar, fora daqui").into())),
+            _ => folders.push(Folder::elsewhere(kind, tr("Fica fora da pasta pessoal").into())),
         }
     }
     // O que a pessoa criou por conta própria. As configurações, que são escondidas, e os programas ficam lá.

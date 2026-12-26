@@ -128,7 +128,7 @@ pub fn build(app: &Rc<App>) {
             app.busy.set(false);
             app.title_only(tr("Pronto"), tr("Pode fechar. Nada fica rodando depois."));
             app.no_skip();
-            app.on_next(tr("Começar a usar"), |a| a.window.close());
+            app.on_next(if app.only_bring { tr("Fechar") } else { tr("Começar a usar") }, |a| a.window.close());
         })
     };
     app.page(tr("Terminando"), tr("O sistema já dá para usar. Isto continua enquanto a janela estiver aberta ou minimizada."), &root);
@@ -242,7 +242,7 @@ fn bring(app: &Rc<App>, card: &Card, extra: &gtk::Box, b: Bring, ended: Rc<impl 
 
 fn favorites_of(b: &Bring) -> Option<favorites::Marks> {
     let all = b.choices.iter().flat_map(|c| {
-        let a = b.found.accounts.iter().find(|a| a.name == c.account);
+        let a = b.found.account(&c.account);
         a.into_iter().flat_map(|a| &a.browsers).filter(|b| c.browsers.contains(&b.name)).cloned()
     });
     let mut all: Vec<favorites::Browser> = all.collect();
@@ -254,7 +254,9 @@ fn favorites_of(b: &Bring) -> Option<favorites::Marks> {
 fn save_favorites(j: &Job, marks: favorites::Marks) {
     let n = marks.count() as u64;
     match favorites::save(marks.clone(), &glib::user_config_dir(), &target(Kind::Documents)) {
-        Ok(favorites::Done::Brave) => j.end(&tf!("{} páginas, já no Brave", count(n)), true),
+        Ok(favorites::Done::Brave) => {
+            j.end(&if n == 1 { tr("1 página, já no Brave").to_string() } else { tf!("{} páginas, já no Brave", count(n)) }, true)
+        }
         Ok(favorites::Done::File(f)) => {
             let name = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
             j.end(&tf!("Em Documentos, no arquivo {}, para importar no navegador", name), true)
@@ -274,6 +276,10 @@ fn copied(j: &Job, r: &Report, extra: &gtk::Box, system: &str) {
         (true, ..) => tr("Faltou espaço. Libere um pouco e abra Trazer arquivos, no menu.").to_string(),
         (_, true, _) => tr("Parou no meio. Dá para continuar depois.").to_string(),
         (_, _, 0) => tf!("{} arquivos, {}", count(done), size(r.bytes)),
+        // Atalhos e chaves ficam lá de propósito: não é defeito.
+        (_, _, n) if r.missed.iter().all(|m| matches!(m.why, Why::Link | Why::Secret)) => {
+            tf!("{} arquivos vieram. Ficaram de fora: {}", count(done), count(n as u64))
+        }
         (_, _, 1) => tf!("{} arquivos vieram, e 1 não deu", count(done)),
         (_, _, n) => tf!("{} arquivos vieram, e {} não deram", count(done), count(n as u64)),
     };
@@ -435,4 +441,23 @@ fn example(app: &Rc<App>) {
         app.on_skip(tr("Parar"), |_| {});
     }
     app.no_back();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::source::{Choice, Found};
+
+    #[test]
+    fn chosen_bookmarks_come() {
+        for linux in [false, true] {
+            let found = Found::example(linux);
+            let a = found.accounts.iter().find(|a| !a.browsers.is_empty()).unwrap();
+            let all = a.browsers.iter().map(|b| b.name).collect();
+            let choices = vec![Choice { account: a.key(), kinds: Vec::new(), wallpaper: false, browsers: all }];
+            let n: usize = a.browsers.iter().map(|b| b.marks.count()).sum();
+            let b = Bring { source: String::new(), found: found.clone(), choices, bytes: 0 };
+            assert_eq!(favorites_of(&b).unwrap().count(), n);
+        }
+    }
 }

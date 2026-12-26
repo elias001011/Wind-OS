@@ -15,6 +15,9 @@ pub fn on() -> bool {
 pub fn sources() -> Vec<disk::Source> {
     let scene = std::env::var("CENA").unwrap_or_default();
     let windows = disk::Source::example(System::Windows, 476_000_000_000, "Samsung SSD 980", Lock::None);
+    if scene == "nada" {
+        return Vec::new();
+    }
     if !["varios", "linux", "senha", "escolher-linux"].contains(&&scene[..]) {
         return vec![windows];
     }

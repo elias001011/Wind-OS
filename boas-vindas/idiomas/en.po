@@ -416,8 +416,8 @@ msgstr "The other Linux stays the same"
 msgid "Senha do disco"
 msgstr "Disk password"
 
-msgid "É a senha que ele pede ao ligar. Ela só abre o disco agora e não fica guardada. Depois, o sistema pede a sua."
-msgstr "It is the password it asks for when starting. It only opens the disk now and is not saved. After that, the system asks for yours."
+msgid "É a senha que ele pede ao ligar. Ela só abre o disco agora e não fica guardada. Depois, o sistema pede a sua duas vezes, para destravar e para ler."
+msgstr "It is the password it asks for when starting. It only opens the disk now and is not saved. After that, the system asks for yours twice, to unlock and to read."
 
 msgid "Trazer de outro Linux"
 msgstr "Bring from another Linux"
@@ -465,10 +465,10 @@ msgid "A cópia do {} parou no meio"
 msgstr "The copy from {} stopped halfway"
 
 msgid "Há outro Linux neste computador, em {}."
-msgstr "There is another Linux on this computer, on {}."
+msgstr "There is another Linux on this computer, with {}."
 
 msgid "Ele está no disco {}, em {}."
-msgstr "It is on the {} disk, on {}."
+msgstr "It is on the {} disk, with {}."
 
 msgid "{} e {}"
 msgstr "{} and {}"
@@ -479,8 +479,8 @@ msgstr "{} and {} more"
 msgid "O que trazer do {}"
 msgstr "What to bring from {}"
 
-msgid "Fica em outro lugar, fora daqui"
-msgstr "Kept somewhere else, not here"
+msgid "Fica fora da pasta pessoal"
+msgstr "Outside the personal folder"
 
 msgid "Favoritos que vieram.html"
 msgstr "Imported bookmarks.html"
@@ -490,3 +490,15 @@ msgstr "from {}"
 
 msgid "O que já veio fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar."
 msgstr "What has already come stays, and you can continue later. An app being installed finishes before stopping."
+
+msgid "As pastas pessoais podem estar em outro disco. Arquivos soltos abrem no aplicativo Arquivos."
+msgstr "The personal folders may be on another disk. Loose files open in the Files app."
+
+msgid "1 página"
+msgstr "1 page"
+
+msgid "1 página, já no Brave"
+msgstr "1 page, already in Brave"
+
+msgid "{} arquivos vieram. Ficaram de fora: {}"
+msgstr "{} files copied. Left out: {}"

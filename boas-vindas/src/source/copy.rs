@@ -69,6 +69,10 @@ const SPARE: u64 = 2_000_000_000;
 
 /// Quanto cabe em `dir`, já com a folga.
 pub fn room(dir: &Path) -> u64 {
+    #[cfg(debug_assertions)]
+    if crate::example::on() {
+        return 180_000_000_000;
+    }
     let mut at = dir;
     while !at.exists() {
         let Some(up) = at.parent() else { return 0 };
@@ -107,7 +111,7 @@ pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop
     let mut buffer = vec![0; 4 << 20];
     let several = choices.len() > 1;
     for c in choices {
-        let Some(account) = found.accounts.iter().find(|a| a.key() == c.account) else { continue };
+        let Some(account) = found.account(&c.account) else { continue };
         let volume = &*account.volume;
         let mut w = Work { volume, system: &account.system, stop, tell, told: Instant::now(), buffer, seen: HashSet::new(), report };
         for f in account.folders.iter().filter(|f| c.kinds.contains(&f.kind)) {

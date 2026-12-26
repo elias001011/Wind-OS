@@ -187,7 +187,9 @@ pub async fn open(s: &Source, password: Option<&str>) -> Result<Vec<File>, Refus
     let bus = gio::bus_get_future(gio::BusType::System).await.map_err(|_| Refused::Other)?;
     let mut out = Vec::new();
     let mut refused = Refused::Other;
-    for p in &s.parts {
+    // Primeiro as protegidas: se a senha do disco não for essa, nada mais é aberto.
+    let (closed, clear): (Vec<_>, Vec<_>) = s.parts.iter().partition(|p| p.locked);
+    for p in closed.into_iter().chain(clear) {
         let mut path = p.path.clone();
         if p.locked {
             let Some(password) = password else { continue };

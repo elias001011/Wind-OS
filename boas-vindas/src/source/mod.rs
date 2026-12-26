@@ -113,6 +113,11 @@ impl Found {
         if accounts.is_empty() { Err(Problem::Nobody) } else { Ok(Found { accounts, sleeping }) }
     }
 
+    /// A conta de uma escolha, pelo `key()` dela.
+    pub fn account(&self, key: &str) -> Option<&Account> {
+        self.accounts.iter().find(|a| a.key() == key)
+    }
+
     /// O nome do sistema de onde tudo vem, ou nada se for mais de um.
     pub fn system(&self) -> Option<&str> {
         let first = &self.accounts.first()?.system;
