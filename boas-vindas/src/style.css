@@ -1,0 +1,65 @@
+/* Só o que esta janela tem de diferente do estilo comum da Wind, que vem da wind-ui. Medidas para uma tela de 1080 linhas. */
+.page-title { font-size: 24px; font-weight: 600; }
+.page-detail { font-size: 15px; font-weight: 400; color: var(--w-dim); margin-top: 6px; }
+.set-head, .set-head:first-child { margin: 20px 4px 10px; }
+.set-note { margin: 10px 4px 0; }
+.set-note.flat { margin: 0; }
+.warn { color: var(--w-alert); }
+.set-buttons { margin: 18px 18px 0; }
+
+/* Linhas mais juntas que as das Configurações: aqui tudo tem que caber sem rolar. */
+.set-row { min-height: 40px; padding: 8px 18px 8px 20px; }
+.set-row > box { margin: 0; }
+.set-detail.list { margin: 0; padding: 12px 18px; }
+.set-value { font-feature-settings: "tnum"; }
+.pill-button { min-height: 42px; padding: 0 20px; }
+.pill-button.strong { font-weight: 600; }
+.pill-button.small { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.pill-button:disabled { opacity: 0.45; }
+.quiet { min-height: 42px; padding: 0 14px; border-radius: 99px; color: var(--w-dim); }
+.quiet:hover { background-color: var(--w-up); color: var(--w-fg); }
+button:focus-visible { outline-offset: 2px; }
+
+/* Em que passo está */
+.step { min-width: 7px; min-height: 7px; border-radius: 99px; background-color: var(--w-track); transition: min-width 140ms ease-out; }
+.step.now { min-width: 20px; background-color: var(--w-accent); }
+
+/* Aplicativos */
+.drawing { min-width: 38px; min-height: 38px; border-radius: 10px; color: #ffffff; background-color: #5c5f6b; }
+.drawing.gold { background-color: #b98a2e; }
+.app-icon { border-radius: 8px; }
+.origin { min-height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12.5px; background-color: var(--w-up); }
+.origin-dot { min-width: 8px; min-height: 8px; border-radius: 99px; background-color: var(--w-dim); }
+.origin-dot.debian { background-color: #e87d92; }
+.origin-dot.flathub { background-color: #7fb0f5; }
+.origin-dot.site { background-color: #f0a040; }
+
+/* Temas */
+.set-theme { padding: 10px 10px 11px; }
+.set-theme .set-strong { font-size: 15px; font-weight: 500; }
+.set-theme-name { margin: 10px 4px 0; min-height: 21px; }
+.mock-panel { min-width: 84px; padding: 6px 7px; }
+.mock-bar { min-height: 8px; }
+.mock-tile { min-height: 14px; }
+.mock-dock { min-width: 56px; min-height: 8px; }
+.set-mock.graphite .mock-panel, .set-mock.graphite .mock-dock { background-color: #1b1c20; }
+.set-mock.graphite .mock-bar { background-color: #34353d; }
+.set-mock.graphite .mock-tile { background-color: #40414a; }
+.set-mock.dark .mock-bar { background-color: #1b1b1e; }
+.set-mock.dark .mock-tile { background-color: #333338; }
+
+/* Controles */
+.tick { min-width: 21px; min-height: 21px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--w-dim); color: transparent; }
+.tick:checked { background-color: var(--w-accent); box-shadow: none; color: var(--w-on-accent); }
+.field { all: unset; min-height: 46px; padding: 0 18px; border-radius: 99px; background-color: var(--w-up); caret-color: var(--w-fg); }
+.field:focus-within { box-shadow: inset 0 0 0 2px var(--w-accent); }
+.field > text { outline: none; }
+.field > text > placeholder { color: var(--w-dim); opacity: 1; font-weight: 400; }
+.city { border-radius: 18px; }
+.city:hover { background-color: var(--w-up); }
+.city:focus-visible { outline-offset: -2px; }
+.set-progress { margin-top: 0; }
+.key { min-height: 26px; padding: 0 9px; border-radius: 8px; font-size: 13px; background-color: var(--w-up); }
+
+scrolledwindow undershoot.top { background: linear-gradient(to bottom, var(--w-bg), alpha(var(--w-bg), 0) 24px); }
+scrolledwindow undershoot.bottom { background: linear-gradient(to top, var(--w-bg), alpha(var(--w-bg), 0) 24px); }

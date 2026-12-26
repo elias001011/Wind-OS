@@ -1,5 +1,6 @@
 #!/bin/sh
-# Monta os pacotes do Wind OS em dist/. Não compila nada: são textos, regras e listas de dependências.
+# Monta os pacotes do Wind OS em dist/. Quase todos são textos, regras e listas de
+# dependências. O que precisa ser compilado traz um "compilar".
 #
 #   ./empacotar.sh [pacote]...
 set -e
@@ -13,6 +14,7 @@ for p in "$@"; do
     r="$t/$p"
     mkdir -p "$r/DEBIAN" "$r/usr/share/doc/$p"
     [ ! -d "pacotes/$p/raiz" ] || cp -a "pacotes/$p/raiz/." "$r/"
+    [ ! -x "pacotes/$p/compilar" ] || "pacotes/$p/compilar" "$r"
     # O git só guarda "é programa" ou não: as permissões saem daqui, e não de quem baixou o código.
     find "$r" -type d -exec chmod 755 {} +
     find "$r" -type f -perm -u+x -exec chmod 755 {} +

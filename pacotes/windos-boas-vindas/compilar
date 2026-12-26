@@ -1,0 +1,7 @@
+#!/bin/sh
+# Chamado pelo empacotar.sh com a pasta do pacote. Compila o programa e o põe no lugar.
+set -e
+raiz=$1
+cd "$(dirname "$0")/../../boas-vindas"
+cargo build --release --locked
+install -Dm755 "${CARGO_TARGET_DIR:-target}/release/windos-boas-vindas" "$raiz/usr/bin/windos-boas-vindas"

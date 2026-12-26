@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Bring files
+Name[pt]=Trazer arquivos
+Comment=Documents, pictures and bookmarks from Windows or another Linux on this computer
+Comment[pt]=Documentos, fotos e favoritos do Windows ou de outro Linux deste computador
+Exec=windos-boas-vindas trazer
+Icon=windos-trazer
+Type=Application
+Categories=System;Utility;
+Keywords=import;migrate;copy;windows;linux;files;
+Keywords[pt]=importar;migrar;copiar;windows;linux;arquivos;documentos;fotos;favoritos;
+SingleMainWindow=true
