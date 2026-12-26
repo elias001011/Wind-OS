@@ -160,6 +160,7 @@ sed "s|@EXTRA@|$EXTRA_KERNEL|" "$iso/grub.cfg" > "$t/iso/boot/grub/grub.cfg"
 echo "Wind OS $versao ($data)" > "$t/iso/.disk/info"
 mkdir -p "$t/iso/boot/grub/fonts" "$t/iso/boot/grub/i386-pc"
 cp "$V/usr/share/grub/unicode.pf2" "$t/iso/boot/grub/fonts/"
+cp -r "$V/usr/share/grub/themes/windos" "$t/iso/boot/grub/tema"
 cp "$V"/usr/lib/grub/i386-pc/*.{mod,lst} "$t/iso/boot/grub/i386-pc/"
 dentro "$V" grub-mkimage -O i386-pc-eltorito -p /boot/grub -o /tmp/eltorito.img biosdisk iso9660 part_msdos part_gpt normal search linux all_video gfxterm font
 cp "$V/tmp/eltorito.img" "$t/iso/boot/grub/i386-pc/eltorito.img"

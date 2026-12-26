@@ -11,7 +11,9 @@ Window {
     height: 412
     minimumWidth: width; maximumWidth: width
     minimumHeight: height; maximumHeight: height
-    visible: true
+    visible: false
+    // O nome da janela para a barra achar o ícone; tem de vir antes de ela aparecer.
+    Component.onCompleted: { Qt.application.domain = "boasvindas.windos"; visible = true }
     color: Cores.fundo
     title: "Wind OS"
 

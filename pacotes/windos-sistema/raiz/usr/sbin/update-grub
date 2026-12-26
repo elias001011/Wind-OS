@@ -4,6 +4,22 @@
 # Para destrancar: WINDOS_TRAVAR_MENU=nao em /etc/default/grub.d/windos.cfg
 set -e
 grub-mkconfig -o /boot/grub/grub.cfg "$@"
+# Os nomes que o GRUB deixa em inglês ou com "GNU/Linux" no fim. Só os títulos, entre aspas simples.
+[ ! -f /etc/default/locale ] || . /etc/default/locale
+[ ! -f /etc/locale.conf ] || . /etc/locale.conf
+sed -i -E "/^[[:space:]]*(menuentry|submenu) '/s/Wind OS GNU\/Linux/Wind OS/" /boot/grub/grub.cfg
+case "$LANG" in
+    pt*) sed -i -E "/^[[:space:]]*(menuentry|submenu) '/{
+        s/'(Advanced options for|Opções avançadas para) Wind OS'/'Escolher o kernel'/
+        s/'(Wind OS), (with|com o) Linux ([^']*)'/'\1, kernel \3'/
+        s/'UEFI Firmware Settings'/'Configurações da placa-mãe'/
+        s/'Windows Boot Manager \([^']*\)'/'Windows'/
+    }" /boot/grub/grub.cfg ;;
+    *) sed -i -E "/^[[:space:]]*(menuentry|submenu) '/{
+        s/'Advanced options for Wind OS'/'Choose the kernel'/
+        s/'Windows Boot Manager \([^']*\)'/'Windows'/
+    }" /boot/grub/grub.cfg ;;
+esac
 travar=$(set -a; . /etc/default/grub; for f in /etc/default/grub.d/*.cfg; do [ ! -e "$f" ] || . "$f"; done; echo "$WINDOS_TRAVAR_MENU")
 [ "$travar" = sim ] || exit 0
 umask 077

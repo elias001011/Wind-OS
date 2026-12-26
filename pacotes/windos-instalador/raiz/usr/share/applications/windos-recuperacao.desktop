@@ -8,4 +8,4 @@ Comment[pt_BR]=Consertar um Wind OS já instalado
 Exec=windos-recuperacao
 Icon=/usr/share/calamares/branding/windos/marca.svg
 Categories=System;
-StartupWMClass=windos-recuperacao
+StartupWMClass=windos.recuperacao.qml

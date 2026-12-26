@@ -11,8 +11,7 @@ Window {
     function t(pt, ingles) { return en ? ingles : pt }
     width: 860
     height: 640
-    visible: true
-    visibility: Qt.application.arguments.indexOf("--tela-cheia") >= 0 ? Window.FullScreen : Window.Windowed
+    visible: false
     color: Cores.fundo
     title: t("Recuperação do Wind OS", "Wind OS recovery")
 
@@ -31,7 +30,12 @@ Window {
         tarefa = ({})
         Ajudante.pedir(caminho, d, function (r) { if (r && r.certo) { tela = "fazendo"; relogio.start() } })
     }
-    Component.onCompleted: procurar()
+    Component.onCompleted: {
+        // O nome da janela para a barra achar o ícone; tem de vir antes de ela aparecer.
+        Qt.application.domain = "recuperacao.windos"
+        visibility = Qt.application.arguments.indexOf("--tela-cheia") >= 0 ? Window.FullScreen : Window.Windowed
+        procurar()
+    }
     Timer {
         id: relogio
         interval: 700

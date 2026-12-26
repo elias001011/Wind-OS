@@ -1,0 +1,45 @@
+# O menu de ligar: fundo preto, o vento e a lista. Sem texto fixo, para servir em qualquer idioma.
+# Só a fonte que já vem dentro do GRUB assinado: com o Secure Boot ligado, ele recusa as outras.
+title-text: ""
+desktop-color: "#000000"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ image {
+    left = 50%-32
+    top = 18%
+    width = 64
+    height = 64
+    file = "logo.png"
+}
++ boot_menu {
+    left = 50%-280
+    top = 36%
+    width = 560
+    height = 48%
+    item_color = "#a8a8a8"
+    selected_item_color = "#000000"
+    item_height = 44
+    item_padding = 16
+    item_spacing = 4
+    item_icon_space = 0
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+    selected_item_pixmap_style = "item_*.png"
+}
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-60
+    top = 90%
+    width = 120
+    height = 3
+    text = ""
+    show_text = false
+    fg_color = "#ffffff"
+    bg_color = "#2a2a2a"
+    border_color = "#2a2a2a"
+}

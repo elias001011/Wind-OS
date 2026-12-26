@@ -4,3 +4,4 @@ Name=Wind OS
 Exec=/usr/share/windos/vivo/boas-vindas
 Icon=/usr/share/calamares/branding/windos/marca.svg
 NoDisplay=true
+StartupWMClass=windos.boasvindas.qml
