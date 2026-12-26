@@ -135,7 +135,7 @@ fn locked(app: &Rc<App>) {
         card.add(&ui::row(Some(n.upcast_ref()), title, detail, None).root);
     }
     root.append(&card.0);
-    root.append(&ui::text(tr("Para voltar a esta tela: Configurações, Sobre, Boas-vindas."), "note"));
+    root.append(&ui::text(tr("Para voltar a esta tela, abra Boas-vindas no menu."), "note"));
     app.page(
         tr("O disco do Windows está protegido"),
         tr("Ele usa o BitLocker, que só o Windows abre. Seus arquivos estão lá, inteiros."),

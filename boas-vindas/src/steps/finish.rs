@@ -155,7 +155,7 @@ fn goodbye(app: &Rc<App>) {
         }
         root.append(&card.0);
         root.append(&ui::text(
-            tr("A tecla Super é a do logo do Windows. Para rever estas telas: Configurações, Sobre, Boas-vindas."),
+            tr("A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."),
             "note",
         ));
     }
@@ -328,8 +328,7 @@ fn install(card: &Card, names: Vec<String>, ended: Rc<impl Fn() + 'static>) {
             let id = n.split(':').next().unwrap_or(n);
             let title = all.iter().find(|a| a.id == id).map(|a| a.name.clone());
             let title = title.or_else(|| missing.iter().find(|m| m.id == id).map(|m| known(m.title).to_string()));
-            let (icon, color) = super::games::picture(id);
-            (n.clone(), Job::new(card, &ui::tile(icon, color), &title.unwrap_or_else(|| id.to_string())))
+            (n.clone(), Job::new(card, &super::games::picture(id), &title.unwrap_or_else(|| id.to_string())))
         })
         .collect();
     run_installer(Rc::new(jobs), names, Some(ended));
@@ -409,8 +408,8 @@ fn example(app: &Rc<App>) {
     root.append(&extra);
     let files = Job::new(&card, &ui::tile("folder", ""), tr("Arquivos do Windows"));
     let marks = Job::new(&card, &ui::tile("star", "gold"), tr("Favoritos"));
-    let steam = Job::new(&card, &ui::tile("gamepad", "blue"), "Steam");
-    let heroic = Job::new(&card, &ui::tile("swords", "purple"), "Heroic");
+    let steam = Job::new(&card, &super::games::picture("steam"), "Steam");
+    let heroic = Job::new(&card, &super::games::picture("heroic"), "Heroic");
     if std::env::var("CENA").is_ok_and(|c| c == "fim") {
         copied(&files, &crate::example::report(), &extra);
         extra.set_visible(true);

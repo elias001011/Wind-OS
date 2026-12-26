@@ -80,8 +80,8 @@ msgstr "All windows and workspaces"
 msgid "Captura um pedaço da tela"
 msgstr "Captures part of the screen"
 
-msgid "A tecla Super é a do logo do Windows. Para rever estas telas: Configurações, Sobre, Boas-vindas."
-msgstr "The Super key is the one with the Windows logo. To see this again: Settings, About, Welcome."
+msgid "A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."
+msgstr "The Super key is the one with the Windows logo. To see this again, open Welcome in the menu."
 
 msgid "Tudo pronto"
 msgstr "All set"
@@ -290,8 +290,8 @@ msgstr "Or turn protection off for a while"
 msgid "No Windows: Configurações, Privacidade e segurança, Criptografia do dispositivo. Espere terminar, traga os arquivos por aqui e ligue de novo depois."
 msgstr "In Windows: Settings, Privacy & security, Device encryption. Wait for it to finish, bring your files from here and turn it back on later."
 
-msgid "Para voltar a esta tela: Configurações, Sobre, Boas-vindas."
-msgstr "To come back to this screen: Settings, About, Welcome."
+msgid "Para voltar a esta tela, abra Boas-vindas no menu."
+msgstr "To come back to this screen, open Welcome in the menu."
 
 msgid "O disco do Windows está protegido"
 msgstr "The Windows disk is protected"

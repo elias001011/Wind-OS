@@ -9,19 +9,22 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-/// Desenho e cor de cada um, os mesmos do instalador.
-pub fn picture(id: &str) -> (&'static str, &'static str) {
-    match id {
-        "steam" => ("gamepad", "blue"),
-        "heroic" => ("swords", "purple"),
-        "lutris" => ("books", "orange"),
-        "mangohud" => ("gauge", "red"),
-        "discord" => ("chat", "indigo"),
-        "linuxtoys" => ("tools", "green"),
-        "nvidia" | "broadcom" => ("chip", ""),
-        "codecs" => ("film", ""),
-        _ => ("package", ""),
+/// Os ícones de verdade dos aplicativos, um conjunto só para o sistema inteiro, pelo nome no catálogo.
+const ICONS: &str = "/usr/share/windos/catalogo/icones";
+
+pub fn picture(id: &str) -> gtk::Widget {
+    let file = ["svg", "png"].iter().map(|end| std::path::Path::new(ICONS).join(format!("{id}.{end}"))).find(|f| f.exists());
+    if let Some(f) = file {
+        let icon = gtk::Image::builder().gicon(&gtk::gio::FileIcon::new(&gtk::gio::File::for_path(f))).css_classes(["app-icon"]);
+        return icon.valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build().upcast();
     }
+    // Drivers e codecs não são aplicativos: levam um desenho neutro.
+    let drawn = match id {
+        "nvidia" | "broadcom" => "chip",
+        "codecs" => "film",
+        _ => "package",
+    };
+    ui::tile(drawn, "")
 }
 
 fn source_name(id: &str) -> &'static str {
@@ -73,9 +76,8 @@ pub fn build(app: &Rc<App>) {
     };
     let card = Card::new();
     for a in all {
-        let (icon, color) = picture(&a.id);
         let source = &a.sources[0];
-        let row = ui::row(Some(&ui::tile(icon, color)), &a.name, &a.about, Some(&badge(&source.id)));
+        let row = ui::row(Some(&picture(&a.id)), &a.name, &a.about, Some(&badge(&source.id)));
         if a.installed {
             row.root.remove(&row.root.last_child().unwrap());
             row.root.append(&ui::label(tr("Já instalado"), "value"));
