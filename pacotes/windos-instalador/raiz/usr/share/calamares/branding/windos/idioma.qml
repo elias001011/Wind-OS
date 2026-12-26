@@ -9,7 +9,7 @@ Pagina {
     id: p
     titulo: t("Idioma e teclado", "Language and keyboard")
     detalhe: t("Nada muda no computador até você confirmar no resumo.", "Nothing changes on this computer until you confirm at the summary.")
-    property var teclados: [["br", "abnt2", "Português (Brasil), ABNT2", "Portuguese (Brazil), ABNT2"], ["us", "intl", "Inglês (EUA), internacional com acentos", "English (US), international with accents"],
+    property var teclados: [["br", "", "Português (Brasil), ABNT2", "Portuguese (Brazil), ABNT2"], ["us", "intl", "Inglês (EUA), internacional com acentos", "English (US), international with accents"],
         ["us", "", "Inglês (EUA)", "English (US)"], ["pt", "", "Português (Portugal)", "Portuguese (Portugal)"], ["es", "", "Espanhol", "Spanish"]]
     property int teclado: 0
     property string fuso: "America/Sao_Paulo"
