@@ -93,7 +93,7 @@ abrir "$W"
 printf 'update_initramfs=no\n' > "$W/etc/initramfs-tools/update-initramfs.conf.vivo"
 mv "$W/etc/initramfs-tools/update-initramfs.conf" "$W/tmp/uic"; mv "$W/etc/initramfs-tools/update-initramfs.conf.vivo" "$W/etc/initramfs-tools/update-initramfs.conf"
 dentro "$W" apt-get -q update
-dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/windos-ambiente_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/wind_*_amd64.deb'
+dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/windos-ambiente_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/windos-windows_*.deb /tmp/dist/wind_*_amd64.deb'
 sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
 dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
 # De onde vem cada um, para o instalador mostrar também sem internet.

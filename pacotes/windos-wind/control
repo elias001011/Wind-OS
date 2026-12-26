@@ -1,7 +1,7 @@
 Package: windos-wind
 Architecture: amd64
 Section: metapackages
-Depends: windos-sistema, wind (>= 0.7), wind-wallpapers-wilma, greetd, labwc, xwayland, slurp, wlsunset,
+Depends: windos-sistema, wind (>= 0.7), wind-wallpapers-wilma, windos-windows, greetd, labwc, xwayland, slurp, wlsunset,
  xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, gvfs, gvfs-backends, gvfs-fuse,
  gnome-keyring, libpam-gnome-keyring, gcr, fonts-inter, yaru-theme-icon, yaru-theme-gtk, gnome-themes-extra,
  qt6-gtk-platformtheme, qt6-wayland, librsvg2-common, xdg-terminal-exec, ddcutil, ffmpegthumbnailer
