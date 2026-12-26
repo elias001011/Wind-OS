@@ -7,6 +7,6 @@ Comment[pt]=Abra, remova e ajuste os programas de Windows que você instalou
 Exec=windos-windows
 TryExec=windos-windows
 Icon=io.github.elias001011.WindOS.Windows
-Categories=System;Utility;
+Categories=System;
 Keywords=windows;exe;proton;wine;msi;jogos;games;
 StartupWMClass=io.github.elias001011.WindOS.Windows

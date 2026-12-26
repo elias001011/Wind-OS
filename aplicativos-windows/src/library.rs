@@ -38,6 +38,8 @@ pub struct Program {
     pub proton: Option<Family>,
     /// Pastas do computador que ele usa além da dele, como a de um jogo que não se instala.
     pub folders: Vec<PathBuf>,
+    /// Nome que o instalador dava ao programa, para o próximo instalador dele atualizar este em vez de criar outro.
+    pub origin: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -131,6 +133,21 @@ pub fn all() -> Vec<Program> {
     let mut out: Vec<Program> = dirs.filter_map(|d| Program::load(d.file_name().to_str()?)).filter(|p| !p.entries.is_empty()).collect();
     out.sort_by_key(|p| p.name.to_lowercase());
     out
+}
+
+/// Apaga o que sobrou de uma instalação que parou no meio, como quando o computador desliga. Espera uma semana.
+pub fn tidy() {
+    for d in fs::read_dir(root().join("programas")).into_iter().flatten().flatten() {
+        let folder = d.path();
+        let old = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|t| t.as_secs() > 7 * 24 * 3600);
+        // O registro do Windows muda sempre que alguma coisa roda ali.
+        if !folder.join("programa.json").exists() && old(&folder) && {
+            let registry = folder.join("prefixo/system.reg");
+            !registry.exists() || old(&registry)
+        } {
+            let _ = fs::remove_dir_all(&folder);
+        }
+    }
 }
 
 /// Um código novo a partir do nome: "Notepad++" vira "notepad", ou "notepad-2" se já houver.

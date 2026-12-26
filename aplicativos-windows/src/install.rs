@@ -139,6 +139,11 @@ pub fn keep(p: &mut Program) -> io::Result<()> {
         );
         fs::write(applications().join(desktop_name(&p.id, n)), text)?;
     }
+    // Uma versão nova pode ter menos atalhos que a de antes.
+    let mut n = p.entries.len();
+    while fs::remove_file(applications().join(desktop_name(&p.id, n))).is_ok() {
+        n += 1;
+    }
     Ok(())
 }
 

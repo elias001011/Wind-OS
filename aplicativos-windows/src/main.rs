@@ -80,6 +80,7 @@ fn main() -> glib::ExitCode {
         }
         ["arrumar"] => {
             menu::tidy();
+            library::tidy();
             glib::ExitCode::SUCCESS
         }
         ["executar", id] => execute(id, 0),

@@ -10,7 +10,7 @@ use crate::proton::Release;
 use wind_ui::clamp::Clamp;
 use wind_ui::window;
 use crate::sheet::{Sheet, badge};
-use crate::{install, open, pictures};
+use crate::{install, open, pictures, share};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::cell::RefCell;
@@ -251,6 +251,41 @@ impl Home {
         });
     }
 
+    /// As versões guardadas, menos a que está em uso.
+    fn discard(self: &Rc<Self>) {
+        let Some(s) = self.ask(tr("Apagar uma versão")) else { return };
+        let settings = Settings::load();
+        let now = proton::current(settings.proton, &settings).map(|i| i.path);
+        s.start(&badge("trash"), tr("Apagar uma versão"), &[tr("Cada uma ocupa perto de 1,6 GB. A que está em uso não aparece aqui.")]);
+        let card = s.card();
+        for i in Family::ALL.into_iter().flat_map(proton::installed).filter(|i| Some(&i.path) != now.as_ref()) {
+            let mut users: Vec<String> = share::users(&i).into_iter().map(String::from).collect();
+            if proton::current(i.family, &settings).is_some_and(|c| c.path == i.path) {
+                users.extend(library::all().into_iter().filter(|p| p.proton == Some(i.family)).map(|p| p.name));
+            }
+            let detail = if users.is_empty() { tr("Ninguém usa").to_string() } else { tf!("Usado por: {}", users.join(", ")) };
+            let name = format!("{} {}", i.family.name(), i.version);
+            let (me, s) = (self.clone(), s.clone());
+            card.add(&ui::action(None, &name.clone(), &detail.clone(), "trash", move || {
+                let text = if users.is_empty() { tr("Dá para baixar de novo quando quiser.").to_string() } else { format!("{detail}. {}", tr("Eles vão passar para outra versão, ou pedir para baixar esta de novo.")) };
+                s.start(&badge("trash"), &tf!("Apagar o {}?", name), &[&text]);
+                let (me, sheet, i) = (me.clone(), s.clone(), i.clone());
+                s.buttons(tr("Cancelar"), tr("Apagar"), s.closer(), move || match proton::discard(&i) {
+                    Ok(()) => {
+                        sheet.closer()();
+                        me.draw();
+                    }
+                    Err(e) => {
+                        sheet.start(&badge("alert"), tr("Não consegui apagar"), &[&e]);
+                        sheet.button(tr("Fechar"), sheet.closer());
+                    }
+                });
+            }));
+        }
+        s.button(tr("Fechar"), s.closer());
+        s.window.present();
+    }
+
     fn proton(self: &Rc<Self>) -> gtk::Box {
         let root = ui::column();
         let settings = Settings::load();
@@ -260,7 +295,10 @@ impl Home {
         for f in Family::ALL {
             let now = proton::current(f, &settings);
             let detail = match (&now, news.get(&f)) {
-                (Some(i), _) => tf!("Versão {}", i.version),
+                (Some(i), _) => match &share::users(i)[..] {
+                    [] => tf!("Versão {}", i.version),
+                    u => tf!("Versão {}, usada também por: {}", i.version, u.join(", ")),
+                },
                 (None, Some(r)) => format!("{} · {}", tf!("Versão {}", r.version), ui::size(r.bytes)),
                 (None, None) => String::new(),
             };
@@ -323,6 +361,10 @@ impl Home {
         }));
         let me = self.clone();
         card.add(&ui::action(Some(&ui::dim_icon("download")), tr("Baixar outra versão"), "", "next", move || me.versions(family)));
+        if Family::ALL.into_iter().flat_map(proton::installed).count() > 1 {
+            let me = self.clone();
+            card.add(&ui::action(Some(&ui::dim_icon("trash")), tr("Apagar uma versão"), "", "next", move || me.discard()));
+        }
         card.add(&ui::action(
             Some(&ui::dim_icon("restart")),
             tr("Atualizações"),

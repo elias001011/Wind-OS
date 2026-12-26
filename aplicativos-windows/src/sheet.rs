@@ -49,6 +49,16 @@ impl Sheet {
         self.body.append(&head);
     }
 
+    /// Troca o título e o texto sem mexer no resto.
+    pub fn retitle(&self, title: &str, line: &str) {
+        let mut texts = [Some(title), Some(line)].into_iter();
+        wind_ui::pieces::walk(self.body.upcast_ref(), &mut |w| {
+            if let Some(l) = w.downcast_ref::<gtk::Label>().filter(|l| l.has_css_class("open-name") || l.has_css_class("open-maker")) {
+                l.set_label(texts.next().flatten().unwrap_or_default());
+            }
+        });
+    }
+
     pub fn card(&self) -> Card {
         let card = Card::new();
         card.0.set_margin_top(px(20));

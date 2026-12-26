@@ -113,3 +113,5 @@ balenaetcher, etcher | parecido | Impression | io.gitlab.adhami3310.Impression
 openrgb | igual | OpenRGB | org.openrgb.OpenRGB
 msi afterburner, msiafterburner | parecido | LACT | io.github.ilya_zlobintsev.LACT
 logitech g hub, lghub installer | parecido | Piper | org.freedesktop.Piper
+heroic games launcher, heroic | igual | Heroic | com.heroicgameslauncher.hgl
+supertuxkart | igual | SuperTuxKart | net.supertuxkart.SuperTuxKart

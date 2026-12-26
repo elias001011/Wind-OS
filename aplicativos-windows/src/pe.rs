@@ -25,6 +25,10 @@ pub struct Info {
     pub installer: bool,
     /// Feito em .NET, que usa outra parte do Proton.
     pub dotnet: bool,
+    /// Uma peça de outro programa, que não se abre sozinha.
+    pub library: bool,
+    /// O arquivo é menor do que ele mesmo diz: o download parou no meio.
+    pub cut: bool,
 }
 
 /// Bytes com leitura que nunca passa do fim.
@@ -71,6 +75,8 @@ struct Image {
     certificates: (u64, u64),
     /// O que vem colado depois do programa. Instaladores guardam os arquivos ali.
     tail: u64,
+    library: bool,
+    cut: bool,
 }
 
 fn read_at(f: &mut File, at: u64, n: u64) -> Option<Vec<u8>> {
@@ -134,6 +140,8 @@ impl Image {
             base: rva,
             certificates,
             tail: size.saturating_sub(end).saturating_sub(signed),
+            library: b.u16(pe + 22)? & 0x2000 != 0,
+            cut: size < end || size < certificates.0.saturating_add(certificates.1),
         };
         me.manifest_admin =
             me.first(24).is_some_and(|m| contains(m, b"requireAdministrator") || contains(m, b"highestAvailable"));
@@ -256,6 +264,9 @@ fn contains(all: &[u8], part: &[u8]) -> bool {
 
 /// O que o arquivo diz de si. `None` se não for um programa de Windows.
 pub fn read(path: &Path) -> Option<Info> {
+    if let Some(i) = msi(path) {
+        return Some(i);
+    }
     let mut image = Image::open(path)?;
     let texts = image.first(16).map(strings).unwrap_or_default();
     let get = |k: &str| texts.iter().find(|t| t.0 == k).map(|t| plain(&t.1)).filter(|t| !t.is_empty());
@@ -286,7 +297,46 @@ pub fn read(path: &Path) -> Option<Info> {
         graphical: image.graphical,
         installer,
         dotnet: image.dotnet,
+        library: image.library,
+        cut: image.cut,
     })
+}
+
+/// Um instalador .msi é um banco de dados, e não um programa. O nome e quem fez ficam no resumo dele.
+fn msi(path: &Path) -> Option<Info> {
+    let mut f = File::open(path).ok()?;
+    let size = f.metadata().ok()?.len();
+    let head = read_at(&mut f, 0, size.min(4 << 20))?;
+    if !head.starts_with(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1") || !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("msi")) {
+        return None;
+    }
+    // O resumo é procurado pelo código que o começa: ele é pequeno e fica inteiro num lugar só.
+    const SUMMARY: [u8; 16] = [0xe0, 0x85, 0x9f, 0xf2, 0xf9, 0x4f, 0x68, 0x10, 0xab, 0x91, 0x08, 0x00, 0x2b, 0x27, 0xb3, 0xd9];
+    let ends = if size > 4 << 20 { read_at(&mut f, size - (4 << 20), 4 << 20)? } else { Vec::new() };
+    let texts = [&head, &ends].into_iter().find_map(|d| {
+        let at = d.windows(16).position(|w| w == SUMMARY)?;
+        summary(Bytes(d), at)
+    });
+    let (name, maker) = texts.unwrap_or_default();
+    Some(Info { name, maker, installer: true, graphical: true, bits: 64, ..Default::default() })
+}
+
+/// O assunto, que é o nome do produto, e o autor.
+fn summary(b: Bytes, at: usize) -> Option<(String, String)> {
+    let section = at.checked_sub(28)? + b.u32(at + 16)? as usize;
+    let count = b.u32(section + 4)?.min(64) as usize;
+    let text = |id: u32| {
+        let i = (0..count).find(|i| b.u32(section + 8 + i * 8) == Some(id))?;
+        let v = section + b.u32(section + 12 + i * 8)? as usize;
+        // 0x1e é texto, com o tamanho antes.
+        let n = (b.u32(v)? == 0x1e).then(|| b.u32(v + 4))??.min(200) as usize;
+        let d = b.get(v + 8, n)?;
+        Some(plain(&d.iter().take_while(|c| **c != 0).map(|c| *c as char).collect::<String>()))
+    };
+    // "7-Zip 26.06 (x64 edition) Package" é o nome com a versão e o resto junto.
+    let name = text(3).unwrap_or_default();
+    let name = name.split(" Package").next().unwrap_or_default().trim().to_string();
+    Some((name, text(4).unwrap_or_default()))
 }
 
 /// O maior ícone do programa.

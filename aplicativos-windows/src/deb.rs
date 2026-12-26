@@ -246,15 +246,12 @@ impl Deb {
             && let Some(e) = equal::find(&[&p.name, &p.package]).filter(|e| e.same)
         {
             s.start(&self.picture(&p), &tf!("O {} também está na loja", e.name), &[tr("Por lá ele se atualiza junto com o sistema.")]);
-            let (me, close) = (self.clone(), s.closer());
+            let (me, sheet) = (self.clone(), s.clone());
             return s.buttons(
                 tr("Instalar mesmo assim"),
                 tr("Abrir a loja"),
                 move || me.ask(p.clone(), plan.clone(), false),
-                move || {
-                    open::store(e.id);
-                    close();
-                },
+                move || open::store(&sheet, e.id),
             );
         }
         let plan = match plan {

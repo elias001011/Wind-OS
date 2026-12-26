@@ -415,6 +415,21 @@ pub fn settled(settings: &Settings) {
     }
 }
 
+/// Apaga uma versão porque a pessoa pediu.
+pub fn discard(old: &Installed) -> Result<(), Failure> {
+    if !crate::run::is_free(old) {
+        return Err(tr("Um programa aberto está usando esta versão. Feche-o e tente de novo.").into());
+    }
+    std::fs::remove_dir_all(&old.path).map_err(|e| e.to_string())?;
+    Settings::change(|s| {
+        if s.pinned.get(&old.family) == Some(&old.version) {
+            s.pinned.remove(&old.family);
+        }
+    });
+    settled(&Settings::load());
+    Ok(())
+}
+
 /// Apaga as versões antigas que ninguém usa: ficam a mais nova, a presa, as abertas e as de outros programas.
 pub fn clean(settings: &Settings) {
     for f in Family::ALL {

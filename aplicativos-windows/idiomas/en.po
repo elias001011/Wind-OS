@@ -1,2 +1,620 @@
+# Tradução dos Aplicativos de Windows para o inglês. O que a Wind já traduz fica no arquivo dela.
 msgid ""
 msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "O arquivo está incompleto ou com defeito. Baixe de novo."
+msgstr "The file is incomplete or damaged. Download it again."
+
+msgid "Ele foi feito para computadores {}, e o seu é {}. Baixe a versão certa."
+msgstr "It was made for {} computers, and yours is {}. Download the right version."
+
+msgid "Ele tiraria peças de que o sistema precisa para funcionar."
+msgstr "It would remove parts the system needs to work."
+
+msgid "Outro programa está instalando pacotes. Tente de novo quando ele terminar."
+msgstr "Another program is installing packages. Try again when it finishes."
+
+msgid "O sistema não aceitou este pacote. Ele pode ser de outra versão do Debian ou do Ubuntu."
+msgstr "The system didn't accept this package. It may be for another version of Debian or Ubuntu."
+
+msgid "Ele precisa de peças que não existem para este sistema: {}. Ele deve ser de outra versão do Debian ou do Ubuntu."
+msgstr "It needs parts that don't exist for this system: {}. It's probably for another version of Debian or Ubuntu."
+
+msgid "Instalar pacote"
+msgstr "Install package"
+
+msgid "Vendo o que ele instala."
+msgstr "Checking what it installs."
+
+msgid "Algo parou no meio."
+msgstr "Something stopped halfway."
+
+msgid "O {} também está na loja"
+msgstr "{} is also in the store"
+
+msgid "Por lá ele se atualiza junto com o sistema."
+msgstr "From there it updates along with the system."
+
+msgid "Instalar mesmo assim"
+msgstr "Install anyway"
+
+msgid "Abrir a loja"
+msgstr "Open the store"
+
+msgid "O {} que você tem é mais novo"
+msgstr "Your {} is newer"
+
+msgid "Você tem a versão {}, e este arquivo traz a {}."
+msgstr "You have version {}, and this file has {}."
+
+msgid "Fechar"
+msgstr "Close"
+
+msgid "Instalar o {}?"
+msgstr "Install {}?"
+
+msgid "O {} já está instalado"
+msgstr "{} is already installed"
+
+msgid "Atualizar o {}?"
+msgstr "Update {}?"
+
+msgid "Da versão {} para a {}"
+msgstr "From version {} to {}"
+
+msgid "Versão {}"
+msgstr "Version {}"
+
+msgid "{} no disco"
+msgstr "{} on disk"
+
+msgid "É o que o arquivo diz. Ao instalar, ele pode mudar o sistema inteiro: só siga se confiar de onde veio."
+msgstr "That's what the file says. Installing it can change the whole system: only go on if you trust where it came from."
+
+msgid "Não diz quem fez"
+msgstr "Doesn't say who made it"
+
+msgid "Feito por {}"
+msgstr "Made by {}"
+
+msgid "Instala mais 1 pacote"
+msgstr "Installs 1 more package"
+
+msgid "Instala mais {} pacotes"
+msgstr "Installs {} more packages"
+
+msgid "{} e outros"
+msgstr "{} and others"
+
+msgid "{}. Baixa {}."
+msgstr "{}. Downloads {}."
+
+msgid "Tira do computador"
+msgstr "Removes from the computer"
+
+msgid "Atualiza junto com o sistema"
+msgstr "Updates along with the system"
+
+msgid "Ele cadastra o endereço de atualizações de quem o fez."
+msgstr "It adds its maker's own update source."
+
+msgid "O Debian também tem, na versão {}"
+msgstr "Debian has it too, version {}"
+
+msgid "A de lá se atualiza junto com o sistema."
+msgstr "That one updates along with the system."
+
+msgid "Não se atualiza sozinho"
+msgstr "Doesn't update by itself"
+
+msgid "Para atualizar, baixe a versão nova e abra aqui."
+msgstr "To update it, download the new version and open it here."
+
+msgid "Instalar"
+msgstr "Install"
+
+msgid "Reinstalar"
+msgstr "Reinstall"
+
+msgid "Atualizar"
+msgstr "Update"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Instalando o {}"
+msgstr "Installing {}"
+
+msgid "O sistema pede a sua senha antes de começar."
+msgstr "The system asks for your password before it starts."
+
+msgid "A senha de administrador não foi confirmada."
+msgstr "The administrator password wasn't confirmed."
+
+msgid "O {} está instalado"
+msgstr "{} is installed"
+
+msgid "Ele não tem janela: é para usar no terminal."
+msgstr "It has no window: it's used in the terminal."
+
+msgid "O {} está pronto"
+msgstr "{} is ready"
+
+msgid "Ele está no seu menu."
+msgstr "It's in your menu."
+
+msgid "Abrir"
+msgstr "Open"
+
+msgid "Não dá para instalar o {}"
+msgstr "{} can't be installed"
+
+msgid "Não consegui baixar o que ele precisa. Confira a internet."
+msgstr "Couldn't download what it needs. Check your internet connection."
+
+msgid "A instalação parou no meio."
+msgstr "The installation stopped halfway."
+
+msgid "A instalação parou: {}."
+msgstr "The installation stopped: {}."
+
+msgid "Aplicativos de Windows"
+msgstr "Windows Apps"
+
+msgid "Voltar"
+msgstr "Back"
+
+msgid "Ver atualizações"
+msgstr "See updates"
+
+msgid "Novo {}"
+msgstr "New {}"
+
+msgid "Ou clique em um .exe na pasta onde ele está."
+msgstr "Or click an .exe in the folder where it is."
+
+msgid "Abrir um arquivo .exe"
+msgstr "Open an .exe file"
+
+msgid "Para todos"
+msgstr "For all of them"
+
+msgid "Falta baixar"
+msgstr "Not downloaded yet"
+
+msgid "Usar o GameMode"
+msgstr "Use GameMode"
+
+msgid "Põe o computador em desempenho máximo enquanto um deles estiver aberto."
+msgstr "Runs the computer at full performance while one of them is open."
+
+msgid "Jogos com anti-cheat e programas que instalam driver próprio podem não funcionar."
+msgstr "Games with anti-cheat and programs that install their own driver may not work."
+
+msgid "Opções"
+msgstr "Options"
+
+msgid "Ver meus arquivos"
+msgstr "See my files"
+
+msgid "Desligado, ele só enxerga a pasta dele."
+msgstr "When off, it only sees its own folder."
+
+msgid "Igual aos outros ({})"
+msgstr "Same as the others ({})"
+
+msgid "Abrir a pasta dele"
+msgstr "Open its folder"
+
+msgid "Remover"
+msgstr "Remove"
+
+msgid "Apaga o programa e tudo o que ele guardou."
+msgstr "Deletes the program and everything it saved."
+
+msgid "Baixando o {}"
+msgstr "Downloading {}"
+
+msgid "O Proton não baixou"
+msgstr "Proton didn't download"
+
+msgid "Outras versões"
+msgstr "Other versions"
+
+msgid "Vendo quais existem."
+msgstr "Checking which ones exist."
+
+msgid "Não deu para ver as versões"
+msgstr "Couldn't check the versions"
+
+msgid "A escolhida fica fixa: não muda nas atualizações."
+msgstr "The one you choose stays put: updates don't change it."
+
+msgid "Já está aqui"
+msgstr "Already here"
+
+msgid "Baixar"
+msgstr "Download"
+
+msgid "O do CachyOS é feito para desempenho. Se um jogo não abrir com ele, tente o GE."
+msgstr "The CachyOS one is built for performance. If a game doesn't open with it, try GE."
+
+msgid "Versão"
+msgstr "Version"
+
+msgid "A mais nova"
+msgstr "The newest"
+
+msgid "Usar a versão"
+msgstr "Use version"
+
+msgid "Baixar outra versão"
+msgstr "Download another version"
+
+msgid "Atualizações"
+msgstr "Updates"
+
+msgid "O Proton se atualiza junto com o sistema."
+msgstr "Proton updates along with the system."
+
+msgid "Programas de Windows"
+msgstr "Windows programs"
+
+msgid "Escolha o programa"
+msgstr "Choose the program"
+
+msgid "Vai embora tudo o que ele guardou, como jogos salvos e configurações. Não dá para desfazer."
+msgstr "Everything it saved goes away, like saved games and settings. This can't be undone."
+
+msgid "Remover o {}?"
+msgstr "Remove {}?"
+
+msgid "Não consegui remover o {}"
+msgstr "Couldn't remove {}"
+
+msgid "Este disco não deixa abrir programas. Copie o arquivo para a sua pasta pessoal e abra de lá."
+msgstr "This disk doesn't allow opening programs. Copy the file to your home folder and open it from there."
+
+msgid "O arquivo é de outro usuário. Copie para a sua pasta pessoal e abra de lá."
+msgstr "The file belongs to another user. Copy it to your home folder and open it from there."
+
+msgid "Este disco é só para leitura. Copie o arquivo para a sua pasta pessoal e abra de lá."
+msgstr "This disk is read-only. Copy the file to your home folder and open it from there."
+
+msgid "Este disco não guarda a permissão. Copie o arquivo para a sua pasta pessoal e abra de lá."
+msgstr "This disk can't keep the permission. Copy the file to your home folder and open it from there."
+
+msgid "Este arquivo não é um programa de Linux."
+msgstr "This file isn't a Linux program."
+
+msgid "O computador está sem memória livre."
+msgstr "The computer is out of free memory."
+
+msgid "O arquivo está incompleto ou não é para este computador. Baixe de novo."
+msgstr "The file is incomplete or isn't for this computer. Download it again."
+
+msgid "Ele foi salvo no formato do Windows e o Linux não o entende assim. Baixe a versão para Linux."
+msgstr "It was saved in the Windows format, which Linux can't read. Download the Linux version."
+
+msgid "Ele precisa do {}, que não está instalado."
+msgstr "It needs {}, which isn't installed."
+
+msgid "Ele foi feito para outro tipo de Linux, talvez de 32 bits, e faltam as peças para abrir aqui."
+msgstr "It was made for another kind of Linux, maybe 32-bit, and the parts to open it here are missing."
+
+msgid "O arquivo não está mais lá."
+msgstr "The file is no longer there."
+
+msgid "Falta no sistema uma peça que ele usa, a {}. Veja se há uma versão dele na loja."
+msgstr "The system is missing a part it uses, {}. See if the store has a version of it."
+
+msgid "Ele foi feito para um Linux mais novo que este. Procure uma versão mais antiga dele."
+msgstr "It was made for a newer Linux than this one. Look for an older version of it."
+
+msgid "Ele não encontrou a tela. Saia da sessão, entre de novo e tente outra vez."
+msgstr "It couldn't find the screen. Sign out, sign in again and try once more."
+
+msgid "Ele parou com um defeito logo ao abrir. Baixe de novo ou procure uma versão mais nova."
+msgstr "It crashed as soon as it opened. Download it again or look for a newer version."
+
+msgid "Ele fechou logo depois de abrir, com este recado: {}"
+msgstr "It closed right after opening, with this message: {}"
+
+msgid "Ele fechou logo depois de abrir, sem dizer o motivo."
+msgstr "It closed right after opening, without saying why."
+
+msgid "Este AppImage é antigo e não consegui abri-lo. Veja se há uma versão mais nova, ou na loja."
+msgstr "This AppImage is old and couldn't be opened. See if there's a newer version, or one in the store."
+
+msgid "Não há um terminal instalado. Instale um pela loja."
+msgstr "There's no terminal installed. Install one from the store."
+
+msgid "Terminou. Aperte Enter para fechar."
+msgstr "Finished. Press Enter to close."
+
+msgid "Este arquivo não é um programa de Linux, ou veio pela metade. Baixe de novo e tente outra vez."
+msgstr "This file isn't a Linux program, or only part of it was downloaded. Download it again and try once more."
+
+msgid "Ele foi feito para computadores {}, e o seu é outro tipo. Baixe a versão x86_64."
+msgstr "It was made for {} computers, and yours is another kind. Download the x86_64 version."
+
+msgid "O download não terminou, e falta um pedaço dele. Baixe de novo."
+msgstr "The download didn't finish, and part of it is missing. Download it again."
+
+msgid "Abrir programa"
+msgstr "Open program"
+
+msgid "O arquivo foi apagado ou mudou de lugar."
+msgstr "The file was deleted or moved."
+
+msgid "Executar o {}?"
+msgstr "Run {}?"
+
+msgid "Abrir o {}?"
+msgstr "Open {}?"
+
+msgid "{} bytes"
+msgstr "{} bytes"
+
+msgid "Na pasta {}"
+msgstr "In the folder {}"
+
+msgid "Ele vai poder ver e mudar seus arquivos. Só abra se confiar de onde veio."
+msgstr "It will be able to see and change your files. Only open it if you trust where it came from."
+
+msgid "Primeira vez que ele abre"
+msgstr "First time it opens"
+
+msgid "Ver o que está escrito nele"
+msgstr "See what's written in it"
+
+msgid "Abrir no terminal"
+msgstr "Open in the terminal"
+
+msgid "Para ver o que ele responde."
+msgstr "To see what it answers."
+
+msgid "Adicionar ao menu"
+msgstr "Add to the menu"
+
+msgid "Some sozinho se você apagar o arquivo."
+msgstr "Goes away by itself if you delete the file."
+
+msgid "Executar"
+msgstr "Run"
+
+msgid "O {} é um programa de terminal"
+msgstr "{} is a terminal program"
+
+msgid "Ele não tem janela: responde por escrito."
+msgstr "It has no window: it answers in text."
+
+msgid "O {} não abriu"
+msgstr "{} didn't open"
+
+msgid "Este arquivo não é um programa que dá para pôr no menu."
+msgstr "This file isn't a program that can go in the menu."
+
+msgid "O {} está no seu menu"
+msgstr "{} is in your menu"
+
+msgid "Ele some sozinho se você apagar o arquivo."
+msgstr "It goes away by itself if you delete the file."
+
+msgid "Não consegui pôr no menu"
+msgstr "Couldn't add it to the menu"
+
+msgid "As configurações dele podem continuar na sua pasta pessoal."
+msgstr "Its settings may stay in your home folder."
+
+msgid "Mandar a pasta inteira para a lixeira"
+msgstr "Move the whole folder to the trash"
+
+msgid "Mandar o arquivo para a lixeira"
+msgstr "Move the file to the trash"
+
+msgid "Este arquivo está incompleto"
+msgstr "This file is incomplete"
+
+msgid "O download parou no meio. Baixe de novo e tente outra vez."
+msgstr "The download stopped halfway. Download it again and try once more."
+
+msgid "Este arquivo não se abre sozinho"
+msgstr "This file doesn't open by itself"
+
+msgid "Ele é uma peça de outro programa. Abra o .exe que está na mesma pasta."
+msgstr "It's a part of another program. Open the .exe in the same folder."
+
+msgid "O {} tem versão para Linux"
+msgstr "{} has a Linux version"
+
+msgid "Ela abre mais rápido e se atualiza junto com o sistema."
+msgstr "It opens faster and updates along with the system."
+
+msgid "Para Linux, tente o {}"
+msgstr "For Linux, try {}"
+
+msgid "Faz o mesmo trabalho, sem precisar do Proton."
+msgstr "It does the same job, without needing Proton."
+
+msgid "Já está instalado"
+msgstr "Already installed"
+
+msgid "Está na loja"
+msgstr "In the store"
+
+msgid "Abrir o {}"
+msgstr "Open {}"
+
+msgid "Executar mesmo assim"
+msgstr "Run anyway"
+
+msgid "Assinado por {}"
+msgstr "Signed by {}"
+
+msgid "É o que o arquivo diz. Só abra se confiar de onde ele veio."
+msgstr "That's what the file says. Only open it if you trust where it came from."
+
+msgid "Só abra se confiar de onde ele veio."
+msgstr "Only open it if you trust where it came from."
+
+msgid "É o que o arquivo diz, e ele não tem assinatura. Só abra se confiar de onde ele veio."
+msgstr "That's what the file says, and it isn't signed. Only open it if you trust where it came from."
+
+msgid "Siga as janelas dele. Quando terminar, ele aparece no seu menu."
+msgstr "Follow its windows. When it's done, it shows up in your menu."
+
+msgid "Falta o Proton."
+msgstr "Proton is missing."
+
+msgid "O {} já está no seu menu"
+msgstr "{} is already in your menu"
+
+msgid "Esta janela fecha junto com o instalador."
+msgstr "This window closes along with the installer."
+
+msgid "Ou a instalação foi cancelada, ou este programa abre sem instalar."
+msgstr "Either the installation was cancelled, or this program runs without installing."
+
+msgid "O {} não instalou nada"
+msgstr "{} didn't install anything"
+
+msgid "Descartar"
+msgstr "Discard"
+
+msgid "Guardar na lista"
+msgstr "Keep in the list"
+
+msgid "Ele está no seu menu e nos Aplicativos de Windows."
+msgstr "It's in your menu and in Windows Apps."
+
+msgid "É ele que faz programas de Windows funcionarem aqui. Baixa uma vez só e serve para todos."
+msgstr "It's what makes Windows programs work here. It downloads once and serves them all."
+
+msgid "Falta baixar o Proton"
+msgstr "Proton isn't downloaded yet"
+
+msgid "Uns 530 MB para baixar e 2,3 GB no disco"
+msgstr "About 530 MB to download and 2.3 GB on disk"
+
+msgid "Agora não"
+msgstr "Not now"
+
+msgid "Baixando o Proton"
+msgstr "Downloading Proton"
+
+msgid "O {} continua assim que terminar."
+msgstr "{} continues as soon as it finishes."
+
+msgid "Tentar de novo"
+msgstr "Try again"
+
+msgid "Procurando a versão mais nova"
+msgstr "Looking for the newest version"
+
+msgid "Não achei nenhuma versão para baixar."
+msgstr "Couldn't find any version to download."
+
+msgid "A loja não abriu"
+msgstr "The store didn't open"
+
+msgid "Ela pode não estar instalada neste computador."
+msgstr "It may not be installed on this computer."
+
+msgid "Falta baixar o Proton, que faz programas de Windows funcionarem aqui."
+msgstr "Proton, which makes Windows programs work here, isn't downloaded yet."
+
+msgid "O {} abre assim que terminar."
+msgstr "{} opens as soon as it finishes."
+
+msgid "Ele fechou logo depois de começar. Jogos com anti-cheat e programas que instalam driver próprio podem não funcionar."
+msgstr "It closed right after starting. Games with anti-cheat and programs that install their own driver may not work."
+
+msgid "Tentar com o {}"
+msgstr "Try with {}"
+
+msgid "Proton do CachyOS"
+msgstr "CachyOS Proton"
+
+msgid "Sem internet. Confira a conexão e tente de novo."
+msgstr "No internet. Check your connection and try again."
+
+msgid "A internet caiu no meio. Tente de novo: o que já baixou fica guardado."
+msgstr "The internet dropped halfway. Try again: what was already downloaded is kept."
+
+msgid "O site respondeu com um erro. Tente de novo mais tarde."
+msgstr "The site answered with an error. Try again later."
+
+msgid "Não há espaço livre no disco."
+msgstr "There's no free space on the disk."
+
+msgid "Não consegui baixar. Tente de novo mais tarde."
+msgstr "Couldn't download it. Try again later."
+
+msgid "O arquivo chegou com defeito e foi apagado. Tente de novo."
+msgstr "The file arrived damaged and was deleted. Try again."
+
+msgid "Não consegui abrir o que baixei. Confira se há espaço livre no disco."
+msgstr "Couldn't open what was downloaded. Check that there's free space on the disk."
+
+msgid "O pacote não é o que eu esperava."
+msgstr "The package isn't what was expected."
+
+msgid "O Proton já está sendo baixado em outra janela."
+msgstr "Proton is already being downloaded in another window."
+
+msgid "{}: {} de {}"
+msgstr "{}: {} of {}"
+
+msgid "Abrindo o pacote"
+msgstr "Opening the package"
+
+msgid "Vendo as bibliotecas da Valve"
+msgstr "Checking the Valve libraries"
+
+msgid "Bibliotecas da Valve: {} de {}"
+msgstr "Valve libraries: {} of {}"
+
+msgid "Pronto"
+msgstr "Done"
+
+msgid "Este arquivo não é um programa de Windows"
+msgstr "This file isn't a Windows program"
+
+msgid "Ele pode ter vindo pela metade. Baixe de novo e tente outra vez."
+msgstr "It may be only partly downloaded. Download it again and try once more."
+
+msgid "Versão {}, usada também por: {}"
+msgstr "Version {}, also used by: {}"
+
+msgid "Apagar uma versão"
+msgstr "Delete a version"
+
+msgid "Cada uma ocupa perto de 1,6 GB. A que está em uso não aparece aqui."
+msgstr "Each one takes about 1.6 GB. The one in use isn't shown here."
+
+msgid "Ninguém usa"
+msgstr "Nobody uses it"
+
+msgid "Usado por: {}"
+msgstr "Used by: {}"
+
+msgid "Dá para baixar de novo quando quiser."
+msgstr "You can download it again whenever you want."
+
+msgid "Eles vão passar para outra versão, ou pedir para baixar esta de novo."
+msgstr "They will switch to another version, or ask to download this one again."
+
+msgid "Apagar o {}?"
+msgstr "Delete {}?"
+
+msgid "Apagar"
+msgstr "Delete"
+
+msgid "Não consegui apagar"
+msgstr "Couldn't delete it"
+
+msgid "Um programa aberto está usando esta versão. Feche-o e tente de novo."
+msgstr "An open program is using this version. Close it and try again."
