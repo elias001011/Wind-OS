@@ -1,6 +1,7 @@
 #!/bin/bash
 # Compara o que o app traz com o que o ntfs-3g leu, em discos com blocos de vários tamanhos.
 #   ler.sh PROGRAMA REGISTRO-BASE
+export LANGUAGE= LC_ALL= LANG=pt_BR.UTF-8   # o nome do papel de parede muda com o idioma
 prog=$1; base=$2; aqui=$(cd "$(dirname "$0")" && pwd); t=$(mktemp -d); erros=0
 certo() { if [ "$2" = "$3" ]; then echo "ok     $1"; else echo "ERRO   $1: esperava \"$3\", veio \"$2\""; erros=$((erros + 1)); fi; }
 um() {

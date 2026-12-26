@@ -27,7 +27,7 @@ window.welcome.csd.maximized, window.welcome.csd.tiled { border-radius: 0; box-s
 .value { font-size: 14px; color: var(--w-dim); font-feature-settings: "tnum"; }
 
 .tile { min-width: 38px; min-height: 38px; border-radius: 10px; color: #ffffff; background-color: #5c5f6b; }
-.app-icon { -gtk-icon-size: 38px; border-radius: 10px; }
+.app-icon { border-radius: 8px; }
 .tile.gold { background-color: #b98a2e; }
 .badge { min-height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12.5px; background-color: var(--w-up); }
 .badge-dot { min-width: 8px; min-height: 8px; border-radius: 99px; background-color: var(--w-dim); }
