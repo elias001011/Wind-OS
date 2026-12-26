@@ -14,6 +14,10 @@ O kernel, os drivers e quase todos os programas são os do Debian, sem recompila
 | `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
 | `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
 | `windos-instalador` | As telas do instalador. Só vai no pendrive |
+| `windos-copia` | Uma cópia do sistema antes de cada atualização, e a volta a ela pelo menu de ligar |
+| `windos-partida` | O GRUB assinado do Debian, para o Secure Boot continuar ligado |
+| `windos-windows` | Abre programas de Windows pelo Proton, e os `.deb`, AppImage e scripts baixados |
+| `windos-kde`, `windos-cinnamon` | Outros ambientes no lugar da Wind. O instalador os baixa quando a pessoa escolhe |
 | `windos-jogos` | Opcional: vídeo em 32 bits, MangoHud e gamescope |
 
 ## Transformar um Debian Testing em Wind OS
@@ -29,7 +33,9 @@ sudo ./instalar.sh
 
 ## Aplicativos e de onde vêm
 
-`windos-aplicativos listar` mostra um selo para cada um: **Debian**, **Flathub** ou **Site oficial** (o repositório do próprio fabricante). O selo, a versão e o tamanho não são escritos à mão: `windos-aplicativos conferir` lê o que cada repositório assina, e falha se um pacote aparecer vindo de outro lugar. O que é escolha nossa fica em `pacotes/windos-aplicativos/raiz/usr/share/windos/catalogo/aplicativos.toml`.
+`windos-aplicativos listar` mostra um selo para cada um: **Debian**, **Flathub** ou **Site oficial** (o repositório do próprio fabricante, ou a página de versões do projeto). O selo, a versão e o tamanho não são escritos à mão: `windos-aplicativos conferir` lê o que cada repositório assina, e falha se um pacote aparecer vindo de outro lugar. O que é escolha nossa fica em `pacotes/windos-aplicativos/raiz/usr/share/windos/catalogo/aplicativos.toml`.
+
+Quem vem da página do próprio projeto, como o Zenify e o LinuxToys, entra pelo `.deb` da última versão estável, conferido com a soma que a página publica. Esses se atualizam por conta própria e não passam pela página Atualizações.
 
 Os aplicativos são instalados um a um, e não por um pacote que os amarra. Dá para desinstalar qualquer um sem levar o resto.
 
@@ -43,8 +49,28 @@ O que ficou de fora de propósito: `ananicy-cpp` e `sched-ext` (rodam o tempo to
 
 ## Nada em segundo plano
 
-Os relógios do apt, do `man-db` e do `e2scrub` vêm parados. Continuam a cópia diária da lista de pacotes, a limpeza semanal do SSD (`fstrim`) e o acerto da hora pela internet. Não vêm `fwupd`, `unattended-upgrades` nem `snapd`.
+De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.
+
+## Quando algo dá errado
+
+- **Cópias:** antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo (Btrfs, sem duplicar os dados). Elas aparecem no menu de ligar e saem sozinhas depois de um tempo. A pasta pessoal não entra nelas.
+- **Kernel anterior:** fica guardado, e o computador volta ao menu se o novo não ligar.
+- **Espaço guardado:** 1 GB fica reservado. Com o disco cheio, ele é solto ao ligar e o sistema abre.
+- **Recuperação:** no menu de ligar e no pendrive. Volta a uma cópia, troca o kernel, libera espaço, conserta os pacotes, abre um terminal ou reinstala só o sistema, mantendo arquivos, contas e aplicativos.
+
+### O que protege a Recuperação
+
+- Ela pede a senha de um administrador do sistema instalado antes de ler ou mudar qualquer coisa, e espera cada vez mais depois de senhas erradas.
+- A tela roda em uma conta sem poder nenhum, sem outros terminais. As ações são uma lista fixa, com os dados conferidos, e o ajudante só atende depois da senha.
+- Editar o menu de ligar pede uma senha que ninguém tem: ela é sorteada na instalação e não fica guardada. Sem isso, dava para virar administrador acrescentando uma palavra.
+- Os kernels vêm só do repositório assinado do Debian, e o Secure Boot continua valendo.
+
+Sem criptografia, quem tem o computador na mão pode ligar por outro pendrive ou tirar o disco e ler os arquivos. Isso nenhuma senha de tela evita, em sistema nenhum.
+
+## Montar a ISO
+
+`sudo iso/montar.sh` monta em `dist/`, com o que já estiver lá. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa. O primeiro comentário do arquivo explica as opções. `windos-boas-vindas` e `windos-windows` são em Rust: precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev`.
 
 ## Testes
 
-`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador.
+`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
