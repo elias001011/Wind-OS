@@ -1,6 +1,7 @@
 //! Ícones: os de dentro dos programas de Windows, os dos aplicativos do sistema e um genérico para quem não tem.
 
-use crate::wind::icon::Icon;
+use crate::ui;
+use wind_ui::icon::Icon;
 use crate::pe::{self, Picture};
 use gio_unix::DesktopAppInfo;
 use gtk::prelude::*;
@@ -71,7 +72,7 @@ pub fn of_app(app: Option<&DesktopAppInfo>, id: &str, size: i32) -> gtk::Widget 
         }
         None => {
             let b = plain(size);
-            b.first_child().and_downcast::<Icon>().iter().for_each(|i| i.set("bag"));
+            b.first_child().and_downcast::<Icon>().iter().for_each(|i| ui::own(i, "bag"));
             b
         }
     }

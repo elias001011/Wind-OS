@@ -1,9 +1,10 @@
 //! Abre um programa de Linux e fica de olho no começo: se ele não abrir, a pessoa fica sabendo por quê.
 
+use wind_ui::tf;
 use crate::elf::{self, Info, Kind};
 use crate::menu;
 use crate::pe::plain;
-use crate::wind::i18n::tr;
+use wind_ui::i18n::tr;
 use gtk::glib;
 use std::ffi::{CString, OsStr};
 use std::fs;

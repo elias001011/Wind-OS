@@ -1,9 +1,10 @@
 //! As versões do Proton: quais existem, quais estão no computador e qual cada programa usa.
 
-use crate::wind::i18n::tr;
+use wind_ui::tf;
+use wind_ui::i18n::tr;
 use crate::library::{self, Settings};
 use crate::share;
-use crate::wind::ui;
+use crate::ui;
 use serde::{Deserialize, Serialize};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};

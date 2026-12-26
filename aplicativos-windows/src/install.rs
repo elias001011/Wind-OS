@@ -1,7 +1,7 @@
 //! Depois de executar: acha o que um instalador deixou, guarda na lista e cria os atalhos do menu.
 
 use crate::library::{self, Entry, Program};
-use crate::wind::i18n::tr;
+use wind_ui::i18n::tr;
 use crate::{lnk, pe, pictures, run};
 use gtk::glib;
 use std::fs;
@@ -90,7 +90,7 @@ pub fn guess(prefix: &Path) -> Vec<Entry> {
     let good = all.into_iter().filter_map(|f| {
         let target = format!("C:\\{}", f.strip_prefix(&c).ok()?.to_str()?.replace('/', "\\"));
         let info = pe::read(&f).filter(|i| i.graphical && !is_extra("", &target))?;
-        let name = if info.name.is_empty() { crate::wind::sheet::name_from(&f.file_name()?.to_string_lossy()) } else { info.name };
+        let name = if info.name.is_empty() { crate::sheet::name_from(&f.file_name()?.to_string_lossy()) } else { info.name };
         Some((fs::metadata(&f).ok()?.len(), Entry { name, target, ..Default::default() }))
     });
     good.max_by_key(|g| g.0).map(|g| g.1).into_iter().collect()

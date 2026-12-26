@@ -5,8 +5,8 @@
 
 use crate::elf::{self, Kind};
 use crate::pe::plain;
-use crate::wind::i18n::tr;
-use crate::wind::sheet;
+use wind_ui::i18n::tr;
+use crate::sheet;
 use crate::{library, run};
 use gtk::{gdk, glib};
 use gtk::prelude::*;

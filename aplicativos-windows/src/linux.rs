@@ -1,11 +1,12 @@
 //! Programas de Linux baixados (AppImage, executável, .run, .sh): pede a permissão de execução na primeira vez.
 
+use wind_ui::tf;
 use crate::elf::{self, Kind};
 use crate::launch::{self, End};
 use crate::menu::{self, Face, Shortcut, Temp};
-use crate::wind::i18n::tr;
-use crate::wind::sheet::{Sheet, badge};
-use crate::wind::ui::{self, px};
+use wind_ui::i18n::tr;
+use crate::sheet::{Sheet, badge};
+use crate::ui::{self, px};
 use crate::pe::plain;
 use crate::pictures;
 use gtk::gio;
@@ -102,7 +103,7 @@ impl Open {
         let bytes = std::fs::metadata(&self.path).map(|m| m.len()).unwrap_or(0);
         let script = kind == Kind::Script;
         let (title, picture) =
-            if script { (tf!("Executar o {}?", self.file), badge("text")) } else { (tf!("Abrir o {}?", self.face.name), self.picture()) };
+            if script { (tf!("Executar o {}?", self.file), badge("lines")) } else { (tf!("Abrir o {}?", self.face.name), self.picture()) };
         s.start(&picture, &title, &[&format!("{} · {}", self.file, if bytes < 1000 { tf!("{} bytes", bytes) } else { ui::size(bytes) }), &tf!("Na pasta {}", self.place())]);
         let card = s.card();
         let detail = tr("Ele vai poder ver e mudar seus arquivos. Só abra se confiar de onde veio.");

@@ -1,11 +1,12 @@
 //! O que acontece ao clicar em um .exe: o que é o arquivo, se há versão para Linux, e a permissão para executar.
 
+use wind_ui::tf;
 use crate::equal::Equal;
-use crate::wind::i18n::tr;
+use wind_ui::i18n::tr;
 use crate::pe::{self, Info};
 use crate::proton::{self, Family, Release};
-use crate::wind::sheet::{self, Sheet, badge};
-use crate::wind::ui::{self, px};
+use crate::sheet::{self, Sheet, badge};
+use crate::ui::{self, px};
 use crate::library::{self, Entry, Program, Settings};
 
 use crate::{equal, install, pictures, run};

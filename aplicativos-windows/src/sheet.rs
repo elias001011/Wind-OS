@@ -1,9 +1,7 @@
 //! A janela pequena das perguntas: um desenho e um título em cima, os detalhes no meio e dois botões embaixo.
 //! É a mesma para os programas de Windows e para os de Linux.
 
-use crate::wind::icon::Icon;
-use crate::wind::ui::{self, Card, px};
-use crate::wind::look;
+use crate::ui::{self, Card, px};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -15,8 +13,8 @@ pub struct Sheet {
 
 impl Sheet {
     pub fn new(app: &gtk::Application, title: &str) -> Self {
-        ui::style(&look::look());
-        let window = ui::window(app, title, (464, 0));
+        let window = wind_ui::window::new(app, title, (px(464), 0));
+        window.set_default_size(px(464) + 40, -1);
         window.set_resizable(false);
         let body = ui::column();
         body.add_css_class("open");
@@ -92,7 +90,7 @@ impl Sheet {
 
 pub fn badge(icon: &str) -> gtk::Widget {
     let b = gtk::Box::builder().css_classes(["ask-badge"]).halign(gtk::Align::Center).valign(gtk::Align::Start).build();
-    let i = Icon::new(icon, px(22));
+    let i = ui::icon(icon, px(22));
     i.set_hexpand(true);
     b.append(&i);
     b.set_hexpand(false);

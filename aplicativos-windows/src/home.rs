@@ -1,14 +1,15 @@
 //! A janela principal: os programas guardados, o Proton e o GameMode.
 
-use crate::wind::i18n::tr;
-use crate::wind::icon::Icon;
+use wind_ui::tf;
+use wind_ui::i18n::tr;
+use wind_ui::icon::Icon;
 use crate::library::{self, Program, Settings};
 use crate::proton::{self, Family};
-use crate::wind::ui::{self, Card, head, px, row};
+use crate::ui::{self, Card, head, px, row};
 use crate::proton::Release;
-use crate::wind::clamp::Clamp;
-use crate::wind::look;
-use crate::wind::sheet::{Sheet, badge};
+use wind_ui::clamp::Clamp;
+use wind_ui::window;
+use crate::sheet::{Sheet, badge};
 use crate::{install, open, pictures};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -34,9 +35,7 @@ pub fn show(app: &gtk::Application, page: Page) {
     if let Some(w) = app.active_window() {
         return w.present();
     }
-    let look = look::look();
-    ui::style(&look);
-    let window = ui::window(app, tr("Aplicativos de Windows"), (720, 720));
+    let window = window::new(app, tr("Aplicativos de Windows"), (px(720), px(720)));
     let title = ui::label("", "set-title");
     title.set_hexpand(true);
     let back = ui::icon_button("back", px(20), tr("Voltar"), "set-window");
@@ -46,13 +45,9 @@ pub fn show(app: &gtk::Application, page: Page) {
     line.append(&title);
     let body = ui::column();
     let all = ui::column();
-    all.append(&gtk::WindowHandle::builder().child(&Clamp::new(&line, px(ui::COLUMN))).build());
-    all.append(&gtk::Box::builder().vexpand(true).build());
-    let over = gtk::Overlay::builder().child(&all).build();
-    over.add_overlay(&ui::window_buttons(&window, look.left_buttons));
-    window.set_child(Some(&over));
-    all.remove(&all.last_child().unwrap());
+    all.append(&gtk::WindowHandle::builder().child(&Clamp::new(&line, px(window::COLUMN))).build());
     all.append(&body);
+    window.set_child(Some(&window::with_buttons(&window, &all)));
     let me = Rc::new(Home { window, title, back, body, page: RefCell::new(page) });
     let m = me.clone();
     me.back.connect_clicked(move |_| m.go(Page::Home));
@@ -79,7 +74,9 @@ impl Home {
         };
         self.title.set_label(&title);
         ui::clear(&self.body);
-        self.body.append(&ui::scroll(&content));
+        let scroll = window::scroll(&content);
+        scroll.set_vexpand(true);
+        self.body.append(&scroll);
     }
 
     /// Botão que leva a outra página.
@@ -165,9 +162,12 @@ impl Home {
         let settings = Settings::load();
         let all = [None, Some(Family::Cachy), Some(Family::Ge)];
         let name = move |f: Option<Family>| f.map_or(tf!("Igual aos outros ({})", settings.proton.short()), |f| f.name().into());
-        let options = all.iter().map(|f| (name(*f), *f == p.proton)).collect();
-        let own = p.clone();
-        card.add(&ui::choice("chip", "Proton", "", &name(p.proton), options, move |i| own.change(|p| p.proton = all[i])));
+        let (own, now) = (p.clone(), p.id.clone());
+        let options = move || {
+            let now = Program::load(&now).and_then(|p| p.proton);
+            all.iter().map(|f| (name(*f), *f == now)).collect()
+        };
+        card.add(&ui::choice(Some("chip"), "Proton", &name(p.proton), options, move |i| own.change(|p| p.proton = all[i])));
         root.append(&card.0);
 
         let card = Card::new();
@@ -305,10 +305,15 @@ impl Home {
         let all = proton::installed(family);
         let pinned = settings.pinned.get(&family).cloned();
         let newest = tr("A mais nova").to_string();
-        let mut options = vec![(newest.clone(), pinned.is_none())];
-        options.extend(all.iter().map(|i| (i.version.clone(), pinned.as_ref() == Some(&i.version))));
         let versions: Vec<String> = all.into_iter().map(|i| i.version).collect();
-        card.add(&ui::choice("package", tr("Usar a versão"), "", &pinned.unwrap_or(newest), options, move |i| {
+        let (first, names) = (newest.clone(), versions.clone());
+        let options = move || {
+            let pinned = Settings::load().pinned.get(&family).cloned();
+            let mut out = vec![(first.clone(), pinned.is_none())];
+            out.extend(names.iter().map(|v| (v.clone(), pinned.as_ref() == Some(v))));
+            out
+        };
+        card.add(&ui::choice(Some("package"), tr("Usar a versão"), &pinned.unwrap_or(newest), options, move |i| {
             Settings::change(|s| {
                 match i.checked_sub(1).and_then(|i| versions.get(i)) {
                     Some(v) => s.pinned.insert(family, v.clone()),

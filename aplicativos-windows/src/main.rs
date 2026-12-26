@@ -10,8 +10,6 @@
 //!   windos-windows baixar cachyos|ge   baixa a versão mais nova, para o instalador e as boas-vindas
 //!   windos-windows preparar [heroic]   deixa o Proton onde a Steam, o Lutris e o Heroic o encontram, sem baixarem outro
 //!   windos-windows atualizar       baixa e instala as versões novas, dizendo o andamento
-#[macro_use]
-mod wind;
 mod elf;
 mod equal;
 mod home;
@@ -27,6 +25,8 @@ mod pictures;
 mod proton;
 mod run;
 mod share;
+mod sheet;
+mod ui;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -35,11 +35,7 @@ use std::path::PathBuf;
 const ID: &str = "io.github.elias001011.WindOS.Windows";
 
 fn main() -> glib::ExitCode {
-    // Desenhar pelo processador basta aqui e não acorda a placa de vídeo, como na Wind.
-    if std::env::var_os("GSK_RENDERER").is_none() {
-        // Seguro: ainda não existe nenhuma outra thread.
-        unsafe { std::env::set_var("GSK_RENDERER", "cairo") };
-    }
+    wind_ui::start(include_str!("../idiomas/en.po"));
     glib::set_prgname(Some(ID));
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
@@ -106,6 +102,8 @@ fn windows(path: &std::path::Path) -> bool {
 
 fn run(flags: gio::ApplicationFlags, f: impl Fn(&gtk::Application) + 'static) -> glib::ExitCode {
     let app = gtk::Application::builder().application_id(ID).flags(flags).build();
+    wind_ui::follow(&app);
+    app.connect_startup(|_| ui::style());
     app.connect_activate(f);
     app.run_with_args::<&str>(&[])
 }
@@ -181,4 +179,14 @@ fn update() -> glib::ExitCode {
     }
     proton::clean(&settings);
     glib::ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tudo_tem_traducao() {
+        let src = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+        let lists = [wind_ui::i18n::ENGLISH, include_str!("../idiomas/en.po")];
+        assert_eq!(wind_ui::i18n::untranslated(src.as_ref(), &lists), Vec::<String>::new());
+    }
 }
