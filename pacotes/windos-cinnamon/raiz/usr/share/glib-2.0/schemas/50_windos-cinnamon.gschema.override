@@ -1,0 +1,20 @@
+[x.dm.slick-greeter]
+background='/usr/share/backgrounds/windos/montanhas.png'
+draw-user-backgrounds=false
+theme-name='Yaru-dark'
+icon-theme-name='Yaru-dark'
+font-name='Inter 11'
+show-hostname=false
+
+[org.cinnamon.desktop.background]
+picture-uri='file:///usr/share/backgrounds/windos/montanhas.png'
+
+[org.cinnamon.desktop.interface]
+icon-theme='Yaru-dark'
+
+[org.cinnamon.desktop.default-applications.terminal]
+exec='ptyxis'
+exec-arg='--'
+
+[org.cinnamon]
+favorite-apps=['brave-origin.desktop', 'org.gnome.Software.desktop', 'cinnamon-settings.desktop', 'org.gnome.Ptyxis.desktop', 'nemo.desktop']

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+# Sem isto, a primeira vez que alguém entra no Cinnamon o teclado é o americano: ele só lê o do sistema na segunda.
+if [ "$1" = configure ] && [ -r /etc/default/keyboard ]; then
+    XKBLAYOUT= XKBVARIANT=
+    . /etc/default/keyboard
+    qual=${XKBLAYOUT%%,*}
+    jeito=${XKBVARIANT%%,*}
+    case "$qual$jeito" in
+    "" | *[!A-Za-z0-9_-]*) ;;
+    *)
+        pasta=/usr/share/glib-2.0/schemas
+        printf "[org.cinnamon.desktop.input-sources]\nsources=[('xkb','%s')]\n" "$qual${jeito:++$jeito}" >$pasta/60_windos-teclado.gschema.override
+        ! [ -x /usr/lib/x86_64-linux-gnu/glib-2.0/glib-compile-schemas ] || /usr/lib/x86_64-linux-gnu/glib-2.0/glib-compile-schemas $pasta
+        ;;
+    esac
+fi
