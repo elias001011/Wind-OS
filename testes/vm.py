@@ -4,7 +4,7 @@
   vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede] [--hora-local]
   vm.py foto PASTA arquivo.png
   vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
-  vm.py digitar PASTA "texto"
+  vm.py digitar PASTA "texto"               no teclado ABNT2, ou no americano com TECLADO=us
   vm.py clicar PASTA X Y [LARGURA ALTURA]
   vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive (ou CONTA=nome:senha)
   vm.py desligar PASTA
@@ -93,6 +93,10 @@ def tecla(q, combinacao):
 
 
 NOMES = {" ": "spc", "\n": "ret", ".": "dot", ",": "comma", "-": "minus", "=": "equal", ";": "slash", ":": "shift-slash", "/": "ro", "|": "shift-backslash", "@": "shift-2", "&": "shift-7", ">": "shift-dot", "_": "shift-minus"}
+
+
+if os.environ.get("TECLADO") == "us":
+    NOMES |= {";": "semicolon", ":": "shift-semicolon", "/": "slash", "|": "shift-backslash"}
 
 
 def digitar(q, texto):

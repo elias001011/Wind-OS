@@ -159,9 +159,11 @@ def trocar_ambiente(raiz, qual, tentar):
     aviso.parent.mkdir(parents=True, exist_ok=True)
     aviso.touch()
     try:
+        # A tela de entrada nova passa a ser a escolhida antes: o greetd não aceita sair enquanto for ele.
+        dentro("sh", "-c", 'echo "$1 shared/default-x-display-manager select $1" | debconf-set-selections && command -v "$1" > /etc/X11/default-display-manager', "-", entrada)
+        dentro("systemctl", "enable", "--force", entrada)
         dentro("apt-get", "-q", "-y", "purge", "windos-wind", "wind", "greetd", "windos-boas-vindas")
         dentro("apt-get", "-q", "-y", "--purge", "autoremove")
-        dentro("systemctl", "enable", "--force", entrada)
     except subprocess.CalledProcessError as e:
         warning(f"windos: a Wind não saiu: {por_que(e)}")
     finally:
