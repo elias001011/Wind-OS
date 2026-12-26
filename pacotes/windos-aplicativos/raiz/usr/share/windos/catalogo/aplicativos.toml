@@ -146,7 +146,7 @@ offline = true
 grupo = "internet"
 nome = "Transmission"
 funcao = { pt = "Baixar torrents", en = "Torrent downloads" }
-apt = ["transmission-gtk"]
+apt = ["transmission-qt"]   # o transmission-gtk do Debian não vem em português
 flatpak = "com.transmissionbt.Transmission"
 offline = true
 
