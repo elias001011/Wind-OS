@@ -55,8 +55,8 @@ Pagina {
         property bool alerta: false
         width: parent ? parent.width : 0
         height: 44
-        Icone { x: 20; nome: parent.icone; cor: parent.alerta ? Cores.aviso : Cores.apagado; anchors.verticalCenter: parent.verticalCenter }
-        Texto { id: rot; x: 54; text: parent.rotulo; anchors.verticalCenter: parent.verticalCenter }
+        Icone { x: 20; width: 20; nome: parent.icone; cor: parent.alerta ? Cores.aviso : Cores.apagado; anchors.verticalCenter: parent.verticalCenter }
+        Texto { id: rot; x: 56; text: parent.rotulo; anchors.verticalCenter: parent.verticalCenter }
         Texto { text: parent.valor; color: parent.alerta ? Cores.aviso : Cores.apagado; width: parent.width - rot.x - rot.implicitWidth - 40; horizontalAlignment: Text.AlignRight; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
     }
     Flickable {
@@ -82,7 +82,7 @@ Pagina {
                     Dado { icone: "user"; rotulo: p.t("Conta", "Account"); valor: p.conta }
                 }
             }
-            Texto { text: p.t("O que muda no disco", "What changes on the disk"); color: Cores.apagado; forte: true; leftPadding: 4 }
+            Texto { text: p.t("O que muda no disco", "What changes on the disk"); color: Cores.apagado; forte: true }
             Cartao {
                 width: parent.width
                 height: mudancas.height + 8
@@ -101,11 +101,11 @@ Pagina {
                         visible: !!p.disco
                         activeFocusOnTab: true
                         Keys.onSpacePressed: p.aberto = !p.aberto
-                        Texto { id: det; x: 54; text: p.t("Detalhes técnicos", "Technical details"); color: parent.activeFocus ? Cores.texto : Cores.apagado; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                        Texto { id: det; x: 56; text: p.t("Detalhes técnicos", "Technical details"); color: parent.activeFocus ? Cores.texto : Cores.apagado; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                         Icone { nome: "chevron-down"; rotation: p.aberto ? 180 : 0; width: 16; cor: Cores.apagado; anchors { left: det.right; leftMargin: 6; verticalCenter: parent.verticalCenter } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.aberto = !p.aberto }
                     }
-                    Text { visible: p.aberto; x: p.disco ? 54 : 20; width: parent.width - x - 20; text: p.tecnico; textFormat: Text.StyledText; wrapMode: Text.WordWrap; color: Cores.apagado; font.family: Cores.letra; font.pixelSize: 13; lineHeight: 1.35; bottomPadding: 14; topPadding: p.disco ? 0 : 12 }
+                    Text { visible: p.aberto; x: p.disco ? 56 : 20; width: parent.width - x - 20; text: p.tecnico; textFormat: Text.StyledText; wrapMode: Text.WordWrap; color: Cores.apagado; font.family: Cores.letra; font.pixelSize: 13; lineHeight: 1.35; bottomPadding: 14; topPadding: p.disco ? 0 : 12 }
                 }
             }
         }

@@ -27,6 +27,7 @@ Window {
     function quando(id) { var p = id.split("_"), d = p[0].split("-"), h = p[1].split("-"); return en ? p[0] + ", " + h[0] + ":" + h[1] : d[2] + "/" + d[1] + "/" + d[0] + ", " + h[0] + ":" + h[1] }
     function procurar() { Ajudante.pedir("/rec/sistemas", null, function (r) { sistemas = r || []; sistema = sistemas.length ? sistemas[0].uuid : ""; tela = sistemas.length ? "senha" : "nenhum" }) }
     function olhar(depois) { Ajudante.pedir("/rec/olhar", null, function (r) { if (r) dados = r; tela = depois }) }
+    function verReinstalar() { Ajudante.pedir("/rec/reinstalar-ver", null, function (r) { if (r) { volta = r; tela = "reinstalar" } }) }
     function fazer(caminho, d) {
         tarefa = ({})
         Ajudante.pedir(caminho, d, function (r) { if (r && r.certo) { tela = "fazendo"; relogio.start() } })
@@ -59,10 +60,10 @@ Window {
         Keys.onReturnPressed: clicado()
         border.width: activeFocus ? 2 : 0
         border.color: Cores.claro
-        Rectangle { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 22; color: Cores.alto; Icone { anchors.centerIn: parent; width: 21; nome: c.icone; cor: c.alerta ? Cores.aviso : Cores.texto } }
+        Rectangle { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 22; color: Cores.alto; Icone { anchors.centerIn: parent; width: 21; nome: c.icone; cor: c.alerta ? Cores.aviso : Cores.texto } }
         Column {
-            x: 78
-            width: parent.width - 96
+            x: 80
+            width: parent.width - 100
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
             Texto { text: c.nome; width: parent.width; forte: true }
@@ -76,9 +77,9 @@ Window {
         property string explica
         width: parent.width
         height: 62
-        Icone { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 20; nome: parent.icone; cor: Cores.apagado }
+        Icone { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 20; nome: parent.icone; cor: Cores.apagado }
         Column {
-            x: 56; width: parent.width - 74; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+            x: 56; width: parent.width - 76; anchors.verticalCenter: parent.verticalCenter; spacing: 3
             Texto { text: nome; width: parent.width }
             Texto { text: explica; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
         }
@@ -87,7 +88,7 @@ Window {
         default property alias itens: col.data
         width: parent.width
         height: Math.min(col.height + 8, corpo.height - 150)
-        Flickable { anchors.fill: parent; anchors.margins: 4; contentHeight: col.height; clip: true; boundsBehavior: Flickable.StopAtBounds; ScrollBar.vertical: ScrollBar {} Column { id: col; width: parent.width } }
+        Flickable { anchors { fill: parent; topMargin: 4; bottomMargin: 4 } contentHeight: col.height; clip: true; boundsBehavior: Flickable.StopAtBounds; ScrollBar.vertical: ScrollBar {} Column { id: col; width: parent.width } }
     }
 
     Item {
@@ -166,7 +167,7 @@ Window {
                 Caminho { icone: "brush-cleaning"; alerta: !!j.dados.cheio; nome: j.t("Liberar espaço", "Free up space"); explica: j.dados.cheio ? j.t("O disco está quase cheio: " + j.gb(j.dados.livre), "The disk is almost full: " + j.gb(j.dados.livre)) : j.t(j.gb(j.dados.livre || 0) + " livres", j.gb(j.dados.livre || 0) + " free"); onClicado: j.tela = "espaco" }
                 Caminho { icone: "wrench"; alerta: !!j.dados.pela_metade; nome: j.t("Consertar o sistema", "Repair the system"); explica: j.dados.pela_metade ? j.t("Uma instalação parou no meio", "An install stopped halfway") : j.t("Pacotes quebrados e menu de ligar", "Broken packages and start menu"); onClicado: j.tela = "consertar" }
                 Caminho { icone: "terminal"; nome: j.t("Terminal", "Terminal"); explica: j.t("Para quem sabe o que vai digitar", "If you know what to type"); onClicado: Ajudante.pedir("/rec/terminal", {}, function () {}) }
-                Caminho { icone: "refresh-cw"; nome: j.t("Reinstalar só o sistema", "Reinstall only the system"); explica: j.t("Mantém arquivos, contas e aplicativos", "Keeps files, accounts and apps"); onClicado: Ajudante.pedir("/rec/reinstalar-ver", null, function (r) { if (r) { j.volta = r; j.tela = "reinstalar" } }) }
+                Caminho { icone: "refresh-cw"; nome: j.t("Reinstalar só o sistema", "Reinstall only the system"); explica: j.t("Mantém arquivos, contas e aplicativos", "Keeps files, accounts and apps"); onClicado: j.verReinstalar() }
             }
 
             // As cópias.
@@ -176,7 +177,7 @@ Window {
                 property string escolha: ""
                 visible: j.tela === "copias" && (j.dados.copias || []).length > 0
                 onVisibleChanged: escolha = visible ? j.dados.copias[0].id : ""
-                Repeater { model: j.dados.copias || []; Linha { required property var modelData; um: true; icone: "history"; titulo: j.quando(modelData.id); detalhe: j.en ? ({ atualizar: "Before an update", voltar: "Before going back" })[modelData.tipo] || modelData.comentario : modelData.comentario; marcado: copias.escolha === modelData.id; onClicado: copias.escolha = modelData.id } }
+                Repeater { model: j.dados.copias || []; Linha { required property var modelData; um: true; icone: "history"; titulo: j.quando(modelData.id); detalhe: j.en ? ({ atualizar: "Before an update", voltar: "Before going back", reinstalar: "Before reinstalling the system" })[modelData.tipo] || modelData.comentario : modelData.comentario; marcado: copias.escolha === modelData.id; onClicado: copias.escolha = modelData.id } }
             }
 
             // Os kernels.
@@ -230,11 +231,13 @@ Window {
                 width: parent.width; height: 6; radius: 3; color: Cores.alto; clip: true
                 Rectangle { width: parent.width / 4; height: 6; radius: 3; color: Cores.claro; SequentialAnimation on x { running: j.tela === "fazendo"; loops: Animation.Infinite; NumberAnimation { from: -180; to: 720; duration: 1600; easing.type: Easing.InOutQuad } } }
             }
+            Texto { visible: j.tela === "fim" && !!j.tarefa.erro && j.tarefa.oque === "consertar"; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; lineHeight: 1.3; font.pixelSize: 14; bottomPadding: 6
+                text: j.t("Se faltou algum pacote, ligue a internet e conserte de novo. Se não resolver, reinstale só o sistema: seus arquivos e aplicativos ficam.", "If a package was missing, connect to the internet and repair again. If that does not help, reinstall only the system: your files and apps stay.") }
             Cartao {
                 visible: j.tela === "fim" && !!j.tarefa.erro
                 width: parent.width
                 height: 220
-                Flickable { anchors.fill: parent; anchors.margins: 16; contentHeight: erro.height; clip: true; Text { id: erro; width: parent.width; text: j.tarefa.erro || ""; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; color: Cores.apagado; font.family: "monospace"; font.pixelSize: 12 } }
+                Flickable { anchors.fill: parent; anchors.margins: 20; contentHeight: erro.height; clip: true; Text { id: erro; width: parent.width; text: j.tarefa.erro || ""; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; color: Cores.apagado; font.family: "monospace"; font.pixelSize: 12 } }
             }
         }
     }
@@ -244,6 +247,7 @@ Window {
         anchors { bottom: parent.bottom; bottomMargin: 28; right: corpo.right }
         spacing: 12
         Pilula { visible: ["copias", "kernels", "espaco", "consertar", "reinstalar"].indexOf(j.tela) >= 0; text: j.t("Voltar", "Back"); onClicked: j.tela = "inicio" }
+        Pilula { visible: j.tela === "fim" && !!j.tarefa.erro && j.tarefa.oque === "consertar"; text: j.t("Reinstalar só o sistema", "Reinstall only the system"); onClicked: j.verReinstalar() }
         Pilula { visible: j.tela === "fim"; text: j.t("Fazer outra coisa", "Do something else"); onClicked: j.olhar("inicio") }
         Pilula { visible: j.tela === "senha" || j.tela === "nenhum"; text: j.t("Desligar", "Turn off"); onClicked: Ajudante.pedir("/rec/reiniciar", { desligar: true }, function () {}) }
         Pilula { visible: j.tela === "senha" || j.tela === "nenhum" || (j.tela === "fim" && !j.tarefa.erro); principal: j.tela === "fim"; text: j.t("Reiniciar", "Restart"); onClicked: Ajudante.pedir("/rec/reiniciar", {}, function () {}) }

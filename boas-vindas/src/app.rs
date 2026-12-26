@@ -73,7 +73,6 @@ pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
     head.append(&detail);
     head.set_margin_top(px(34));
     head.set_margin_bottom(px(18));
-    head.set_margin_start(px(4));
     let body = ui::column(0);
     body.set_margin_bottom(px(8));
     let scroll = gtk::ScrolledWindow::builder()

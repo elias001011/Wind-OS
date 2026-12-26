@@ -51,7 +51,7 @@ fechar() {
     : > "$1/etc/machine-id"
     rm -f "$1/var/lib/dbus/machine-id"
 }
-dentro() { r="$1"; shift; chroot "$r" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive "$@"; }
+dentro() { r="$1"; shift; chroot "$r" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive ${REDE_CA:+https_proxy="${https_proxy:-}" SSL_CERT_FILE=/tmp/ca.crt} "$@"; }
 instalar() { r="$1"; shift; dentro "$r" apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install "$@"; }
 
 passo "Camada sistema"
@@ -97,7 +97,12 @@ dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends inst
 sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
 dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
 # De onde vem cada um, para o instalador mostrar também sem internet.
+# Com os de 32 bits à vista só durante a conferência: a Steam pede, e o sistema só os liga para quem escolher um jogo.
+dentro "$W" dpkg --add-architecture i386
+dentro "$W" apt-get -q update
 dentro "$W" windos-aplicativos conferir
+dentro "$W" dpkg --remove-architecture i386
+dentro "$W" apt-get -q update
 mv "$W/tmp/uic" "$W/etc/initramfs-tools/update-initramfs.conf"
 
 # Os programas que se escolhem no instalador sem internet. Ficam no pendrive como pacotes, fora do sistema que liga:
@@ -106,9 +111,13 @@ passo "Pacotes a mais"
 mkdir -p "$t/iso/pacotes"
 mapfile -t extras < <(dentro "$W" windos-aplicativos pacotes)
 mkdir -p "$W/tmp/vazia/partial"
-dentro "$W" apt-get -q -y -o Dir::Cache::archives=/tmp/vazia --no-install-recommends --print-uris install "${extras[@]}" | awk "/^'/ {print \$2}" > "$t/lista"
-dentro "$W" apt-get -q -y --no-install-recommends --download-only install "${extras[@]}"
+# Os que vêm da página do próprio projeto, já conferidos com a soma que ela publica.
+mkdir "$W/tmp/soltos"
+mapfile -t soltos < <(dentro "$W" windos-aplicativos baixar /tmp/soltos)
+dentro "$W" apt-get -q -y -o Dir::Cache::archives=/tmp/vazia --no-install-recommends --print-uris install "${extras[@]}" "${soltos[@]}" | awk "/^'http/ {print \$2}" > "$t/lista"
+dentro "$W" apt-get -q -y --no-install-recommends --download-only install "${extras[@]}" "${soltos[@]}"
 (cd "$W/var/cache/apt/archives" && xargs -a "$t/lista" cp -t "$t/iso/pacotes")
+for d in "${soltos[@]}"; do cp "$W$d" "$t/iso/pacotes/"; extras+=("$(dpkg-deb -f "$W$d" Package)"); done
 mkdir "$W/tmp/pacotes"; mount --bind "$t/iso/pacotes" "$W/tmp/pacotes"
 dentro "$W" sh -c 'cd /tmp/pacotes && apt-ftparchive packages . > Packages && apt-ftparchive release . > /tmp/Release && mv /tmp/Release .'
 # Cada um tem de entrar sozinho só com o que está aqui.
@@ -125,6 +134,8 @@ abrir "$V"
 dentro "$V" apt-get -q update
 instalar "$V" live-boot live-boot-initramfs-tools
 dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb gparted'
+# O terminal da Recuperação não precisa ficar esperando.
+dentro "$V" systemctl --global disable --quiet foot-server.service foot-server.socket
 # A frase da cópia dos arquivos, do Calamares, sai mal traduzida.
 u=$(find "$V/usr/lib" -path '*calamares/modules/unpackfs/main.py' | head -n 1)
 sed -i 's/_("Filling up filesystems.")/("Copying the system" if libcalamares.globalstorage.value("windos_idioma") == "en" else "Copiando o sistema")/' "$u"

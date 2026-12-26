@@ -31,7 +31,7 @@ class Erro(Exception):
 
 aberto = {}       # o sistema em que a pessoa já entrou com a senha
 erradas = []      # quando foram as últimas senhas erradas
-tarefa = {"andando": False, "passo": "", "linhas": [], "erro": "", "pronto": ""}
+tarefa = {"andando": False, "oque": "", "passo": "", "linhas": [], "erro": "", "pronto": ""}
 trava = threading.Lock()
 
 
@@ -278,11 +278,11 @@ def menu_de_ligar():
     dentro("update-grub")
 
 
-def comecar(funcao, *dados):
+def comecar(funcao, *dados, oque=""):
     with trava:
         if tarefa["andando"]:
             return {"certo": False}
-        tarefa.update(andando=True, passo="", linhas=[], erro="", pronto="")
+        tarefa.update(andando=True, oque=oque, passo="", linhas=[], erro="", pronto="")
 
     def trabalhar():
         try:
@@ -407,7 +407,7 @@ def consertar(_):
         if falhou:
             raise Erro("\n\n".join(falhou))
         return "reiniciar"
-    return comecar(fazer)
+    return comecar(fazer, oque="consertar")
 
 
 def por_partida():

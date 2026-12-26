@@ -95,11 +95,11 @@ def aplicativos(_):
     ja = {a["id"] for a in lista}
     for nome, app in json.loads(CATALOGO.read_text()).items():
         o = next((o for o in app["origens"] if o["disponivel"]), None)
-        if nome not in ja and not app["offline"] and app["grupo"] != "basico" and o:
+        if nome not in ja and not app["offline"] and app["grupo"] not in ("basico", "driver") and o:
             lista.append({"id": nome, "origem": o, "rede": True, "completa": False} | {c: app[c] for c in ("nome", "funcao", "icone", "offline")})
     if Path("/usr/bin/windos-windows").exists():
         lista.append({"id": "proton", "origem": {"tipo": "site", "ocupa": PROTON}, "rede": True, "offline": False, "completa": False, "nome": "Proton",
-                      "funcao": {"pt": "Rodar programas de Windows", "en": "Run Windows apps"}, "icone": icone_do("windos-windows")})
+                      "funcao": {"pt": "Programas de Windows", "en": "Windows apps"}, "icone": icone_do("io.github.elias001011.WindOS.Windows")})
     return lista
 
 

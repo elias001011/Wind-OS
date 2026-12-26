@@ -1,8 +1,8 @@
 /* Só o que esta janela tem de diferente do estilo comum da Wind, que vem da wind-ui. Medidas para uma tela de 1080 linhas. */
 .page-title { font-size: 24px; font-weight: 600; }
 .page-detail { font-size: 15px; font-weight: 400; color: var(--w-dim); margin-top: 6px; }
-.set-head, .set-head:first-child { margin: 20px 4px 10px; }
-.set-note { margin: 10px 4px 0; }
+.set-head, .set-head:first-child { margin: 20px 0 10px; }
+.set-note { margin: 10px 0 0; }
 .set-note.flat { margin: 0; }
 .warn { color: var(--w-alert); }
 .set-buttons { margin: 18px 18px 0; }
@@ -16,7 +16,7 @@
 .pill-button.strong { font-weight: 600; }
 .pill-button.small { min-height: 34px; padding: 0 14px; font-size: 14px; }
 .pill-button:disabled { opacity: 0.45; }
-.quiet { min-height: 42px; padding: 0 14px; border-radius: 99px; color: var(--w-dim); }
+.quiet { min-height: 42px; margin-left: -14px; padding: 0 14px; border-radius: 99px; color: var(--w-dim); }
 .quiet:hover { background-color: var(--w-up); color: var(--w-fg); }
 button:focus-visible { outline-offset: 2px; }
 

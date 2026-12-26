@@ -43,8 +43,9 @@ Rectangle {
         if (passo === 3 && tela !== "inicio") reabrir(aMao ? "disco" : "inicio")
         else ViewManager.back()
     }
+    // As páginas ficam 9 px para dentro da janela, e os botões terminam junto com os cartões delas.
     RowLayout {
-        anchors { fill: parent; leftMargin: 56; rightMargin: 56; bottomMargin: 20; topMargin: 2 }
+        anchors { fill: parent; leftMargin: 65; rightMargin: 65; bottomMargin: 20; topMargin: 2 }
         spacing: 12
         Item { Layout.fillWidth: true }
         Botao {

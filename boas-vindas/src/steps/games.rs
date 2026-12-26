@@ -10,7 +10,7 @@ use std::rc::Rc;
 use wind_ui::i18n::tr;
 
 /// Os ícones de verdade dos aplicativos, um conjunto só para o sistema inteiro, pelo nome no catálogo.
-const ICONS: &str = "/usr/share/windos/catalogo/icones";
+const ICONS: &str = "/usr/share/windos/icones";
 
 /// O mesmo lado dos desenhos neutros (`.tile`).
 const SIZE: i32 = 38;

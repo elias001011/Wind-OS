@@ -58,7 +58,7 @@ Pagina {
                 Repeater {
                     id: faltas
                     model: config.unsatisfiedRequirements
-                    Row { required property string negatedText; required property bool mandatory; visible: mandatory; spacing: 14; Icone { nome: "triangle-alert"; cor: Cores.aviso } Texto { text: negatedText; width: impede.width - 40; wrapMode: Text.WordWrap } }
+                    Row { required property string negatedText; required property bool mandatory; visible: mandatory; spacing: 16; Icone { nome: "triangle-alert"; width: 20; cor: Cores.aviso } Texto { text: negatedText; width: impede.width - 40; wrapMode: Text.WordWrap } }
                 }
             }
         }
@@ -73,7 +73,7 @@ Pagina {
                 Linha { icone: "languages"; titulo: "English"; um: true; marcado: p.en; onClicado: p.idioma("en") }
             }
         }
-        Texto { text: p.t("Teclado", "Keyboard"); color: Cores.apagado; forte: true; leftPadding: 4 }
+        Texto { text: p.t("Teclado", "Keyboard"); color: Cores.apagado; forte: true }
         Cartao {
             width: parent.width
             height: l2.height + 8
@@ -104,7 +104,7 @@ Pagina {
                 width: (parent.width - 14) / 2
                 model: p.fusos
                 antes: p.t("Fuso: ", "Time zone: ")
-                nome: function (z) { return z.split("/").slice(1).reverse().join(", ").replace(/_/g, " ") }
+                nome: function (z) { var n = z.split("/").slice(1).reverse().join(", ").replace(/_/g, " "); return ({ "Sao Paulo": "São Paulo", "Belem": "Belém", "Cuiaba": "Cuiabá", "Maceio": "Maceió", "Santarem": "Santarém", "Eirunepe": "Eirunepé", "Araguaina": "Araguaína" })[n] || n }
                 onActivated: { p.fuso = currentText; p.guardar() }
             }
         }

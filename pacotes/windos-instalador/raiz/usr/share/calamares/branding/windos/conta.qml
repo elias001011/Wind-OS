@@ -17,8 +17,8 @@ Pagina {
         config.setFullName(n)
         if (!contaPropria) config.setLoginName(n.trim().split(/\s+/)[0].normalize("NFD").replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase().replace(/^[^a-z_]+/, "").slice(0, 31))
     }
-    component Rotulo: Texto { color: Cores.apagado; forte: true; font.pixelSize: 13; leftPadding: 4 }
-    component Erro: Texto { visible: text; color: Cores.aviso; font.pixelSize: 13; leftPadding: 4; wrapMode: Text.WordWrap }
+    component Rotulo: Texto { color: Cores.apagado; forte: true; font.pixelSize: 13 }
+    component Erro: Texto { visible: text; color: Cores.aviso; font.pixelSize: 13; wrapMode: Text.WordWrap }
     Column {
         width: parent.width
         spacing: 8

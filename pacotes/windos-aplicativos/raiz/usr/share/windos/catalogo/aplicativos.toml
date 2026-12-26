@@ -8,6 +8,8 @@
 #   preferida    qual vem marcada quando existe nos dois: "apt" (o padrão) ou "flatpak"
 #   repositorio  repositório do próprio fabricante, descrito em repositorios/<nome>.toml. Sem isso, o pacote apt tem de
 #                vir do Debian: se aparecer em outro lugar, a conferência falha
+#   github       a página do projeto, quando o .deb vem direto dela; "arquivo" é o nome dele e "somas" o da lista de
+#                somas que o confere, os dois na mesma página. Vale a última versão estável. Quem atualiza é o próprio aplicativo
 #   completo     instala também o que o pacote recomenda
 #   i386         precisa dos pacotes de 32 bits
 #   icone        o nome do ícone no tema. O que o tema não tem está em ../icones, com o nome daqui
@@ -107,6 +109,14 @@ nome = "KDE Connect"
 funcao = { pt = "Celular no computador", en = "Your phone on the computer" }
 apt = ["kdeconnect"]
 
+[impressoras]
+grupo = "basico"
+nome = { pt = "Impressoras", en = "Printers" }
+funcao = { pt = "Por cabo ou pela rede", en = "Over USB or network" }
+icone = "printer"
+apt = ["system-config-printer", "cups", "cups-client", "cups-filters", "ipp-usb", "avahi-daemon"]
+dormir = ["cups.service", "cups.path", "avahi-daemon.service"]
+
 # Mais programas: vão no pendrive e entram na instalação "Completa". Na "Essencial" ficam desmarcados.
 
 [escritorio]
@@ -143,6 +153,16 @@ apt = ["rhythmbox"]
 flatpak = "org.gnome.Rhythmbox3"
 offline = true
 
+[zenify]
+grupo = "midia"
+nome = "Zenify"
+funcao = { pt = "Música da internet", en = "Streaming music" }
+apt = ["zenify"]
+github = "elias001011/Zenify"
+arquivo = "Zenify-linux-x64.deb"
+somas = "SHA256SUMS.txt"
+offline = true
+
 [camera]
 grupo = "midia"
 nome = { pt = "Câmera", en = "Camera" }
@@ -159,15 +179,6 @@ funcao = { pt = "Digitalizar papéis", en = "Scan documents" }
 icone = "org.gnome.SimpleScan"
 apt = ["simple-scan"]
 flatpak = "org.gnome.SimpleScan"
-offline = true
-
-[impressoras]
-grupo = "trabalho"
-nome = { pt = "Impressoras", en = "Printers" }
-funcao = { pt = "Por cabo ou pela rede", en = "Over USB or network" }
-icone = "printer"
-apt = ["system-config-printer", "cups", "cups-client", "cups-filters", "ipp-usb", "avahi-daemon"]
-dormir = ["cups.service", "cups.path", "avahi-daemon.service"]
 offline = true
 
 [remoto]
@@ -272,6 +283,15 @@ funcao = { pt = "FPS e temperatura na tela", en = "FPS and temperature on screen
 apt = ["mangohud", "mangohud:i386"]
 i386 = true
 
+[linuxtoys]
+grupo = "sistema"
+nome = "LinuxToys"
+funcao = { pt = "Ajustes e programas", en = "Tweaks and apps" }
+apt = ["linuxtoys"]
+github = "psygreg/linuxtoys"
+arquivo = "linuxtoys_{versao}-1_amd64.deb"
+somas = "sha256sums.txt"
+
 [discord]
 grupo = "internet"
 nome = "Discord"
@@ -291,3 +311,17 @@ nome = "GIMP"
 funcao = { pt = "Editar imagens", en = "Image editor" }
 apt = ["gimp"]
 flatpak = "org.gimp.GIMP"
+
+# Drivers: não aparecem em lista nenhuma. As boas-vindas oferecem só ao computador que tem a peça e ainda não a usa.
+
+[nvidia]
+grupo = "driver"
+nome = { pt = "Driver da NVIDIA", en = "NVIDIA driver" }
+funcao = { pt = "Experimental", en = "Experimental" }
+apt = ["nvidia-driver", "linux-headers-amd64"]
+
+[broadcom]
+grupo = "driver"
+nome = { pt = "Driver do Wi-Fi Broadcom", en = "Broadcom Wi-Fi driver" }
+funcao = { pt = "Para placas antigas", en = "For older cards" }
+apt = ["broadcom-sta-dkms", "linux-headers-amd64"]

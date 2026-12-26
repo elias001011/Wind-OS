@@ -93,9 +93,9 @@ Pagina {
                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.SplitHCursor; onPressed: function (m) { barra.por(m.x - 6) } onPositionChanged: function (m) { barra.por(m.x - 6) } }
                 }
                 Row {
-                    spacing: 12
-                    Icone { nome: "triangle-alert"; cor: Cores.aviso }
-                    Texto { width: barra.width - 30; wrapMode: Text.WordWrap; font.pixelSize: 13; lineHeight: 1.3
+                    spacing: 16
+                    Icone { nome: "triangle-alert"; width: 20; cor: Cores.aviso }
+                    Texto { width: barra.width - 36; wrapMode: Text.WordWrap; font.pixelSize: 13; lineHeight: 1.3
                         text: p.t("Antes: faça uma cópia do que importa e desligue o Windows por completo.", "First: back up what matters and shut Windows down completely.") }
                 }
             }
@@ -113,9 +113,9 @@ Pagina {
             Row {
                 visible: !!p.d && p.d.cabe && !p.d.vazio
                 width: parent.width
-                spacing: 12
-                Icone { nome: "triangle-alert"; cor: Cores.aviso }
-                Texto { width: parent.width - 30; wrapMode: Text.WordWrap; font.pixelSize: 13; lineHeight: 1.3
+                spacing: 16
+                Icone { nome: "triangle-alert"; width: 20; cor: Cores.aviso }
+                Texto { width: parent.width - 36; wrapMode: Text.WordWrap; font.pixelSize: 13; lineHeight: 1.3
                     text: p.t("O Trazer arquivos só funciona com o disco antigo intacto. Depois de apagar, só dá para recuperar de uma cópia sua em outro lugar.", "Bring files over only works with the old disk intact. After erasing, you can only recover from a copy you kept somewhere else.") }
             }
         }

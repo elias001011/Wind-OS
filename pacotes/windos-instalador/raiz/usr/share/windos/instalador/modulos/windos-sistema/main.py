@@ -62,7 +62,7 @@ def do_pendrive(raiz, catalogo):
     subprocess.run(["mount", "--bind", "/run/live/medium/pacotes", str(pasta)], check=True)
     try:
         dizer("Instalando os programas a mais", "Installing the extra apps", 0.25)
-        dentro("windos-aplicativos", "instalar", "--pendrive", "/run/windos-pacotes", *(f"{n}:debian" for n in mais))
+        dentro("windos-aplicativos", "instalar", "--pendrive", "/run/windos-pacotes", *mais)
         return []
     except subprocess.CalledProcessError as e:
         warning(f"windos: não consegui instalar {mais}: {por_que(e)}")
@@ -125,6 +125,14 @@ def da_internet(raiz, catalogo):
                         dentro(*como_a_pessoa("windos-windows", "preparar", "heroic"))
                     except subprocess.CalledProcessError as e:
                         warning(f"windos: heroic: {por_que(e)}")
+        # Quem vem da página do próprio projeto já entrou pelo pendrive. Aqui troca pela última versão, se der.
+        for nome in (gs.value("windos_mais") or "").split():
+            if any(o.get("projeto") for o in catalogo.get(nome, {}).get("origens", [])):
+                try:
+                    dizer(f"Instalando {catalogo[nome]['nome']}", f"Installing {catalogo[nome]['nome']}", 0.86)
+                    dentro("windos-aplicativos", "instalar", nome)
+                except subprocess.CalledProcessError as e:
+                    warning(f"windos: {nome}: {por_que(e)}")
         dentro("apt-get", "-q", "clean")
     finally:
         subprocess.run(["umount", str(nomes)], check=False)
@@ -221,7 +229,7 @@ def sistema():
             warning(f"windos: não consegui tirar {pacotes}: {e}")
     # A fonte do fabricante só fica com o aplicativo dele.
     def fontes(nomes):
-        return {o["arquivo"] for n in nomes if n in catalogo for o in catalogo[n]["origens"] if o["tipo"] == "site"}
+        return {o["arquivo"] for n in nomes if n in catalogo for o in catalogo[n]["origens"] if o.get("arquivo")}
     for arquivo in fontes(fora) - fontes({n for n, a in catalogo.items() if a["marcado"]} - fora):
         (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
     libcalamares.job.setprogress(0.2)

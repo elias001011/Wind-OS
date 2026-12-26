@@ -28,5 +28,5 @@ Cartao {
         Texto { text: o.texto; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
     }
     Marca { visible: o.pode; um: true; marcado: o.escolhido; anchors { right: parent.right; rightMargin: 20 } y: 22 }
-    Item { id: extra; visible: o.escolhido; x: 22; y: 72; width: parent.width - 44; height: childrenRect.height }
+    Item { id: extra; visible: o.escolhido; x: 20; y: 72; width: parent.width - 40; height: childrenRect.height }
 }

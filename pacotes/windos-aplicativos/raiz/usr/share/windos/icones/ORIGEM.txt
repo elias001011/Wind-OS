@@ -8,9 +8,12 @@ torrent     qBittorrent      pacote qbittorrent, do Debian
 remoto      Remmina          pacote remmina-common, do Debian
 fontes      Fontes           pacote gnome-font-viewer, do Debian
 monitor     Resources        pacote resources, do Debian
+mangohud    MangoHud         pacote mangohud, do Debian (MIT)
 steam       Steam            dados do Flathub, com.valvesoftware.Steam
 heroic      Heroic           dados do Flathub, com.heroicgameslauncher.hgl
 lutris      Lutris           dados do Flathub, net.lutris.Lutris
 discord     Discord          dados do Flathub, com.discordapp.Discord
 gravar      OBS Studio       dados do Flathub, com.obsproject.Studio
 imagens     GIMP             dados do Flathub, org.gimp.GIMP
+zenify      Zenify           assets/icons/ic_launcher.png, de elias001011/Zenify (GPL-3.0)
+linuxtoys   LinuxToys        p3/app/icons/linuxtoys.svg, de psygreg/linuxtoys, commit 1fb3d739 (GPL-3.0)

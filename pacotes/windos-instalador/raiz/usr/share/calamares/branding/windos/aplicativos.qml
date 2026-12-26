@@ -17,6 +17,12 @@ Pagina {
     readonly property var mais: apps.filter(function (a) { return a.offline })
     readonly property var daRede: comRede ? apps.filter(function (a) { return a.rede }) : []
     readonly property var todos: basicos.concat(mais, daRede)
+    // Quem vem da página do próprio projeto não passa pela página Atualizações.
+    readonly property string sozinhos: {
+        var n = todos.filter(function (a) { return a.origem.projeto }).map(function (a) { return deIdioma(a.nome) })
+        return !n.length ? "" : n.length === 1 ? t(n[0] + " se atualiza por conta própria. Os outros, em Configurações, Atualizações.", n[0] + " updates itself. The others update in Settings, Updates.")
+            : t(n.join(" e ") + " se atualizam por conta própria. Os outros, em Configurações, Atualizações.", n.join(" and ") + " update themselves. The others update in Settings, Updates.")
+    }
     readonly property string perfil: igual(false) ? "essencial" : igual(true) ? "completa" : ""
     function deIdioma(x) { return typeof x === "string" ? x : en ? x.en : x.pt }
     function tamanho(n) { return (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB").replace(".", en ? "." : ",") }
@@ -59,14 +65,14 @@ Pagina {
         activeFocusOnTab: true
         Keys.onSpacePressed: p.usar(completa)
         Column {
-            x: 18
+            x: 20
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Texto { text: f.nome; forte: true }
             Texto { text: f.explica; width: f.width - 70; color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
         }
         Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: f.activeFocus && !f.escolhido ? 2 : 0; border.color: Cores.apagado }
-        Marca { um: true; marcado: f.escolhido; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
+        Marca { um: true; marcado: f.escolhido; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.usar(f.completa) }
     }
     component Aplicativo: Cartao {
@@ -81,28 +87,28 @@ Pagina {
         border.width: activeFocus ? 2 : 0
         border.color: Cores.apagado
         // O ícone de verdade, o mesmo do menu e da barra. Sem ícone, um neutro.
-        Image { visible: !!a.modelData.icone; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; sourceSize: Qt.size(76, 76); smooth: true; mipmap: true; asynchronous: true; opacity: a.dentro ? 1 : 0.45; source: a.modelData.icone ? "file://" + a.modelData.icone : "" }
-        Icone { visible: !a.modelData.icone; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 26; nome: "package"; cor: Cores.apagado }
+        Image { visible: !!a.modelData.icone; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; sourceSize: Qt.size(76, 76); smooth: true; mipmap: true; asynchronous: true; opacity: a.dentro ? 1 : 0.45; source: a.modelData.icone ? "file://" + a.modelData.icone : "" }
+        Icone { visible: !a.modelData.icone; x: 22; anchors.verticalCenter: parent.verticalCenter; width: 26; nome: "package"; cor: Cores.apagado }
         Column {
-            x: 66
+            x: 68
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
-            Texto { text: p.deIdioma(a.modelData.nome); width: a.width - 110; opacity: a.dentro ? 1 : 0.6 }
+            Texto { text: p.deIdioma(a.modelData.nome); width: a.width - 122; opacity: a.dentro ? 1 : 0.6 }
             Row {
                 spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(a.modelData.origem.tipo); anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 190); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
+                Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 196); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
                 Texto { text: p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Normal }
             }
         }
-        Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
+        Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.trocar(a.modelData.id) }
     }
     component Titulo: Item {
         property string texto
         width: p.corpo.width
         height: 26
-        Texto { x: 4; anchors.bottom: parent.bottom; text: parent.texto; color: Cores.apagado; forte: true; font.pixelSize: 13 }
+        Texto { anchors.bottom: parent.bottom; text: parent.texto; color: Cores.apagado; forte: true; font.pixelSize: 13 }
     }
 
     Row {
@@ -134,12 +140,13 @@ Pagina {
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.mais; Aplicativo {} } }
             Titulo { visible: p.daRede.length > 0; texto: p.t("Da internet, baixados na instalação", "From the internet, downloaded while installing") }
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.daRede; Aplicativo {} } }
+            Texto { visible: !!text; text: p.sozinhos; width: p.corpo.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; topPadding: 4; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3 }
             Item { width: 1; height: 2 }
         }
     }
     Row {
         id: rodape
-        anchors { bottom: parent.bottom; left: parent.left; leftMargin: 4 }
+        anchors { bottom: parent.bottom; left: parent.left }
         spacing: 18
         Texto { text: p.t(p.quantos(p.todos) + " de " + p.todos.length + " marcados, " + p.tamanho(p.soma(p.todos)), p.quantos(p.todos) + " of " + p.todos.length + " selected, " + p.tamanho(p.soma(p.todos))); font.pixelSize: 13 }
         Repeater {

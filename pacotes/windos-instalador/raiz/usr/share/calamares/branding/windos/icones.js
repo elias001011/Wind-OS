@@ -60,6 +60,7 @@ var desenhos = {
     "rotate-cw": "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' /><path d='M21 3v5h-5' />",
     "plus": "<path d='M5 12h14' /><path d='M12 5v14' />",
     "layout-dashboard": "<rect width='7' height='9' x='3' y='3' rx='1' /><rect width='7' height='5' x='14' y='3' rx='1' /><rect width='7' height='9' x='14' y='12' rx='1' /><rect width='7' height='5' x='3' y='16' rx='1' />",
+    "ethernet-port": "<path d='M10 8v1' /> <path d='M14 8v1' /> <path d='M18 8v1' /> <path d='M19 17a2 2 0 0 0-1.765 1.059l-.47.882A2 2 0 0 1 15 20H9a2 2 0 0 1-1.765-1.059l-.47-.882A2 2 0 0 0 5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2z' /> <path d='M6 8v1' />",
     "monitor": "<rect width='20' height='14' x='2' y='3' rx='2' /><line x1='8' x2='16' y1='21' y2='21' /><line x1='12' x2='12' y1='17' y2='21' />",
     "signal": "<path d='M2 20h.01' /><path d='M7 20v-4' /><path d='M12 20v-8' /><path d='M17 20V8' /><path d='M22 4v16' />",
     "search": "<path d='m21 21-4.34-4.34' /><circle cx='11' cy='11' r='8' />",

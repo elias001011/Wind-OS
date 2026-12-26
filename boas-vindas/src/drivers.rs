@@ -45,9 +45,18 @@ pub fn missing() -> Vec<Missing> {
     let plugin =
         |n: &str| ["x86_64-linux-gnu", "aarch64-linux-gnu"].iter().any(|a| Path::new(&format!("/usr/lib/{a}/gstreamer-1.0/{n}")).exists());
     let mut all = which(&devices(Path::new("/sys/bus/pci/devices")), plugin("libgstlibav.so"));
+    // Com o Secure Boot ligado, estes dois drivers entram e não abrem: não têm a assinatura que ele pede.
+    let secure = secure_boot(Path::new("/sys/firmware/efi/efivars"));
+    all.retain(|m| !(secure && [NVIDIA.id, BROADCOM.id].contains(&m.id)));
     // Só oferece o que o sistema sabe instalar.
     all.retain(|m| crate::apps::has(m.id));
     all
+}
+
+fn secure_boot(vars: &Path) -> bool {
+    let all = fs::read_dir(vars).into_iter().flatten().flatten();
+    let one = all.map(|f| f.path()).find(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("SecureBoot-")));
+    one.and_then(|p| fs::read(p).ok()).is_some_and(|b| b.last() == Some(&1))
 }
 
 fn which(all: &[Device], codecs: bool) -> Vec<Missing> {

@@ -3,7 +3,7 @@ componentName: windos
 welcomeStyleCalamares: false
 welcomeExpandingLogo: false
 windowExpanding: normal
-windowSize: 1000px,730px
+windowSize: 1000px,640px
 windowPlacement: center
 sidebar: qml,left
 navigation: qml,bottom

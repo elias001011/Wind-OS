@@ -7,8 +7,8 @@ TextField {
     property bool senha: false
     property bool mostrar: false
     height: 44
-    leftPadding: 16
-    rightPadding: senha ? 46 : 16
+    leftPadding: 20
+    rightPadding: senha ? 50 : 20
     font.family: Cores.letra
     font.pixelSize: 14
     color: Cores.texto
@@ -22,7 +22,7 @@ TextField {
         visible: c.senha
         nome: c.mostrar ? "eye-off" : "eye"
         cor: Cores.apagado
-        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+        anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
         MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: c.mostrar = !c.mostrar }
     }
 }

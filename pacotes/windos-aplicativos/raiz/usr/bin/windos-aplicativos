@@ -6,23 +6,27 @@
   windos-aplicativos instalar NOME[:ORIGEM]...     instala (administrador); ORIGEM é debian, site ou flathub
   windos-aplicativos instalar --basicos [--sem NOME]...
   windos-aplicativos pacotes                       os pacotes do apt que vão no pendrive, um por linha
+  windos-aplicativos baixar PASTA                  os que vão no pendrive e vêm da página do próprio projeto
 
 "instalar --pendrive PASTA" usa só os pacotes dessa pasta, sem internet. É o que o instalador faz.
 
 "listar" usa o que a última conferência guardou, então funciona sem internet.
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import tomllib
+import urllib.request
 from pathlib import Path
 
 DADOS = Path(os.environ.get("WINDOS_DADOS", "/usr/share/windos"))
 GUARDADO = Path(os.environ.get("WINDOS_GUARDADO", "/var/lib/windos/catalogo.json"))
 FONTES = Path("/etc/apt/sources.list.d")
-GRUPOS = ["basico", "jogos", "internet", "trabalho", "midia", "sistema"]
+GRUPOS = ["basico", "jogos", "internet", "trabalho", "midia", "sistema", "driver"]
 TEMA = Path("/usr/share/icons/Yaru/256x256")
 
 
@@ -92,6 +96,41 @@ def do_apt(app, cache):
     }
 
 
+def baixar(app, pasta):
+    """O .deb da última versão estável, da página do projeto no GitHub, conferido com a soma que ela publica."""
+    pagina = f"https://github.com/{app['github']}/releases"
+    abrir = lambda endereco: urllib.request.urlopen(endereco, timeout=60)
+    try:
+        # "latest" leva à última estável; as de teste ficam de fora.
+        versao = abrir(f"{pagina}/latest").geturl().rsplit("/", 1)[1]
+        arquivo = app["arquivo"].replace("{versao}", versao.removeprefix("v"))
+        linhas = abrir(f"{pagina}/download/{versao}/{app['somas']}").read().decode().splitlines()
+        somas = {l.split()[1].lstrip("*"): l.split()[0] for l in linhas if len(l.split()) == 2}
+        dados = abrir(f"{pagina}/download/{versao}/{arquivo}").read()
+    except (OSError, ValueError) as e:
+        raise Erro(f"{app['nome']}: a página do projeto não respondeu ({e})")
+    if hashlib.sha256(dados).hexdigest() != somas.get(arquivo):
+        raise Erro(f"{app['nome']}: o arquivo baixado não confere com a soma publicada")
+    destino = Path(pasta) / arquivo
+    destino.write_bytes(dados)
+    nome = subprocess.run(["dpkg-deb", "-f", destino, "Package"], capture_output=True, text=True).stdout.strip()
+    if [nome] != app["apt"]:
+        raise Erro(f"{app['nome']}: o pacote baixado é outro ({nome})")
+    return destino
+
+
+def do_projeto(app):
+    """A origem de quem vem da página do próprio projeto, sem repositório: quem o atualiza é ele mesmo."""
+    selo = {"tipo": "site", "selo": "Site oficial", "site": f"github.com/{app['github']}", "projeto": True}
+    with tempfile.TemporaryDirectory() as t:
+        try:
+            deb = baixar(app, t)
+        except Erro as e:
+            return selo | {"disponivel": False, "motivo": str(e)}
+        campo = lambda c: subprocess.run(["dpkg-deb", "-f", deb, c], capture_output=True, text=True).stdout.strip()
+        return selo | {"disponivel": True, "pacotes": app["apt"], "versao": campo("Version"), "baixa": deb.stat().st_size, "ocupa": int(campo("Installed-Size")) * 1024}
+
+
 def icone(nome, app):
     """O ícone real: o do tema, igual ao do menu e da barra, ou o do próprio projeto. Sem nenhum, None."""
     if "icone" in app:
@@ -135,7 +174,9 @@ def conferir():
     problemas = []
     for nome, app in ler_catalogo().items():
         origens = []
-        if "apt" in app:
+        if "github" in app:
+            origens.append(do_projeto(app))
+        elif "apt" in app:
             try:
                 origens.append(do_apt(app, cache))
             except Erro as e:
@@ -229,7 +270,7 @@ def escolher(pedidos, catalogo):
         if nome not in catalogo:
             raise Erro(f"Não existe \"{nome}\" no catálogo.")
         app = catalogo[nome]
-        tem = ([("site" if "repositorio" in app else "debian")] if "apt" in app else []) + (["flathub"] if "flatpak" in app else [])
+        tem = ([("site" if "repositorio" in app or "github" in app else "debian")] if "apt" in app else []) + (["flathub"] if "flatpak" in app else [])
         if app.get("preferida") == "flatpak":
             tem.reverse()
         if origem and origem not in tem:
@@ -259,6 +300,12 @@ def instalar(escolhas, catalogo, pendrive=None):
             mudou = True
     if mudou or pendrive:
         rodar(*apt, "update")
+    if not pendrive:
+        # Do projeto, sem repositório: o arquivo baixado e conferido entra pelo apt, com o que ele precisa.
+        for nome in [n for n, a in do_apt.items() if "github" in a]:
+            app = do_apt.pop(nome)
+            with tempfile.TemporaryDirectory() as t:
+                rodar(*apt, "-y", "--no-install-recommends", "install", str(baixar(app, t)))
     # Só o que está escrito no catálogo, sem os recomendados: é o que deixa a lista curta.
     for completo in (False, True):
         pacotes = [p for a in do_apt.values() if a.get("completo", False) == completo for p in a["apt"]]
@@ -288,6 +335,7 @@ def main():
     i.add_argument("--sem", action="append", default=[])
     i.add_argument("--pendrive", metavar="PASTA")
     s.add_parser("pacotes")
+    s.add_parser("baixar").add_argument("pasta")
     a = p.parse_args()
     idioma = "pt" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")).startswith("pt") else "en"
 
@@ -299,7 +347,12 @@ def main():
             mostrar(lista, a.grupo, idioma)
         return
     if a.acao == "pacotes":
-        print("\n".join(p for x in ler_catalogo().values() if x.get("offline") for p in x["apt"]))
+        print("\n".join(p for x in ler_catalogo().values() if x.get("offline") and "github" not in x for p in x["apt"]))
+        return
+    if a.acao == "baixar":
+        for x in ler_catalogo().values():
+            if x.get("offline") and "github" in x:
+                print(baixar(x, a.pasta))
         return
     if os.geteuid():
         raise Erro(f"Rode com sudo: sudo windos-aplicativos {a.acao}")

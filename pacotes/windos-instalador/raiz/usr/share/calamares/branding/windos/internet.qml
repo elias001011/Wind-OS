@@ -62,7 +62,7 @@ Pagina {
                     required property var modelData
                     width: lista.width
                     Linha {
-                        icone: r.modelData.cabo ? "monitor" : "wifi"
+                        icone: r.modelData.cabo ? "ethernet-port" : "wifi"
                         titulo: r.modelData.nome || p.t("Cabo de rede", "Wired network")
                         detalhe: r.modelData.usando ? p.t("Conectado", "Connected") : ""
                         marcavel: r.modelData.usando
@@ -82,8 +82,8 @@ Pagina {
                 }
             }
         }
-        Texto { visible: p.erro; text: p.erro; color: Cores.aviso; leftPadding: 4 }
-        Texto { text: p.ligado ? p.t("Com internet, você também escolhe", "With internet, you can also choose") : p.t("Sem internet, a instalação é a básica", "Without internet, you get the basic installation"); color: Cores.apagado; forte: true; leftPadding: 4 }
+        Texto { visible: p.erro; text: p.erro; color: Cores.aviso }
+        Texto { text: p.ligado ? p.t("Com internet, você também escolhe", "With internet, you can also choose") : p.t("Sem internet, a instalação é a básica", "Without internet, you get the basic installation"); color: Cores.apagado; forte: true }
         Cartao {
             visible: p.ligado
             width: parent.width
@@ -114,7 +114,7 @@ Pagina {
             nome: function (x) { var a = p.pc.ambientes.filter(function (y) { return y.id === x })[0]; return a ? a.nome + p.t(", baixa ", ", downloads ") + Math.round(a.baixa / 1e6) + " MB" : p.t("Wind, já está no pendrive", "Wind, already on this drive") }
             onActivated: { p.ambiente = currentText; p.guardar() }
         }
-        Texto { visible: p.ligado; text: p.t("Os programas extras aparecem na próxima tela. Vídeos e músicas já tocam: os codecs vêm no sistema.", "Extra apps are on the next screen. Video and music already play: the codecs come with the system."); width: parent.width; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; leftPadding: 4; lineHeight: 1.3 }
+        Texto { visible: p.ligado; text: p.t("Os programas extras aparecem na próxima tela. Vídeos e músicas já tocam: os codecs vêm no sistema.", "Extra apps are on the next screen. Video and music already play: the codecs come with the system."); width: parent.width; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3 }
         Cartao {
             visible: !p.ligado
             width: parent.width
@@ -125,10 +125,10 @@ Pagina {
                 y: 18
                 width: parent.width - 40
                 spacing: 13
-                Row { spacing: 14; Icone { nome: "check" } Texto { text: p.t("A Wind e os aplicativos básicos, que já estão no pendrive", "Wind and the basic apps, already on this drive") } }
+                Row { spacing: 16; Icone { nome: "check"; width: 20 } Texto { text: p.t("A Wind e os aplicativos básicos, que já estão no pendrive", "Wind and the basic apps, already on this drive") } }
                 Repeater {
                     model: [p.t("Aplicativos extras, como Steam e Discord", "Extra apps, like Steam and Discord"), p.t("Atualizações do sistema", "System updates")]
-                    Row { required property string modelData; spacing: 14; Icone { nome: "clock"; cor: Cores.aviso } Texto { text: modelData + p.t(": depois, já no sistema instalado", ": later, on the installed system"); color: Cores.apagado } }
+                    Row { required property string modelData; spacing: 16; Icone { nome: "clock"; width: 20; cor: Cores.aviso } Texto { text: modelData + p.t(": depois, já no sistema instalado", ": later, on the installed system"); color: Cores.apagado } }
                 }
             }
         }

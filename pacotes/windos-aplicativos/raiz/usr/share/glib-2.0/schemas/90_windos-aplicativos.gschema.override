@@ -1,0 +1,4 @@
+# A loja não baixa atualizações sozinha nem avisa delas: quem cuida disso é a página Atualizações, quando a pessoa pede.
+[org.gnome.software]
+download-updates=false
+download-updates-notify=false
