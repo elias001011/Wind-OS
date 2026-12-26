@@ -4,7 +4,7 @@ Para os outros vale o ícone do tema, o mesmo do menu e da barra. Marcas e desen
 navegador   Brave Origin     pacote brave-origin, da Brave Software
 celular     KDE Connect      pacote kdeconnect, do Debian
 email       Thunderbird      pacote thunderbird, do Debian
-torrent     qBittorrent      pacote qbittorrent, do Debian
+torrent     Transmission     pacote transmission-common, do Debian (GPL)
 remoto      Remmina          pacote remmina-common, do Debian
 fontes      Fontes           pacote gnome-font-viewer, do Debian
 monitor     Resources        pacote resources, do Debian

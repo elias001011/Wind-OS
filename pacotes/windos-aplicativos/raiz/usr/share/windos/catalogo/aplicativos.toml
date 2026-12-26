@@ -144,10 +144,10 @@ offline = true
 
 [torrent]
 grupo = "internet"
-nome = "qBittorrent"
+nome = "Transmission"
 funcao = { pt = "Baixar torrents", en = "Torrent downloads" }
-apt = ["qbittorrent"]
-flatpak = "org.qbittorrent.qBittorrent"
+apt = ["transmission-gtk"]
+flatpak = "com.transmissionbt.Transmission"
 offline = true
 
 [musica]
