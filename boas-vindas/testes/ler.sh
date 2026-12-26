@@ -8,7 +8,7 @@ um() {
     c=$1; img=$t/$c.img; to=$t/$c
     CLUSTER=$c "$aqui/windows-falso.sh" "$img" "$base" 3G >/dev/null
     antes=$(sha256sum < "$img"); mkdir -p "$to/config/BraveSoftware/Brave-Origin"
-    "$prog" --imagem "$img" "$to" > "$to.txt" 2>&1
+    "$prog" --imagem "$to" "$img" > "$to.txt" 2>&1
     certo "$c: a imagem não mudou" "$(sha256sum < "$img")" "$antes"
     # Dos nomes do Windows para as pastas de chegada.
     sed -e 's|  OneDrive/Documentos/|  Documents/ana/|; s|  OneDrive/Imagens/|  Pictures/ana/|; s|  OneDrive/|  OneDrive/ana/|; t; s|  \([A-Z][a-z]*\)/|  \1/ana/|' "$img.somas" |
@@ -21,7 +21,7 @@ um() {
     certo "$c: três navegadores" "$(python3 -I -c 'import json,sys; b=json.load(open(sys.argv[1]))["roots"]["bookmark_bar"]["children"]; print([x["name"] for x in b])' "$to/config/BraveSoftware/Brave-Origin/Default/Bookmarks")" "['chrome', 'Estudo', 'segundo', 'Edge', 'Firefox']"
     certo "$c: nada de senha nem histórico" "$(grep -rl -e segredo -e 'visitado.example' "$to" | head -1)" ""
     # Outra vez: nada se repete.
-    "$prog" --imagem "$img" "$to" > "$to.2.txt" 2>&1
+    "$prog" --imagem "$to" "$img" > "$to.2.txt" 2>&1
     certo "$c: a segunda vez não copia" "$(grep -o 'vieram 0' "$to.2.txt")" "vieram 0"
 }
 for c in 512 1024 4096 65536; do um $c > "$t/$c.saida" & done; wait

@@ -1,7 +1,7 @@
-//! Boas-vindas do primeiro início e cópia dos arquivos do Windows.
+//! Boas-vindas do primeiro início e cópia dos arquivos de outro sistema do mesmo computador.
 //!
 //!   windos-boas-vindas                    os passos todos
-//!   windos-boas-vindas windows            só trazer do Windows
+//!   windos-boas-vindas trazer             só trazer arquivos de um Windows ou de outro Linux
 //!   windos-boas-vindas --primeiro-inicio  na primeira sessão de uma conta nova; depois disso não abre mais sozinho
 //!
 //! Nada fica rodando depois que a janela fecha.
@@ -15,24 +15,26 @@ mod drivers;
 #[cfg(debug_assertions)]
 mod example;
 mod prefs;
+mod source;
 mod steps;
 mod system;
 mod ui;
-mod windows;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-pub const ID: &str = "io.github.elias001011.WindOS.BoasVindas";
+const ID: &str = "io.github.elias001011.WindOS.BoasVindas";
+const ID_BRING: &str = "io.github.elias001011.WindOS.Trazer";
 const FIRST: &str = "--primeiro-inicio";
 
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     #[cfg(debug_assertions)]
-    if let [first, file, to] = &args[..]
+    if let [first, to, files @ ..] = &args[..]
         && first == "--imagem"
+        && !files.is_empty()
     {
-        example::image(file, to);
+        example::image(to, files);
         return glib::ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == FIRST) {
@@ -43,15 +45,18 @@ fn main() -> glib::ExitCode {
         }
     }
     wind_ui::start(include_str!("../idiomas/en.po"));
-    glib::set_prgname(Some(ID));
-    let only_windows = args.iter().any(|a| a == "windows");
-    let gtk_app = gtk::Application::builder().application_id(ID).flags(gio::ApplicationFlags::NON_UNIQUE).build();
+    let only_bring = args.iter().any(|a| a == "trazer");
+    let id = if only_bring { ID_BRING } else { ID };
+    glib::set_prgname(Some(id));
+    let gtk_app = gtk::Application::builder().application_id(id).flags(gio::ApplicationFlags::NON_UNIQUE).build();
     wind_ui::follow(&gtk_app);
     gtk_app.connect_activate(move |a| match a.active_window() {
         Some(w) => w.present(),
-        None => app::open(a, only_windows),
+        None => app::open(a, only_bring),
     });
-    gtk_app.run_with_args::<&str>(&[])
+    let end = gtk_app.run_with_args::<&str>(&[]);
+    source::disk::close();
+    end
 }
 
 #[cfg(test)]

@@ -1,10 +1,10 @@
 //! O último passo: faz o que foi escolhido, mostrando o andamento, ou só se despede.
 
 use crate::app::{App, Bring};
+use crate::source::copy::{self, Progress, Report, Why};
+use crate::source::{Kind, favorites, target};
 use crate::system::{count, size};
 use crate::ui::{self, Card, Row, px};
-use crate::windows::copy::{self, Progress, Report, Why};
-use crate::windows::{Kind, favorites, target};
 use crate::{apps, drivers};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -143,7 +143,7 @@ pub fn build(app: &Rc<App>) {
 }
 
 fn goodbye(app: &Rc<App>) {
-    if app.only_windows {
+    if app.only_bring {
         return app.window.close();
     }
     let root = ui::column(0);
@@ -170,9 +170,7 @@ fn goodbye(app: &Rc<App>) {
 pub fn ask_to_close(app: &Rc<App>) {
     let ask = gtk::AlertDialog::builder()
         .message(tr("Parar agora?"))
-        .detail(tr(
-            "O que já veio do Windows fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar.",
-        ))
+        .detail(tr("O que já veio fica, e dá para continuar depois. Um aplicativo no meio da instalação termina antes de parar."))
         .buttons([tr("Continuar"), tr("Parar")])
         .cancel_button(0)
         .default_button(0)
@@ -196,9 +194,10 @@ enum News {
 fn bring(app: &Rc<App>, card: &Card, extra: &gtk::Box, b: Bring, ended: Rc<impl Fn() + 'static>) {
     let files = b.choices.iter().any(|c| !c.kinds.is_empty() || c.wallpaper);
     let marks = favorites_of(&b);
-    let copying = files.then(|| Job::new(card, &ui::tile("folder", ""), tr("Arquivos do Windows")));
+    let system = b.found.system().unwrap_or("Linux").to_string();
+    let copying = files.then(|| Job::new(card, &ui::tile("folder", ""), &tf!("Arquivos do {}", system)));
     let saving = marks.as_ref().map(|_| Job::new(card, &ui::tile("star", "gold"), tr("Favoritos")));
-    copy::remember(&b.partition, &b.choices);
+    copy::remember(&b.source, &b.choices);
     let stop = STOP.with_borrow(|s| s.clone());
     let (tx, rx) = async_channel::unbounded();
     let total = b.bytes.max(1);
@@ -228,7 +227,7 @@ fn bring(app: &Rc<App>, card: &Card, extra: &gtk::Box, b: Bring, ended: Rc<impl 
                         copy::forget();
                     }
                     if let Some(j) = &copying {
-                        copied(j, &r, &extra);
+                        copied(j, &r, &extra, &system);
                     }
                     break;
                 }
@@ -269,10 +268,10 @@ fn save_favorites(j: &Job, marks: favorites::Marks) {
     }
 }
 
-fn copied(j: &Job, r: &Report, extra: &gtk::Box) {
+fn copied(j: &Job, r: &Report, extra: &gtk::Box, system: &str) {
     let done = r.files + r.same;
     let text = match (r.full, r.stopped, r.missed.len()) {
-        (true, ..) => tr("Faltou espaço. Libere um pouco e abra Trazer do Windows de novo.").to_string(),
+        (true, ..) => tr("Faltou espaço. Libere um pouco e abra Trazer arquivos, no menu.").to_string(),
         (_, true, _) => tr("Parou no meio. Dá para continuar depois.").to_string(),
         (_, _, 0) => tf!("{} arquivos, {}", count(done), size(r.bytes)),
         (_, _, 1) => tf!("{} arquivos vieram, e 1 não deu", count(done)),
@@ -282,32 +281,35 @@ fn copied(j: &Job, r: &Report, extra: &gtk::Box) {
     if r.missed.is_empty() {
         return;
     }
-    extra.append(&missed(r));
+    extra.append(&missed(r, system));
     let e = extra.clone();
     e.set_visible(false);
     j.button(tr("Ver quais"), move || e.set_visible(!e.is_visible()));
 }
 
-fn reason(w: Why) -> &'static str {
-    match w {
+fn reason(w: Why, system: &str) -> String {
+    let text = match w {
+        Why::Read => return tf!("O disco do {} não conseguiu ler", system),
+        Why::Encrypted => return tf!("Protegidos com a senha do {}", system),
+        Why::Unsupported => return tf!("Em um formato que só o {} lê", system),
         Why::Away => tr("Só no OneDrive, na internet"),
-        Why::Encrypted => tr("Protegidos com a senha do Windows"),
-        Why::Unsupported => tr("Em um formato que só o Windows lê"),
-        Why::Read => tr("O disco do Windows não conseguiu ler"),
         Why::Write => tr("Não deu para gravar aqui"),
-    }
+        Why::Secret => tr("Pastas de chaves e senhas, que não são copiadas"),
+        Why::Link => tr("Atalhos para outros lugares, que não são seguidos"),
+    };
+    text.into()
 }
 
 /// O que não veio, por motivo. Uma lista enorme não ajuda ninguém: mostra o começo e guarda o resto em arquivo.
-fn missed(r: &Report) -> gtk::Box {
+fn missed(r: &Report, system: &str) -> gtk::Box {
     const SHOWN: usize = 40;
     let out = ui::column(0);
-    for why in [Why::Read, Why::Write, Why::Encrypted, Why::Unsupported, Why::Away] {
+    for why in [Why::Read, Why::Write, Why::Encrypted, Why::Unsupported, Why::Away, Why::Secret, Why::Link] {
         let all: Vec<&str> = r.missed.iter().filter(|m| m.why == why).map(|m| m.path.as_str()).collect();
         if all.is_empty() {
             continue;
         }
-        out.append(&ui::label(&format!("{} ({})", reason(why), count(all.len() as u64)), "set-head"));
+        out.append(&ui::label(&format!("{} ({})", reason(why, system), count(all.len() as u64)), "set-head"));
         let card = Card::new();
         let mut text = all[..all.len().min(SHOWN)].join("\n");
         if all.len() > SHOWN {
@@ -411,12 +413,12 @@ fn example(app: &Rc<App>) {
     root.append(&card.0);
     let extra = ui::column(0);
     root.append(&extra);
-    let files = Job::new(&card, &ui::tile("folder", ""), tr("Arquivos do Windows"));
+    let files = Job::new(&card, &ui::tile("folder", ""), &tf!("Arquivos do {}", "Windows"));
     let marks = Job::new(&card, &ui::tile("star", "gold"), tr("Favoritos"));
     let steam = Job::new(&card, &super::games::picture("steam"), "Steam");
     let heroic = Job::new(&card, &super::games::picture("heroic"), "Heroic");
     if std::env::var("CENA").is_ok_and(|c| c == "fim") {
-        copied(&files, &crate::example::report(), &extra);
+        copied(&files, &crate::example::report(), &extra, "Windows");
         extra.set_visible(true);
         marks.end(&tf!("{} páginas, já no Brave", 245), true);
         steam.end(tr("Pronto"), true);

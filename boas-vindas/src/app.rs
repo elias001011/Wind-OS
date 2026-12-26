@@ -1,9 +1,9 @@
 //! A janela: um passo por vez, com o que fazer embaixo.
 
 use crate::prefs;
+use crate::source::{Choice, Found, disk::Source};
 use crate::steps::{self, Step};
 use crate::ui::{self, px};
-use crate::windows::{Choice, Found, disk::Partition};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
@@ -28,7 +28,8 @@ pub struct Plan {
 #[derive(Clone)]
 pub struct Bring {
     pub found: Found,
-    pub partition: String,
+    /// `Source::id` do disco.
+    pub source: String,
     pub choices: Vec<Choice>,
     pub bytes: u64,
 }
@@ -51,16 +52,17 @@ pub struct App {
     steps: RefCell<Vec<Step>>,
     at: Cell<usize>,
     pub plan: RefCell<Plan>,
-    pub partitions: RefCell<Vec<Partition>>,
+    pub sources: RefCell<Vec<Source>>,
     pub look: RefCell<Look>,
     /// Pergunta antes de fechar, enquanto há algo em andamento.
     pub busy: Cell<bool>,
-    pub only_windows: bool,
+    /// Aberto só para trazer arquivos, sem as boas-vindas.
+    pub only_bring: bool,
 }
 
-pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
+pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
     ui::style();
-    let name = if only_windows { tr("Trazer do Windows") } else { tr("Boas-vindas") };
+    let name = if only_bring { tr("Trazer arquivos") } else { tr("Boas-vindas") };
     let window = window::new(gtk_app, name, (px(760), px(580)));
     window.set_resizable(false);
 
@@ -123,10 +125,10 @@ pub fn open(gtk_app: &gtk::Application, only_windows: bool) {
         steps: RefCell::default(),
         at: Cell::new(0),
         plan: RefCell::default(),
-        partitions: RefCell::default(),
+        sources: RefCell::default(),
         look: RefCell::new(config::look(None)),
         busy: Cell::new(false),
-        only_windows,
+        only_bring,
     });
     app.connect();
     let me = app.clone();
@@ -246,6 +248,13 @@ impl App {
     pub fn on_back(&self, f: impl Fn(&Rc<App>) + 'static) {
         self.back.set_visible(true);
         self.on_back.replace(Some(Rc::new(f)));
+    }
+
+    /// Como se a pessoa tivesse apertado o botão principal.
+    pub fn press_next(&self) {
+        if self.next.is_sensitive() {
+            self.next.emit_clicked();
+        }
     }
 
     pub fn no_skip(&self) {

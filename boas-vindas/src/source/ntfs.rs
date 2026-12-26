@@ -4,28 +4,9 @@
 //! Fica de fora o que não faz falta para copiar arquivos: permissões, diário e criptografia (EFS).
 //! Tudo o que vem do disco é conferido antes de usar: um disco com defeito dá erro, e não trava nem derruba.
 
+use super::volume::{self, Content, Id, Result, Trouble, Type, bytes, u16_at, u32_at, u64_at};
 use std::fs::File;
 use std::os::unix::fs::FileExt;
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Trouble {
-    /// O disco não conseguiu ler esse pedaço.
-    Disk,
-    /// O que está escrito ali não faz sentido.
-    Damaged,
-    /// Protegido pelo Windows com a senha da conta (EFS).
-    Encrypted,
-    /// Guardado em um formato que só o Windows lê.
-    Unsupported,
-}
-
-type Result<T> = std::result::Result<T, Trouble>;
-
-impl From<std::io::Error> for Trouble {
-    fn from(_: std::io::Error) -> Self {
-        Trouble::Disk
-    }
-}
 
 const DATA: u32 = 0x80;
 const STANDARD_INFORMATION: u32 = 0x10;
@@ -38,13 +19,13 @@ const END: u32 = 0xffff_ffff;
 
 /// Nome da lista de arquivos de uma pasta.
 const FILES: &str = "$I30";
-pub const ROOT: u64 = 5;
+const ROOT: u64 = 5;
 /// O tamanho máximo aceito para o que se lê inteiro na memória (listas e índices).
 const SMALL: u64 = 256 * 1024 * 1024;
 
 // Marcas do Windows em cada arquivo.
-pub const HIDDEN: u32 = 0x2;
-pub const SYSTEM: u32 = 0x4;
+const HIDDEN: u32 = 0x2;
+const SYSTEM: u32 = 0x4;
 const OFFLINE: u32 = 0x1000;
 const RECALL_ON_OPEN: u32 = 0x4_0000;
 const RECALL_ON_DATA: u32 = 0x40_0000;
@@ -58,22 +39,6 @@ const TAG_WOF: u32 = 0x8000_0017;
 /// Marca de arquivo ligado a uma nuvem (OneDrive e outros que usam o mesmo sistema).
 fn is_cloud(tag: u32) -> bool {
     tag & 0xffff_0fff == 0x9000_001a
-}
-
-fn u16_at(b: &[u8], at: usize) -> Result<u16> {
-    Ok(u16::from_le_bytes(bytes(b, at, 2)?.try_into().unwrap()))
-}
-
-fn u32_at(b: &[u8], at: usize) -> Result<u32> {
-    Ok(u32::from_le_bytes(bytes(b, at, 4)?.try_into().unwrap()))
-}
-
-fn u64_at(b: &[u8], at: usize) -> Result<u64> {
-    Ok(u64::from_le_bytes(bytes(b, at, 8)?.try_into().unwrap()))
-}
-
-fn bytes(b: &[u8], at: usize, len: usize) -> Result<&[u8]> {
-    at.checked_add(len).and_then(|end| b.get(at..end)).ok_or(Trouble::Damaged)
 }
 
 fn utf16(b: &[u8]) -> String {
@@ -90,9 +55,9 @@ struct Run {
 
 /// Conteúdo de um arquivo, ou de uma das partes internas dele.
 #[derive(Debug, Clone)]
-pub struct Stream {
+struct Stream {
     /// Tamanho em bytes.
-    pub size: u64,
+    size: u64,
     kind: Kind,
 }
 
@@ -109,29 +74,34 @@ enum Kind {
     },
 }
 
-/// Uma linha da lista de uma pasta.
-#[derive(Debug, Clone)]
-pub struct Entry {
-    pub name: String,
-    pub record: u64,
-    pub flags: u32,
-    pub tag: u32,
+/// Uma linha da lista de uma pasta, como está no disco.
+#[derive(Debug)]
+struct Line {
+    name: String,
+    record: u64,
+    flags: u32,
+    tag: u32,
     /// Pode estar um pouco atrasado em relação ao arquivo.
-    pub size: u64,
+    size: u64,
 }
 
-impl Entry {
-    pub fn is_dir(&self) -> bool {
-        self.flags & DIRECTORY != 0
-    }
-
-    /// Atalho do Windows para outra pasta, como "Meus documentos" dentro de Documentos.
-    pub fn is_link(&self) -> bool {
-        self.flags & REPARSE != 0 && [TAG_JUNCTION, TAG_LINK].contains(&self.tag)
-    }
-
-    pub fn is_away(&self) -> bool {
-        away(self.flags, self.tag)
+impl From<Line> for volume::Entry {
+    fn from(l: Line) -> Self {
+        let dir = l.flags & DIRECTORY != 0;
+        let ty = match dir {
+            // Atalho do Windows para outra pasta, como "Meus documentos" dentro de Documentos.
+            _ if l.flags & REPARSE != 0 && [TAG_JUNCTION, TAG_LINK].contains(&l.tag) => Type::Link,
+            true => Type::Dir,
+            false => Type::File,
+        };
+        volume::Entry {
+            name: l.name,
+            id: Id::Number(0, l.record),
+            ty,
+            size: l.size,
+            away: !dir && away(l.flags, l.tag),
+            system: l.flags & (HIDDEN | SYSTEM) == HIDDEN | SYSTEM,
+        }
     }
 }
 
@@ -142,19 +112,13 @@ fn away(flags: u32, tag: u32) -> bool {
 
 /// Um arquivo ou pasta, com o que o registro dele diz agora.
 #[derive(Debug)]
-pub struct Node {
-    pub is_dir: bool,
-    pub flags: u32,
-    pub tag: u32,
+struct Node {
+    is_dir: bool,
+    flags: u32,
+    tag: u32,
     /// Segundos desde 1970 e nanossegundos.
-    pub modified: (i64, u32),
+    modified: (i64, u32),
     parts: Vec<Part>,
-}
-
-impl Node {
-    pub fn is_away(&self) -> bool {
-        away(self.flags, self.tag)
-    }
 }
 
 /// Um atributo do registro, já juntado se estava em vários.
@@ -166,7 +130,7 @@ struct Part {
     stream: Stream,
 }
 
-pub struct Volume {
+pub struct Ntfs {
     disk: File,
     cluster: u64,
     clusters: u64,
@@ -175,14 +139,14 @@ pub struct Volume {
     mft: Stream,
 }
 
-impl Volume {
+impl Ntfs {
     #[cfg(debug_assertions)]
-    pub fn example() -> Volume {
+    pub fn example() -> Ntfs {
         let mft = Stream { size: 0, kind: Kind::Inside(Vec::new()) };
-        Volume { disk: File::open("/dev/null").unwrap(), cluster: 4096, clusters: 0, record: 1024, index: 4096, mft }
+        Ntfs { disk: File::open("/dev/null").unwrap(), cluster: 4096, clusters: 0, record: 1024, index: 4096, mft }
     }
 
-    pub fn open(disk: File) -> Result<Volume> {
+    pub fn open(disk: File) -> Result<Ntfs> {
         let mut boot = [0u8; 512];
         disk.read_exact_at(&mut boot, 0)?;
         if &boot[3..11] != b"NTFS    " {
@@ -208,7 +172,7 @@ impl Volume {
             };
             if size.is_power_of_two() && (512..=2 * 1024 * 1024).contains(&size) { Ok(size as usize) } else { Err(Trouble::Damaged) }
         };
-        let mut v = Volume {
+        let mut v = Ntfs {
             disk,
             cluster,
             clusters: u64_at(&boot, 40)? / per_cluster,
@@ -239,7 +203,7 @@ impl Volume {
         Ok(b)
     }
 
-    pub fn node(&self, n: u64) -> Result<Node> {
+    fn node(&self, n: u64) -> Result<Node> {
         let b = self.read_record(n)?;
         let state = u16_at(&b, 22)?;
         // Apagado, ou continuação de outro registro.
@@ -281,7 +245,7 @@ impl Volume {
     }
 
     /// O conteúdo de um arquivo comum.
-    pub fn content(&self, node: &Node) -> Result<Stream> {
+    fn content(&self, node: &Node) -> Result<Stream> {
         if node.tag == TAG_WOF {
             return Err(Trouble::Unsupported);
         }
@@ -294,7 +258,7 @@ impl Volume {
     }
 
     /// O que há em uma pasta. Nomes curtos do MS-DOS ficam de fora.
-    pub fn list(&self, dir: u64) -> Result<Vec<Entry>> {
+    fn lines(&self, dir: u64) -> Result<Vec<Line>> {
         let node = self.node(dir)?;
         if !node.is_dir {
             return Err(Trouble::Damaged);
@@ -323,30 +287,6 @@ impl Volume {
         Ok(out)
     }
 
-    /// Acha pelo nome, sem ligar para maiúsculas.
-    pub fn find(&self, dir: u64, name: &str) -> Result<Option<Entry>> {
-        let want = name.to_lowercase();
-        Ok(self.list(dir)?.into_iter().find(|e| e.name.to_lowercase() == want))
-    }
-
-    /// Segue um caminho a partir de uma pasta, com \ ou / entre os nomes.
-    pub fn walk(&self, dir: u64, path: &str) -> Result<Option<Entry>> {
-        let mut at = dir;
-        let mut last = None;
-        for name in path.split(['\\', '/']).filter(|n| !n.is_empty()) {
-            let Some(e) = self.find(at, name)? else { return Ok(None) };
-            at = e.record;
-            last = Some(e);
-        }
-        Ok(last)
-    }
-
-    /// Lê um arquivo inteiro para a memória, se for pequeno o bastante.
-    pub fn small_file(&self, record: u64, most: u64) -> Result<Vec<u8>> {
-        let s = self.content(&self.node(record)?)?;
-        if s.size > most { Err(Trouble::Unsupported) } else { self.all(&s) }
-    }
-
     fn all(&self, s: &Stream) -> Result<Vec<u8>> {
         if s.size > SMALL {
             return Err(Trouble::Damaged);
@@ -359,7 +299,7 @@ impl Volume {
     }
 
     /// Lê a partir de `at` até encher `out` ou acabar o arquivo. Diz quantos bytes vieram.
-    pub fn read(&self, s: &Stream, at: u64, out: &mut [u8]) -> Result<usize> {
+    fn read(&self, s: &Stream, at: u64, out: &mut [u8]) -> Result<usize> {
         let len = s.size.saturating_sub(at).min(out.len() as u64) as usize;
         let out = &mut out[..len];
         match &s.kind {
@@ -434,6 +374,57 @@ impl Volume {
         let mut raw = vec![0; (stored * self.cluster) as usize];
         self.read_runs(runs, first * self.cluster, &mut raw)?;
         if stored == unit { Ok(raw) } else { unpack(&raw, size) }
+    }
+}
+
+struct Open<'a> {
+    volume: &'a Ntfs,
+    stream: Stream,
+    modified: (i64, u32),
+}
+
+impl Content for Open<'_> {
+    fn size(&self) -> u64 {
+        self.stream.size
+    }
+
+    fn modified(&self) -> (i64, u32) {
+        self.modified
+    }
+
+    fn read(&mut self, at: u64, out: &mut [u8]) -> Result<usize> {
+        self.volume.read(&self.stream, at, out)
+    }
+}
+
+fn number(id: &Id) -> Result<u64> {
+    if let Id::Number(_, n) = id { Ok(*n) } else { Err(Trouble::Damaged) }
+}
+
+impl volume::Volume for Ntfs {
+    fn root(&self) -> Id {
+        Id::Number(0, ROOT)
+    }
+
+    fn list(&self, dir: &Id) -> Result<Vec<volume::Entry>> {
+        Ok(self.lines(number(dir)?)?.into_iter().map(Into::into).collect())
+    }
+
+    fn open(&self, file: &Id) -> Result<Box<dyn Content + '_>> {
+        let node = self.node(number(file)?)?;
+        if away(node.flags, node.tag) {
+            return Err(Trouble::Away);
+        }
+        let stream = self.content(&node)?;
+        Ok(Box::new(Open { volume: self, stream, modified: node.modified }))
+    }
+
+    fn windows(&self) -> bool {
+        true
+    }
+
+    fn same(&self, a: &str, b: &str) -> bool {
+        a.to_lowercase() == b.to_lowercase()
     }
 }
 
@@ -568,7 +559,7 @@ fn runs(b: &[u8]) -> Result<Vec<Run>> {
 }
 
 /// `b` começa no cabeçalho da lista: onde ela começa e onde acaba.
-fn entries(b: &[u8], out: &mut Vec<Entry>) -> Result<()> {
+fn entries(b: &[u8], out: &mut Vec<Line>) -> Result<()> {
     let (mut at, end) = (u32_at(b, 0)? as usize, u32_at(b, 4)? as usize);
     while at < end {
         let len = u16_at(b, at + 8)? as usize;
@@ -584,7 +575,7 @@ fn entries(b: &[u8], out: &mut Vec<Entry>) -> Result<()> {
         let (chars, space) = (*key.get(64).ok_or(Trouble::Damaged)? as usize, *key.get(65).ok_or(Trouble::Damaged)?);
         // 2 é o nome curto do MS-DOS, repetido do nome de verdade.
         if space != 2 {
-            out.push(Entry {
+            out.push(Line {
                 name: utf16(bytes(key, 66, chars * 2)?),
                 record: u64_at(e, 0)? & 0xffff_ffff_ffff,
                 size: u64_at(key, 48)?,

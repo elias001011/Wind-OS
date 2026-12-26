@@ -1,8 +1,8 @@
 //! Dados de mentira para fotografar as telas: `EXEMPLO=1 PASSO=2 CENA=escolher`. Não entra no programa final.
 
 use crate::apps::{App, Source};
-use crate::windows::copy::{Missed, Report, Why};
-use crate::windows::{Found, disk::Partition};
+use crate::source::copy::{Missed, Report, Why};
+use crate::source::disk::{self, Lock, System};
 use serde_json::{Value, json};
 
 pub const CITY: &str = "Porto Alegre";
@@ -11,12 +11,15 @@ pub fn on() -> bool {
     std::env::var_os("EXEMPLO").is_some()
 }
 
-pub fn partitions() -> Vec<Partition> {
-    vec![Partition::example(476_000_000_000, std::env::var("CENA").is_ok_and(|c| c == "bitlocker"))]
-}
-
-pub fn found() -> Found {
-    Found::example()
+/// Um Windows só, ou vários sistemas nas cenas que falam deles.
+pub fn sources() -> Vec<disk::Source> {
+    let scene = std::env::var("CENA").unwrap_or_default();
+    let windows = disk::Source::example(System::Windows, 476_000_000_000, "Samsung SSD 980", Lock::None);
+    if !["varios", "linux", "senha", "escolher-linux"].contains(&&scene[..]) {
+        return vec![windows];
+    }
+    let linux = |size, model, lock| disk::Source::example(System::Linux, size, model, lock);
+    vec![windows, linux(240_000_000_000, "Kingston SA400S37", Lock::None), linux(1_000_000_000_000, "WD Blue SN580", Lock::Password)]
 }
 
 pub fn cities() -> Value {
@@ -59,17 +62,23 @@ pub fn report() -> Report {
     }
 }
 
-/// `--imagem ARQUIVO PASTA`: olha uma imagem de disco, traz tudo para PASTA e conta o que fez. Para os testes.
-pub fn image(file: &str, to: &str) {
-    use crate::windows::{self, Choice, copy, favorites};
-    use std::path::{Path, PathBuf};
+/// `--imagem PASTA ARQUIVO...`: olha as imagens de disco de um sistema, traz tudo para PASTA e conta o que fez. Para os
+/// testes.
+pub fn image(to: &str, files: &[String]) {
+    use crate::source::{Choice, Kind, copy, favorites, linux, volume::Disk, windows};
+    use std::fs::File;
+    use std::path::PathBuf;
+    use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     let stop = AtomicBool::new(false);
-    let disk = match std::fs::File::open(file) {
-        Ok(d) => d,
-        Err(e) => return println!("erro {e}"),
-    };
-    let found = match windows::look(disk, &stop) {
+    let mut disks: Vec<File> = files.iter().map(|f| File::open(f).expect("não abriu a imagem")).collect();
+    let mut start = [0; 8];
+    let _ = disks[0].read_at(3, &mut start);
+    let found = match if &start == b"NTFS    " {
+        windows::look(disks.remove(0), &stop)
+    } else {
+        linux::look(disks.into_iter().map(|d| Arc::new(d) as Arc<dyn Disk>).collect(), &stop)
+    } {
         Ok(f) => f,
         Err(e) => return println!("problema {e:?}"),
     };
@@ -77,22 +86,17 @@ pub fn image(file: &str, to: &str) {
     let mut choices = Vec::new();
     for a in &found.accounts {
         for f in &a.folders {
-            println!("pasta {} {:?} {:?} {:?}", a.name, f.kind, f.total, f.other_disk);
+            println!("pasta {} {:?} {:?} {:?} {:?}", a.key(), f.kind, f.total, f.elsewhere, f.names);
         }
         for b in &a.browsers {
-            println!("favoritos {} {} {:?}", a.name, b.name, b.marks);
+            println!("favoritos {} {} {:?}", a.key(), b.name, b.marks);
         }
-        choices.push(Choice {
-            account: a.name.clone(),
-            kinds: a.folders.iter().map(|f| f.kind).collect(),
-            wallpaper: true,
-            browsers: Vec::new(),
-        });
+        choices.push(Choice { account: a.key(), kinds: a.folders.iter().map(|f| f.kind).collect(), wallpaper: true, browsers: Vec::new() });
     }
     let to = PathBuf::from(to);
     // Para depois de tantos bytes, para testar a continuação.
     let limit: Option<u64> = std::env::var("PARAR").ok().and_then(|n| n.parse().ok());
-    let place = |k: windows::Kind| to.join(format!("{k:?}"));
+    let place = |k: Kind| to.join(format!("{k:?}"));
     let r = copy::run(&found, &choices, &place, &stop, &|p| {
         if limit.is_some_and(|l| p.bytes > l) {
             stop.store(true, Ordering::Relaxed);
@@ -104,5 +108,5 @@ pub fn image(file: &str, to: &str) {
     }
     println!("fundo {:?}", r.wallpaper);
     let all: Vec<_> = found.accounts.iter().flat_map(|a| a.browsers.clone()).collect();
-    println!("salvou {:?}", favorites::save(favorites::together(all), &to.join("config"), Path::new(&to)));
+    println!("salvou {:?}", favorites::save(favorites::together(all), &to.join("config"), &to));
 }

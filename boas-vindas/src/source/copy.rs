@@ -1,12 +1,12 @@
 //! A cópia. Nunca passa por cima do que já existe, e pode parar e continuar depois.
 
-use super::ntfs::{Entry, Trouble, Volume};
-use super::{Account, Choice, Folder, Found, Kind, skipped, target, useless};
+use super::volume::{Content, Entry, Id, Trouble, Volume};
+use super::{Account, Choice, Fate, Folder, Found, Kind, fate, favorites, target};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{Seek, SeekFrom, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,7 +18,11 @@ pub enum Why {
     Away,
     Encrypted,
     Unsupported,
-    /// O disco do Windows não conseguiu ler.
+    /// Atalho para outro lugar do disco: o que ele aponta não é seguido.
+    Link,
+    /// Pasta de chaves ou senhas.
+    Secret,
+    /// O disco de origem não conseguiu ler.
     Read,
     /// Não deu para gravar aqui.
     Write,
@@ -29,6 +33,7 @@ impl From<Trouble> for Why {
         match t {
             Trouble::Encrypted => Why::Encrypted,
             Trouble::Unsupported => Why::Unsupported,
+            Trouble::Away => Why::Away,
             Trouble::Disk | Trouble::Damaged => Why::Read,
         }
     }
@@ -82,49 +87,44 @@ pub fn room(dir: &Path) -> u64 {
 }
 
 struct Work<'a> {
-    volume: &'a Volume,
+    volume: &'a dyn Volume,
+    /// De que sistema vem, para o nome do que já existir aqui.
+    system: &'a str,
     stop: &'a AtomicBool,
     tell: &'a dyn Fn(Progress),
     told: Instant,
     buffer: Vec<u8>,
     /// Pastas já copiadas: um disco com defeito pode ter uma dentro dela mesma.
-    seen: HashSet<u64>,
+    seen: HashSet<Id>,
     report: Report,
 }
 
 /// Nome do arquivo enquanto ele ainda está chegando. Um por pasta, então uma cópia interrompida não deixa sobras.
-const PARTIAL: &str = ".trazer-do-windows.parcial";
+const PARTIAL: &str = ".trazendo.parcial";
 
 pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop: &AtomicBool, tell: &dyn Fn(Progress)) -> Report {
-    let mut w = Work {
-        volume: &found.volume,
-        stop,
-        tell,
-        told: Instant::now(),
-        buffer: vec![0; 4 << 20],
-        seen: HashSet::new(),
-        report: Report::default(),
-    };
+    let mut report = Report::default();
+    let mut buffer = vec![0; 4 << 20];
     let several = choices.len() > 1;
     for c in choices {
-        let Some(account) = found.accounts.iter().find(|a| a.name == c.account) else { continue };
+        let Some(account) = found.accounts.iter().find(|a| a.key() == c.account) else { continue };
+        let volume = &*account.volume;
+        let mut w = Work { volume, system: &account.system, stop, tell, told: Instant::now(), buffer, seen: HashSet::new(), report };
         for f in account.folders.iter().filter(|f| c.kinds.contains(&f.kind)) {
-            let Some(record) = f.record else { continue };
+            let Some(id) = &f.id else { continue };
             let mut dir = to(f.kind);
             if several {
                 dir.push(safe_name(&account.name));
             }
-            let label = label(account, f, several);
-            w.folder(record, &dir, &label, &skipped(&account.folders, record));
+            w.folder(id, &dir, &label(account, f, several), &f.skip);
         }
-        if w.over() {
+        if c.wallpaper && !w.over() && w.report.wallpaper.is_none() {
+            w.report.wallpaper = account.wallpaper.as_ref().and_then(|i| wallpaper(volume, i, &to(Kind::Pictures)));
+        }
+        let over = w.over();
+        (buffer, report) = (w.buffer, w.report);
+        if over {
             break;
-        }
-        if c.wallpaper
-            && let Some(r) = account.wallpaper
-            && w.report.wallpaper.is_none()
-        {
-            w.report.wallpaper = wallpaper(w.volume, r, &to(Kind::Pictures));
         }
     }
     if let Ok(d) = File::open(to(Kind::Documents)) {
@@ -132,7 +132,6 @@ pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop
         // Seguro: só pede ao sistema que termine de gravar o que está na memória.
         unsafe { libc::syncfs(d.as_raw_fd()) };
     }
-    let mut report = w.report;
     report.stopped = stop.load(Ordering::Relaxed);
     report
 }
@@ -143,8 +142,8 @@ fn label(a: &Account, f: &Folder, several: bool) -> String {
 }
 
 /// O fundo de tela do Windows não tem extensão: o começo do arquivo diz o que ele é.
-fn wallpaper(v: &Volume, record: u64, pictures: &Path) -> Option<PathBuf> {
-    let b = v.small_file(record, 100 << 20).ok()?;
+fn wallpaper(v: &dyn Volume, file: &Id, pictures: &Path) -> Option<PathBuf> {
+    let b = v.small_file(file, 100 << 20).ok()?;
     let end = match b.get(..4)? {
         [0xff, 0xd8, 0xff, _] => "jpg",
         [0x89, b'P', b'N', b'G'] => "png",
@@ -154,7 +153,7 @@ fn wallpaper(v: &Volume, record: u64, pictures: &Path) -> Option<PathBuf> {
     if fs::read(&file).is_ok_and(|old| old == b) {
         return Some(file);
     }
-    let file = if file.exists() { other_name(&file, 1) } else { file };
+    let file = if file.exists() { other_name(&file, "Windows", 1) } else { file };
     fs::create_dir_all(pictures).and_then(|_| fs::write(&file, b)).ok()?;
     Some(file)
 }
@@ -168,29 +167,39 @@ impl Work<'_> {
         self.report.missed.push(Missed { path, why });
     }
 
-    fn folder(&mut self, record: u64, to: &Path, label: &str, skip: &[u64]) {
-        if !self.seen.insert(record) {
+    fn folder(&mut self, dir: &Id, to: &Path, label: &str, skip: &[Id]) {
+        if !self.seen.insert(dir.clone()) {
             return;
         }
-        let mut all = match self.volume.list(record) {
+        let mut all = match self.volume.list(dir) {
             Ok(a) => a,
             Err(t) => return self.miss(format!("{label}/"), t.into()),
         };
         all.sort_by_key(|e| (e.is_dir(), e.name.to_lowercase()));
-        // A pasta só nasce quando há o que pôr nela, ou se já era vazia no Windows.
-        if (all.is_empty() || all.iter().any(|e| !e.is_dir() && !e.is_away() && !useless(e))) && fs::create_dir_all(to).is_err() {
+        // A pasta só nasce quando há o que pôr nela, ou se já era vazia lá.
+        if (all.is_empty() || all.iter().any(|e| !e.is_dir() && !e.away && fate(self.volume, e) == Fate::Bring && !skip.contains(&e.id)))
+            && fs::create_dir_all(to).is_err()
+        {
             return self.miss(format!("{label}/"), Why::Write);
         }
         for e in all {
             if self.over() {
                 return;
             }
-            if useless(&e) || skip.contains(&e.record) {
+            if skip.contains(&e.id) {
                 continue;
             }
             let path = format!("{label}/{}", e.name);
+            match fate(self.volume, &e) {
+                Fate::Bring => {}
+                Fate::Ignore => continue,
+                Fate::Tell(why) => {
+                    self.miss(path, why);
+                    continue;
+                }
+            }
             if e.is_dir() {
-                self.folder(e.record, &to.join(safe_name(&e.name)), &path, skip);
+                self.folder(&e.id, &to.join(safe_name(&e.name)), &path, skip);
             } else if let Err(why) = self.file(&e, to) {
                 // Parar no meio não é defeito do arquivo.
                 if !self.over() {
@@ -201,43 +210,43 @@ impl Work<'_> {
     }
 
     fn file(&mut self, e: &Entry, dir: &Path) -> Result<(), Why> {
-        let node = self.volume.node(e.record)?;
-        if node.is_away() {
-            return Err(Why::Away);
+        let mut content = self.volume.open(&e.id)?;
+        let (size, time) = (content.size(), system_time(content.modified()));
+        // Nenhum arquivo de uma pessoa chega perto disto: é defeito do disco.
+        if size > 1 << 42 {
+            return Err(Why::Read);
         }
-        let content = self.volume.content(&node)?;
-        let time = system_time(node.modified);
         let name = dir.join(safe_name(&e.name));
         let mut to = name.clone();
         for i in 1.. {
             let Ok(old) = fs::symlink_metadata(&to) else { break };
-            if old.is_file() && old.len() == content.size && old.modified().is_ok_and(|t| near(t, time)) {
+            if old.is_file() && old.len() == size && old.modified().is_ok_and(|t| near(t, time)) {
                 self.report.same += 1;
-                self.advance(content.size, &e.name);
+                self.advance(size, &e.name);
                 return Ok(());
             }
-            to = other_name(&name, i);
+            to = other_name(&name, self.system, i);
         }
         let part = dir.join(PARTIAL);
-        let done = self.write(&content, &part, time, &e.name).and_then(|_| fs::rename(&part, &to).map_err(|_| Why::Write));
+        let done = self.write(&mut *content, &part, time, &e.name).and_then(|_| fs::rename(&part, &to).map_err(|_| Why::Write));
         if done.is_err() {
             let _ = fs::remove_file(&part);
         }
         done.map(|_| self.report.files += 1)
     }
 
-    fn write(&mut self, content: &super::ntfs::Stream, part: &Path, time: SystemTime, name: &str) -> Result<(), Why> {
+    fn write(&mut self, content: &mut dyn Content, part: &Path, time: SystemTime, name: &str) -> Result<(), Why> {
         let before = self.report.bytes;
         let mut out = File::create(part).map_err(|_| Why::Write)?;
-        let mut at = 0;
-        while at < content.size {
+        let (mut at, size) = (0, content.size());
+        while at < size {
             if self.over() {
                 self.report.bytes = before;
                 return Err(Why::Read);
             }
-            let read = self.volume.read(content, at, &mut self.buffer);
+            let read = content.read(at, &mut self.buffer).and_then(|n| if n == 0 { Err(Trouble::Damaged) } else { Ok(n) });
             let n = read.inspect_err(|_| self.report.bytes = before)?;
-            if let Err(e) = out.write_all(&self.buffer[..n]) {
+            if let Err(e) = write_sparse(&mut out, &self.buffer[..n]) {
                 self.report.full = e.kind() == std::io::ErrorKind::StorageFull || e.raw_os_error() == Some(libc::EDQUOT);
                 self.report.bytes = before;
                 return Err(Why::Write);
@@ -245,6 +254,8 @@ impl Work<'_> {
             at += n as u64;
             self.advance(n as u64, name);
         }
+        // Se o fim é de zeros, o tamanho ainda não chegou nele.
+        out.set_len(size).map_err(|_| Why::Write)?;
         out.set_modified(time).map_err(|_| Why::Write)
     }
 
@@ -256,6 +267,19 @@ impl Work<'_> {
             (self.tell)(Progress { bytes: self.report.bytes, name: name.into() });
         }
     }
+}
+
+/// Grava pulando os trechos só de zeros, para um arquivo quase vazio, como o disco de uma máquina virtual, não ocupar aqui o
+/// tamanho inteiro.
+fn write_sparse(out: &mut File, b: &[u8]) -> std::io::Result<()> {
+    for piece in b.chunks(64 * 1024) {
+        if piece.iter().all(|b| *b == 0) {
+            out.seek(SeekFrom::Current(piece.len() as i64))?;
+        } else {
+            out.write_all(piece)?;
+        }
+    }
+    Ok(())
 }
 
 fn system_time((s, n): (i64, u32)) -> SystemTime {
@@ -289,8 +313,8 @@ fn safe_name(name: &str) -> String {
 }
 
 /// "foto.jpg" vira "foto (do Windows).jpg", e depois "foto (do Windows 2).jpg".
-fn other_name(path: &Path, i: u32) -> PathBuf {
-    let mark = wind_ui::i18n::tr("do Windows");
+fn other_name(path: &Path, system: &str, i: u32) -> PathBuf {
+    let mark = tf!("do {}", safe_name(&system.chars().take(30).collect::<String>()));
     let mark = if i == 1 { format!(" ({mark})") } else { format!(" ({mark} {i})") };
     let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     let end = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
@@ -328,12 +352,11 @@ pub fn forget() {
 pub fn unfinished() -> Option<(String, Vec<Choice>)> {
     let all: Value = serde_json::from_slice(&fs::read(state_file()).ok()?).ok()?;
     let one = |c: &Value| {
-        let named = |n: &Value| ["Chrome", "Edge", "Brave", "Brave Origin", "Firefox"].into_iter().find(|k| *k == n);
         Some(Choice {
             account: c["conta"].as_str()?.into(),
             kinds: c["pastas"].as_array()?.iter().filter_map(|n| Kind::ALL.get(n.as_u64()? as usize).copied()).collect(),
             wallpaper: c["fundo"].as_bool()?,
-            browsers: c["navegadores"].as_array()?.iter().filter_map(named).collect(),
+            browsers: c["navegadores"].as_array()?.iter().filter_map(|n| favorites::named(n.as_str()?)).collect(),
         })
     };
     let choices: Vec<Choice> = all["escolhas"].as_array()?.iter().filter_map(one).collect();
@@ -355,10 +378,10 @@ mod tests {
         assert_eq!((safe_name(".."), safe_name("a/b")), ("_".into(), "a_b".into()));
         let long = safe_name(&format!("{}.docx", "ç".repeat(250)));
         assert!(long.len() <= 255 && long.ends_with("ç.docx"));
-        let other = other_name(Path::new(&format!("/x/{long}")), 1);
+        let other = other_name(Path::new(&format!("/x/{long}")), "Windows", 1);
         let other = other.file_name().unwrap().to_string_lossy();
         assert!(other.len() <= 255 && other.ends_with(" (do Windows).docx"), "{other}");
-        assert_eq!(other_name(Path::new("/x/foto.jpg"), 2), Path::new("/x/foto (do Windows 2).jpg"));
+        assert_eq!(other_name(Path::new("/x/foto.jpg"), "Windows", 2), Path::new("/x/foto (do Windows 2).jpg"));
     }
 
     #[test]

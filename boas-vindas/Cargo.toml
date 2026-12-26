@@ -16,6 +16,9 @@ wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "a8ac292b47c39
 libc = "0.2"
 serde_json = { version = "1", features = ["preserve_order"] }
 nt-hive = "0.3"
+ext4-view = "1"
+miniz_oxide = "0.9"
+ruzstd = { version = "0.9", default-features = false, features = ["std"] }
 rusqlite = { version = "0.44", default-features = false, features = ["serialize"] }
 
 [dev-dependencies]

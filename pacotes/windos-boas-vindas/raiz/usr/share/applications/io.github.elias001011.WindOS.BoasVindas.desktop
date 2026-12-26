@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=Welcome
 Name[pt]=Boas-vindas
-Comment=Theme, weather, games and files from Windows
-Comment[pt]=Tema, clima, jogos e arquivos do Windows
+Comment=Theme, weather, games and your files
+Comment[pt]=Tema, clima, jogos e seus arquivos
 Exec=windos-boas-vindas
 Icon=windos-boas-vindas
 Type=Application
@@ -10,9 +10,9 @@ Categories=System;
 Keywords=welcome;first;windows;import;migrate;
 Keywords[pt]=boas-vindas;começo;início;windows;importar;trazer;
 SingleMainWindow=true
-Actions=windows;
+Actions=trazer;
 
-[Desktop Action windows]
-Name=Bring files from Windows
-Name[pt]=Trazer do Windows
-Exec=windos-boas-vindas windows
+[Desktop Action trazer]
+Name=Bring files
+Name[pt]=Trazer arquivos
+Exec=windos-boas-vindas trazer

@@ -1,9 +1,9 @@
-//! Favoritos dos navegadores do Windows para o Brave.
+//! Favoritos dos navegadores do outro sistema para o Brave.
 //!
 //! Só favoritos. Senhas, cookies, histórico e sessões não são lidos. No Firefox os favoritos moram no mesmo
 //! banco do histórico: ele é aberto na memória, só essa parte é consultada, e nada dele vai para o disco.
 
-use super::ntfs::Volume;
+use super::volume::{Entry, Id, Volume};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -37,24 +37,56 @@ pub struct Browser {
     pub marks: Marks,
 }
 
-/// Os que usam a base do Chromium guardam tudo do mesmo jeito.
-const CHROMIUM: [(&str, &str); 4] = [
-    ("Chrome", r"AppData\Local\Google\Chrome\User Data"),
-    ("Edge", r"AppData\Local\Microsoft\Edge\User Data"),
-    ("Brave", r"AppData\Local\BraveSoftware\Brave-Browser\User Data"),
-    ("Brave Origin", r"AppData\Local\BraveSoftware\Brave-Origin\User Data"),
-];
-const FIREFOX: &str = r"AppData\Roaming\Mozilla\Firefox\Profiles";
+/// Onde cada navegador guarda os perfis, a partir da pasta pessoal. Os que usam a base do Chromium guardam do mesmo jeito.
+pub struct Homes {
+    chromium: &'static [(&'static str, &'static [&'static str])],
+    firefox: &'static [&'static str],
+}
+
+pub const WINDOWS: Homes = Homes {
+    chromium: &[
+        ("Chrome", &["AppData/Local/Google/Chrome/User Data"]),
+        ("Edge", &["AppData/Local/Microsoft/Edge/User Data"]),
+        ("Brave", &["AppData/Local/BraveSoftware/Brave-Browser/User Data"]),
+        ("Brave Origin", &["AppData/Local/BraveSoftware/Brave-Origin/User Data"]),
+    ],
+    firefox: &["AppData/Roaming/Mozilla/Firefox/Profiles"],
+};
+
+/// Instalado pelo sistema, por Flatpak ou por Snap.
+pub const LINUX: Homes = Homes {
+    chromium: &[
+        ("Chrome", &[".config/google-chrome", ".var/app/com.google.Chrome/config/google-chrome"]),
+        ("Chromium", &[".config/chromium", ".var/app/org.chromium.Chromium/config/chromium", "snap/chromium/common/chromium"]),
+        ("Edge", &[".config/microsoft-edge", ".var/app/com.microsoft.Edge/config/microsoft-edge"]),
+        ("Brave", &[".config/BraveSoftware/Brave-Browser", ".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"]),
+        ("Brave Origin", &[".config/BraveSoftware/Brave-Origin"]),
+        ("Vivaldi", &[".config/vivaldi"]),
+    ],
+    firefox: &[
+        ".mozilla/firefox",
+        ".config/mozilla/firefox",
+        ".var/app/org.mozilla.firefox/.mozilla/firefox",
+        "snap/firefox/common/.mozilla/firefox",
+    ],
+};
+
+/// O nome de navegador que corresponde a este texto.
+pub fn named(name: &str) -> Option<&'static str> {
+    let all = [&WINDOWS, &LINUX].into_iter().flat_map(|h| h.chromium).map(|(n, _)| *n);
+    all.chain(["Firefox"]).find(|n| *n == name)
+}
+
 /// Mais que isto não são favoritos de uma pessoa.
 const MOST: u64 = 64 * 1024 * 1024;
 
 /// Os navegadores da conta que têm algum favorito. Um arquivo com defeito só faz aquele navegador não aparecer.
-pub fn find(v: &Volume, home: u64) -> Vec<Browser> {
+pub fn find(v: &dyn Volume, home: &Id, homes: &Homes) -> Vec<Browser> {
     let mut out = Vec::new();
-    for (name, path) in CHROMIUM {
+    for (name, paths) in homes.chromium {
         let mut marks = Marks::default();
-        for (_, record) in inside(v, home, path, |n| n == "Default" || n.starts_with("Profile "), "Bookmarks") {
-            if let Some(m) = v.small_file(record, MOST).ok().and_then(|b| from_chromium(&b)) {
+        for (_, file) in inside(v, home, paths, |n| n == "Default" || n.starts_with("Profile "), "Bookmarks") {
+            if let Some(m) = v.small_file(&file, MOST).ok().and_then(|b| from_chromium(&b)) {
                 merge(&mut marks.bar, m.bar);
                 merge(&mut marks.other, m.other);
             }
@@ -62,10 +94,10 @@ pub fn find(v: &Volume, home: u64) -> Vec<Browser> {
         out.push(Browser { name, marks });
     }
     let mut marks = Marks::default();
-    for (dir, record) in inside(v, home, FIREFOX, |_| true, "places.sqlite") {
-        let Ok(base) = v.small_file(record, 8 * MOST) else { continue };
+    for (dir, file) in inside(v, home, homes.firefox, |_| true, "places.sqlite") {
+        let Ok(base) = v.small_file(&file, 8 * MOST) else { continue };
         // O que mudou por último pode estar ainda no arquivo ao lado.
-        let wal = v.find(dir, "places.sqlite-wal").ok().flatten().and_then(|e| v.small_file(e.record, 8 * MOST).ok());
+        let wal = v.find(&dir, "places.sqlite-wal").ok().flatten().and_then(|e| v.small_file(&e.id, 8 * MOST).ok());
         if let Some(m) = from_firefox(base, wal.as_deref()) {
             merge(&mut marks.bar, m.bar);
             merge(&mut marks.other, m.other);
@@ -77,12 +109,16 @@ pub fn find(v: &Volume, home: u64) -> Vec<Browser> {
 }
 
 /// O arquivo `file` de cada perfil do navegador: a pasta do perfil e o arquivo.
-fn inside(v: &Volume, home: u64, path: &str, profile: impl Fn(&str) -> bool, file: &str) -> Vec<(u64, u64)> {
-    let Ok(Some(root)) = v.walk(home, path) else { return Vec::new() };
-    let all = v.list(root.record).unwrap_or_default();
-    let mut profiles: Vec<_> = all.into_iter().filter(|e| e.is_dir() && profile(&e.name)).collect();
-    profiles.sort_by(|a, b| a.name.cmp(&b.name));
-    profiles.into_iter().filter_map(|p| Some((p.record, v.find(p.record, file).ok()??.record))).collect()
+fn inside(v: &dyn Volume, home: &Id, paths: &[&str], profile: impl Fn(&str) -> bool, file: &str) -> Vec<(Id, Id)> {
+    let mut out = Vec::new();
+    for path in paths {
+        let Ok(Some(root)) = v.walk(home, path) else { continue };
+        let mut profiles: Vec<Entry> = v.list(&root.id).unwrap_or_default();
+        profiles.retain(|e| e.is_dir() && profile(&e.name));
+        profiles.sort_by(|a, b| a.name.cmp(&b.name));
+        out.extend(profiles.into_iter().filter_map(|p| Some((v.find(&p.id, file).ok()??.id, p.id))).map(|(f, p)| (p, f)));
+    }
+    out
 }
 
 fn from_chromium(b: &[u8]) -> Option<Marks> {
@@ -277,7 +313,7 @@ pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refus
         use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
         std::fs::DirBuilder::new().recursive(true).mode(0o700).create(file.parent().unwrap())?;
         if let Some(old) = &old {
-            std::fs::write(file.with_extension("antes-do-windows"), old)?;
+            std::fs::write(file.with_extension("antes-de-trazer"), old)?;
         }
         let new = file.with_extension("novo");
         let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&new)?;
@@ -289,7 +325,7 @@ pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refus
 }
 
 fn tr_file_name() -> &'static str {
-    wind_ui::i18n::tr("Favoritos do Windows.html")
+    wind_ui::i18n::tr("Favoritos que vieram.html")
 }
 
 /// A marca aponta para "computador-número": confere se o programa desse número ainda existe.
