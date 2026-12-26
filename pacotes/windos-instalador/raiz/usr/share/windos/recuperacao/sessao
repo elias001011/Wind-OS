@@ -1,3 +1,6 @@
 #!/bin/sh
 # A sessão da Recuperação no menu de ligar: só a janela dela, em tela cheia, sem barra, menu nem atalhos.
+# O teclado é o do sistema instalado: a senha tem de sair igual.
+[ ! -f /etc/default/keyboard ] || . /etc/default/keyboard
+export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
 exec labwc -C /usr/share/windos/recuperacao/labwc -s /usr/share/windos/recuperacao/abrir

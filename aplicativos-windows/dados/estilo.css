@@ -3,6 +3,8 @@
 .open-name { font-size: 20px; font-weight: 600; }
 .open-maker { font-size: 14.5px; font-weight: 400; color: var(--w-dim); margin-top: 2px; }
 .open .pill-button { min-height: 46px; }
+/* Nas perguntas, os ícones do cartão ficam embaixo do círculo e os textos embaixo do título. */
+.open .set-row { padding: 0 20px 0 13px; border-spacing: 17px; }
 .back { padding: 0; margin: 20px 10px 0 -10px; }
 .wind-popup .banner { border-radius: 18px; padding: 0 18px 0 20px; min-height: 60px; background-color: var(--w-up); margin-bottom: 14px; }
 .wind-popup .banner:hover { background-color: var(--w-hover); }

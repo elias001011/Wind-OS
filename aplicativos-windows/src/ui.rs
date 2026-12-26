@@ -63,6 +63,7 @@ pub fn row(start: Option<&gtk::Widget>, title: &str, detail: &str, end: Option<&
         line.append(s);
     }
     let texts = column();
+    texts.add_css_class("set-texts");
     texts.set_valign(gtk::Align::Center);
     texts.set_hexpand(true);
     texts.append(&label(title, "set-text"));

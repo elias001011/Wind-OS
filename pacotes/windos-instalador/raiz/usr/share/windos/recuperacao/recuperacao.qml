@@ -188,16 +188,19 @@ Window {
                 onVisibleChanged: escolha = visible ? j.dados.escolhido || j.dados.kernels[0] || "" : ""
                 Repeater { model: j.dados.kernels || []; Linha { required property var modelData; required property int index; um: true; icone: "cpu"; titulo: modelData.split("+")[0]; detalhe: (index === 0 ? j.t("O mais novo", "The newest") : j.t("Anterior", "Previous")) + ((j.dados.bons || []).indexOf(modelData) >= 0 ? j.t(", já ligou este computador", ", has started this computer") : j.t(", ainda não ligou bem", ", has not started well yet")); marcado: kernels.escolha === modelData; onClicado: kernels.escolha = modelData } }
             }
+            Item { visible: j.tela === "kernels"; width: 1; height: 1 }
             Pilula { visible: j.tela === "kernels"; text: j.t("Baixar de novo o mais novo (precisa de internet)", "Download the newest again (needs internet)"); onClicked: j.fazer("/rec/kernel-novo", {}) }
 
             // O espaço.
+            Texto { visible: j.tela === "espaco" && !espaco.itens_.length; text: j.t("Não há nada sobrando para tirar daqui.", "There is nothing left over to remove here."); color: Cores.apagado }
             Lista {
                 id: espaco
                 property var marcados: []
-                visible: j.tela === "espaco"
+                readonly property var itens_: (j.dados.limpar || []).filter(function (i) { return i.ocupa > 0 || i.quantas > 0 })
+                visible: j.tela === "espaco" && itens_.length > 0
                 onVisibleChanged: marcados = visible ? ["pacotes", "registros", "miniaturas"].filter(function (i) { return j.dados.limpar.some(function (l) { return l.id === i && l.ocupa > 0 }) }) : []
                 Repeater {
-                    model: (j.dados.limpar || []).filter(function (i) { return i.ocupa > 0 || i.quantas > 0 })
+                    model: espaco.itens_
                     Linha {
                         required property var modelData
                         icone: ({ pacotes: "package", registros: "file-text", copias: "history", kernels: "cpu", lixeira: "trash-2", miniaturas: "image" })[modelData.id]

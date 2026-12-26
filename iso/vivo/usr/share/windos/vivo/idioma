@@ -1,0 +1,15 @@
+#!/bin/sh
+# Põe o pendrive, e a Recuperação do menu de ligar, no idioma que veio do menu. O instalador continua perguntando.
+case " $(cat /proc/cmdline) " in
+    *" windos.idioma=en"*) idioma=en_US.UTF-8 teclado=us ;;
+    *) idioma=pt_BR.UTF-8 teclado= ;;
+esac
+echo "LANG=$idioma" > /etc/locale.conf
+echo "LANG=$idioma" > /etc/default/locale
+# Na Recuperação, o teclado é o do sistema instalado.
+qual=$(sed -n 's/.* windos\.teclado=\([a-z0-9,:_-]*\).*/\1/p' /proc/cmdline)
+[ -z "$qual" ] || teclado=${qual%%:*}
+[ -z "$teclado" ] || {
+    sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$teclado\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"$([ "$qual" = "${qual#*:}" ] || echo "${qual#*:}")\"/; s/^XKBMODEL=.*/XKBMODEL=\"$([ "$teclado" = br ] && echo abnt2 || echo pc105)\"/" /etc/default/keyboard
+}
+exit 0

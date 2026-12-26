@@ -6,11 +6,14 @@ set -e
 [ ! -f /etc/locale.conf ] || . /etc/locale.conf
 [ -e /var/lib/windos/recuperacao ] || exit 0
 uuid=$(${grub_probe:-grub-probe} --target=fs_uuid /)
+[ ! -f /etc/default/keyboard ] || . /etc/default/keyboard
+teclado=$(printf '%s:%s' "${XKBLAYOUT:-br}" "$XKBVARIANT" | tr -cd 'a-z0-9,:_-')
+idioma=pt; case "$LANG" in en*) idioma=en ;; esac
 case "$LANG" in en*) nome="Wind OS recovery"; basico="Wind OS recovery, basic video" ;; *) nome="Recuperação do Wind OS"; basico="Recuperação do Wind OS, vídeo básico" ;; esac
 for modo in "$nome|quiet splash loglevel=3 vt.global_cursor_default=0" "$basico|nomodeset"; do
     echo "menuentry \"${modo%%|*}\" --class recovery {"
     prepare_grub_to_access_device "$(${grub_probe:-grub-probe} --target=device / | head -n 1)" | sed 's/^/    /'
-    echo "    linux /@recuperacao/live/vmlinuz boot=live live-media=/dev/disk/by-uuid/$uuid live-media-path=@recuperacao/live windos.recuperacao locales=${LANG:-pt_BR.UTF-8} ${modo#*|}"
+    echo "    linux /@recuperacao/live/vmlinuz boot=live live-media=/dev/disk/by-uuid/$uuid live-media-path=@recuperacao/live windos.recuperacao windos.idioma=$idioma windos.teclado=$teclado ${modo#*|}"
     echo "    initrd /@recuperacao/live/initrd"
     echo "}"
 done

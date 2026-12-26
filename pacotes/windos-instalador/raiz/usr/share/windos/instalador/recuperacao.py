@@ -490,8 +490,10 @@ def terminal(_):
     """Um terminal de administrador já dentro do sistema instalado."""
     preparar()
     tela = Path("/run/windos-instalador/tela").read_text().strip()
-    subprocess.Popen(["foot", "--fullscreen", "--title=Terminal", "chroot", str(ALVO), "/bin/bash", "-l"],
-                     env=AMBIENTE | {"WAYLAND_DISPLAY": tela, "XDG_RUNTIME_DIR": "/run/windos-instalador", "TERM": "foot", "LC_ALL": "", "LANG": "pt_BR.UTF-8"})
+    ingles = os.environ.get("LANG", "").startswith("en")
+    frase = "This is the installed system, as administrator. Type exit to go back." if ingles else "Este é o sistema instalado, como administrador. Digite exit para voltar."
+    subprocess.Popen(["foot", "--fullscreen", "--title=Terminal", "--font=monospace:size=12", "--override=pad=16x12", "chroot", str(ALVO), "/bin/bash", "-c", 'echo "$1"; echo; exec bash -l', "-", frase],
+                     env=AMBIENTE | {"WAYLAND_DISPLAY": tela, "XDG_RUNTIME_DIR": "/run/windos-instalador", "TERM": "foot", "LC_ALL": "", "LANG": "en_US.UTF-8" if ingles else "pt_BR.UTF-8"})
     return {"certo": True}
 
 
