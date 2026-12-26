@@ -31,7 +31,7 @@ class Erro(Exception):
 
 aberto = {}       # o sistema em que a pessoa já entrou com a senha
 erradas = []      # quando foram as últimas senhas erradas
-tarefa = {"andando": False, "oque": "", "passo": "", "linhas": [], "erro": "", "pronto": ""}
+tarefa = {"andando": False, "oque": "", "passo": "", "feito": 0, "linhas": [], "erro": "", "pronto": ""}
 trava = threading.Lock()
 
 
@@ -259,7 +259,7 @@ def pela_metade():
 
 
 def dizer(passo):
-    tarefa["passo"] = passo
+    tarefa.update(passo=passo, feito=0)
 
 
 def dentro(*comando, raiz=ALVO):
@@ -273,6 +273,19 @@ def dentro(*comando, raiz=ALVO):
         raise Erro("\n".join(tarefa["linhas"][-6:]) or f"{comando[0]} não funcionou")
 
 
+def copiar(de, para):
+    """Copia tudo, dizendo quanto já foi."""
+    p = subprocess.Popen(["rsync", "-aHAX", "--numeric-ids", "--no-inc-recursive", "--info=progress2", f"{de}/", f"{para}/"],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace", env=AMBIENTE)
+    for linha in p.stdout:
+        if quanto := re.match(r"\s*[\d.,]+\w*\s+(\d+)%", linha):
+            tarefa["feito"] = int(quanto[1])
+        else:
+            tarefa["linhas"] = (tarefa["linhas"] + [linha.rstrip()[:300]])[-200:]
+    if p.wait():
+        raise Erro("\n".join(tarefa["linhas"][-6:]) or "a cópia não funcionou")
+
+
 def menu_de_ligar():
     dizer("menu")
     dentro("update-grub")
@@ -282,7 +295,7 @@ def comecar(funcao, *dados, oque=""):
     with trava:
         if tarefa["andando"]:
             return {"certo": False}
-        tarefa.update(andando=True, oque=oque, passo="", linhas=[], erro="", pronto="")
+        tarefa.update(andando=True, oque=oque, passo="", feito=0, linhas=[], erro="", pronto="")
 
     def trabalhar():
         try:
@@ -442,7 +455,7 @@ def reinstalar_sistema(_):
             rodar("btrfs", "subvolume", "create", TOPO / "@novo")
             fonte.mkdir(exist_ok=True)
             rodar("mount", "-t", "overlay", "overlay", "-o", "ro,lowerdir=" + ":".join(str(c) for c in reinstalar.camadas()), fonte)
-            rodar("rsync", "-aHAX", "--numeric-ids", f"{fonte}/", f"{TOPO}/@novo/")
+            copiar(fonte, TOPO / "@novo")
             montar_raiz(uuid, "@novo", NOVO, home=False)
             dizer("levar")
             fora = reinstalar.tirados(ALVO, NOVO)

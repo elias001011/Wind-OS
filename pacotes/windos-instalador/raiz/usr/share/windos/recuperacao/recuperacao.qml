@@ -232,7 +232,8 @@ Window {
             Rectangle {
                 visible: j.tela === "fazendo"
                 width: parent.width; height: 6; radius: 3; color: Cores.alto; clip: true
-                Rectangle { width: parent.width / 4; height: 6; radius: 3; color: Cores.claro; SequentialAnimation on x { running: j.tela === "fazendo"; loops: Animation.Infinite; NumberAnimation { from: -180; to: 720; duration: 1600; easing.type: Easing.InOutQuad } } }
+                Rectangle { visible: j.tarefa.feito > 0; width: parent.width * (j.tarefa.feito || 0) / 100; height: 6; radius: 3; color: Cores.claro }
+                Rectangle { visible: !(j.tarefa.feito > 0); width: parent.width / 4; height: 6; radius: 3; color: Cores.claro; SequentialAnimation on x { running: j.tela === "fazendo"; loops: Animation.Infinite; NumberAnimation { from: -180; to: 720; duration: 1600; easing.type: Easing.InOutQuad } } }
             }
             Texto { visible: j.tela === "fim" && !!j.tarefa.erro && j.tarefa.oque === "consertar"; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; lineHeight: 1.3; font.pixelSize: 14; bottomPadding: 6
                 text: j.t("Se faltou algum pacote, ligue a internet e conserte de novo. Se não resolver, reinstale só o sistema: seus arquivos e aplicativos ficam.", "If a package was missing, connect to the internet and repair again. If that does not help, reinstall only the system: your files and apps stay.") }
