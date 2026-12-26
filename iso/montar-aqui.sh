@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Rode com sudo: sudo sh iso/montar-aqui.sh" >&2; exit 1; }
 [ "$(dpkg --print-architecture)" = amd64 ] || { echo "Só funciona em um computador de 64 bits (amd64)." >&2; exit 1; }
 trabalho=/var/tmp/windos-iso
+exec 9> /run/windos-montar.trava
+flock -n 9 || { echo "Já há uma montagem em andamento." >&2; exit 1; }
 livre=$(df --output=avail -BG /var/tmp | tail -n 1 | tr -dc 0-9)
 [ "$livre" -ge 12 ] || { echo "Faltam uns $((12 - livre)) GB livres para montar." >&2; exit 1; }
 ls dist/wind_*_amd64.deb >/dev/null 2>&1 || { echo "Falta o pacote da Wind em dist/." >&2; exit 1; }
