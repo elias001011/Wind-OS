@@ -12,17 +12,13 @@ from libcalamares.utils import debug, target_env_process_output, warning
 gs = libcalamares.globalstorage
 
 
-agora = ""
-
-
 def pretty_name():
-    # O Calamares pergunta isto de novo a cada avanço, e é o texto que ele mostra embaixo da barra.
-    return agora or ("Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system")
+    return "Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system"
 
 
 def dizer(pt, ingles, quanto):
-    global agora
-    agora = ingles if gs.value("windos_idioma") == "en" else pt
+    # A tela da instalação lê daqui, pelo ajudante. A frase do Calamares só muda de um módulo para outro.
+    Path("/run/windos-instalador/passo").write_text(ingles if gs.value("windos_idioma") == "en" else pt)
     libcalamares.job.setprogress(quanto)
 
 
@@ -187,6 +183,7 @@ def sistema():
     raiz = Path(gs.value("rootMountPoint"))
     ingles = gs.value("windos_idioma") == "en"
 
+    dizer("Preparando o sistema", "Setting up the system", 0.02)
     idioma = "en_US.UTF-8" if ingles else "pt_BR.UTF-8"
     (raiz / "etc/locale.conf").write_text(f"LANG={idioma}\n")
 

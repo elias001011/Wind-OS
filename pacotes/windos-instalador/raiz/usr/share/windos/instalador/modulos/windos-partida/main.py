@@ -65,6 +65,7 @@ def run():
 
 def partida():
     raiz = Path(gs.value("rootMountPoint"))
+    Path("/run/windos-instalador/passo").write_text(pretty_name())
     if gs.value("firmwareType") == "efi":
         por_pacote(raiz, "grub-efi-amd64")
         pasta = gs.value("efiSystemPartition") or "/boot/efi"

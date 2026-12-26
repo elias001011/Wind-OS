@@ -143,7 +143,15 @@ def reabrir(d):
     return {"certo": True}
 
 
-LER = {"/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
+def passo(_):
+    """O que o instalador está fazendo agora, para a tela dizer."""
+    try:
+        return {"texto": (PASTA / "passo").read_text()[:200]}
+    except FileNotFoundError:
+        return {"texto": ""}
+
+
+LER = {"/passo": passo, "/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
 MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir} | recuperacao.MANDAR
 
 

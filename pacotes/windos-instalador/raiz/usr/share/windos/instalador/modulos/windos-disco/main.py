@@ -1,6 +1,7 @@
 """Abre espaço no disco e cria as partições, do jeito que a pessoa escolheu na tela do disco."""
 import json
 import sys
+from pathlib import Path
 
 import libcalamares
 from libcalamares.utils import debug
@@ -16,7 +17,6 @@ FRASES = {
     "apagar": ("Apagando o disco", "Erasing the disk", 0.3),
     "criar": ("Criando o espaço do Wind OS", "Creating the space for Wind OS", 0.8),
 }
-frase = "conferir"
 
 
 def ingles():
@@ -24,14 +24,16 @@ def ingles():
 
 
 def pretty_name():
-    # O Calamares pergunta isto de novo a cada avanço, e é o texto que ele mostra embaixo da barra.
-    return FRASES[frase][ingles()]
+    return "Preparing the disk" if ingles() else "Preparando o disco"
+
+
+def dizer(texto):
+    Path("/run/windos-instalador/passo").write_text(texto)
 
 
 def avisar(passo):
-    global frase
-    frase = passo
     debug(f"windos: disco, {passo}")
+    dizer(FRASES[passo][ingles()])
     libcalamares.job.setprogress(FRASES[passo][2])
 
 
@@ -49,4 +51,5 @@ def run():
         gs.insert("efiSystemPartition", "/boot/efi")
     else:
         gs.insert("bootLoader", {"installPath": escolha["disco"]})
+    dizer("Copying the system" if ingles() else "Copiando o sistema")
     return None
