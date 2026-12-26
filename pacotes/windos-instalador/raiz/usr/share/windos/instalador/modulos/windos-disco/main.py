@@ -24,10 +24,7 @@ def ingles():
 
 
 def pretty_name():
-    return "Preparing the disk" if ingles() else "Preparando o disco"
-
-
-def pretty_status_message():
+    # O Calamares pergunta isto de novo a cada avanço, e é o texto que ele mostra embaixo da barra.
     return FRASES[frase][ingles()]
 
 

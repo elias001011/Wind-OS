@@ -12,15 +12,12 @@ from libcalamares.utils import debug, target_env_process_output, warning
 gs = libcalamares.globalstorage
 
 
-def pretty_name():
-    return "Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system"
-
-
 agora = ""
 
 
-def pretty_status_message():
-    return agora or pretty_name()
+def pretty_name():
+    # O Calamares pergunta isto de novo a cada avanço, e é o texto que ele mostra embaixo da barra.
+    return agora or ("Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system")
 
 
 def dizer(pt, ingles, quanto):
@@ -161,13 +158,14 @@ def trocar_ambiente(raiz, qual, tentar):
     try:
         # A tela de entrada nova passa a ser a escolhida antes: o greetd não aceita sair enquanto for ele.
         dentro("sh", "-c", 'echo "$1 shared/default-x-display-manager select $1" | debconf-set-selections && command -v "$1" > /etc/X11/default-display-manager', "-", entrada)
-        dentro("systemctl", "enable", "--force", entrada)
         dentro("apt-get", "-q", "-y", "purge", "windos-wind", "wind", "greetd", "windos-boas-vindas")
         dentro("apt-get", "-q", "-y", "--purge", "autoremove")
     except subprocess.CalledProcessError as e:
         warning(f"windos: a Wind não saiu: {por_que(e)}")
     finally:
         aviso.unlink(missing_ok=True)
+    # Por último, porque o greetd leva embora ao sair a ligação que diz qual tela abrir.
+    dentro("systemctl", "enable", "--force", entrada)
 
 
 def entrar_direto(raiz, conta):
