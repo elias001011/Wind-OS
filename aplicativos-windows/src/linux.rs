@@ -90,7 +90,7 @@ fn again(path: &Path) {
 
 impl Open {
     fn picture(&self) -> gtk::Widget {
-        pictures::of_png(self.face.icon.clone(), px(52))
+        pictures::of_png(self.face.icon.clone(), px(47))
     }
 
     fn place(&self) -> String {
@@ -165,7 +165,7 @@ pub fn add(app: &gtk::Application, path: &Path) {
     let done = Temp::new().and_then(|t| menu::add(path, &menu::face(path, &t)));
     match done {
         Ok(m) => {
-            s.start(&pictures::of_png(m.icon(), px(52)), &tf!("O {} está no seu menu", m.name), &[tr("Ele some sozinho se você apagar o arquivo.")]);
+            s.start(&pictures::of_png(m.icon(), px(47)), &tf!("O {} está no seu menu", m.name), &[tr("Ele some sozinho se você apagar o arquivo.")]);
             let (close, path) = (s.closer(), path.to_path_buf());
             s.buttons(tr("Fechar"), tr("Abrir"), s.closer(), move || {
                 again(&path);
@@ -185,7 +185,7 @@ pub fn remove(app: &gtk::Application, m: &Shortcut) {
     let s = Sheet::new(app, tr("Remover"));
     let folder = menu::own_folder(&m.file);
     let text = tr("As configurações dele podem continuar na sua pasta pessoal.");
-    s.start(&pictures::of_png(m.icon(), px(52)), &tf!("Remover o {}?", m.name), &[text]);
+    s.start(&pictures::of_png(m.icon(), px(47)), &tf!("Remover o {}?", m.name), &[text]);
     let on = Rc::new(Cell::new(folder.is_none()));
     let what = folder.clone().unwrap_or(m.file.clone());
     if m.file.exists() {

@@ -417,7 +417,7 @@ pub fn remove(app: &gtk::Application, over: Option<&gtk::ApplicationWindow>, p: 
     s.window.set_transient_for(over);
     s.window.set_modal(over.is_some());
     let text = tr("Vai embora tudo o que ele guardou, como jogos salvos e configurações. Não dá para desfazer.");
-    s.start(&pictures::of_png(p.icon(), px(52)), &tf!("Remover o {}?", p.name), &[text]);
+    s.start(&pictures::of_png(p.icon(), px(47)), &tf!("Remover o {}?", p.name), &[text]);
     let (p, sheet) = (p.clone(), s.clone());
     s.buttons(tr("Cancelar"), tr("Remover"), s.closer(), move || match install::remove(&p) {
         Ok(()) => {

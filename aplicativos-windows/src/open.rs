@@ -53,7 +53,7 @@ pub fn show(app: &gtk::Application, path: &Path) {
 
 impl Open {
     fn picture(&self) -> gtk::Widget {
-        pictures::of_file(&self.path, px(52))
+        pictures::of_file(&self.path, px(47))
     }
 
     /// Nada que dê para executar.
@@ -267,7 +267,7 @@ impl Open {
         if used {
             return s.closer()();
         }
-        s.start(&pictures::of_png(p.icon(), px(52)), &tf!("O {} está pronto", p.name), &[tr("Ele está no seu menu e nos Aplicativos de Windows.")]);
+        s.start(&pictures::of_png(p.icon(), px(47)), &tf!("O {} está pronto", p.name), &[tr("Ele está no seu menu e nos Aplicativos de Windows.")]);
         let close = s.closer();
         let done = s.closer();
         s.buttons(tr("Fechar"), tf!("Abrir o {}", p.name).as_str(), close, move || {
@@ -420,7 +420,7 @@ pub enum Why {
 /// Um programa do menu que não abriu: diz o motivo e oferece o próximo passo.
 pub fn trouble(app: &gtk::Application, p: &Program, why: &Why) {
     let s = Sheet::new(app, &p.name);
-    let picture = pictures::of_png(p.icon(), px(52));
+    let picture = pictures::of_png(p.icon(), px(47));
     let title = tf!("O {} não abriu", p.name);
     let settings = Settings::load();
     let now = p.proton.unwrap_or(settings.proton);

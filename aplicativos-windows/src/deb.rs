@@ -235,7 +235,7 @@ pub fn show(app: &gtk::Application, file: &Path) {
 
 impl Deb {
     fn picture(&self, p: &Package) -> gtk::Widget {
-        pictures::of_png(p.icon.clone(), px(52))
+        pictures::of_png(p.icon.clone(), px(47))
     }
 
     fn ask(self: &Rc<Self>, p: Package, plan: Result<Plan, String>, suggest: bool) {
