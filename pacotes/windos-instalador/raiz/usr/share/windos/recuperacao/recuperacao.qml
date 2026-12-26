@@ -27,6 +27,8 @@ Window {
     function quando(id) { var p = id.split("_"), d = p[0].split("-"), h = p[1].split("-"); return en ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d[1] - 1] + " " + +d[2] + ", " + d[0] + ", " + h[0] + ":" + h[1] : d[2] + "/" + d[1] + "/" + d[0] + ", " + h[0] + ":" + h[1] }
     function procurar() { Ajudante.pedir("/rec/sistemas", null, function (r) { sistemas = r || []; sistema = sistemas.length ? sistemas[0].uuid : ""; tela = sistemas.length ? "senha" : "nenhum" }) }
     function olhar(depois) { Ajudante.pedir("/rec/olhar", null, function (r) { if (r) dados = r; tela = depois }) }
+    readonly property string modo: dados.outro_modo === "uefi" ? t("O pendrive ligou no modo antigo, e este sistema usa o UEFI. Reinicie e, no menu da placa-mãe, escolha o pendrive com UEFI no nome.", "The USB drive started in legacy mode, and this system uses UEFI. Restart and, in the boot menu, choose the USB drive with UEFI in its name.")
+        : t("O pendrive ligou em UEFI, e este sistema usa o modo antigo. Reinicie e, no menu da placa-mãe, escolha o pendrive sem UEFI no nome.", "The USB drive started in UEFI, and this system uses legacy mode. Restart and, in the boot menu, choose the USB drive without UEFI in its name.")
     function verReinstalar() { Ajudante.pedir("/rec/reinstalar-ver", null, function (r) { if (r) { volta = r; tela = "reinstalar" } }) }
     function fazer(caminho, d) {
         tarefa = ({})
@@ -112,9 +114,10 @@ Window {
                     copias: j.t("O sistema e os programas voltam ao que eram. Seus arquivos ficam como estão, e o sistema de agora vira uma cópia também.", "The system and apps go back to how they were. Your files stay as they are, and today's system becomes a copy too."),
                     kernels: j.t("O kernel é a peça que faz o computador ligar. O escolhido vale até chegar um mais novo.", "The kernel is the part that starts the computer. Your choice stays until a newer one arrives."),
                     espaco: j.t(j.gb(j.dados.livre || 0) + " livres de " + j.gb(j.dados.total || 0) + ". Marque o que pode sair.", j.gb(j.dados.livre || 0) + " free of " + j.gb(j.dados.total || 0) + ". Tick what can go."),
-                    consertar: j.t("Termina instalações que pararam no meio e refaz o que liga o computador. Pode levar alguns minutos.", "Finishes installs that stopped halfway and rebuilds what starts the computer. It may take a few minutes."),
+                    consertar: j.dados.outro_modo ? j.modo : j.t("Termina instalações que pararam no meio e refaz o que liga o computador. Pode levar alguns minutos.", "Finishes installs that stopped halfway and rebuilds what starts the computer. It may take a few minutes."),
                     reinstalar: !j.volta.motivo ? j.t("Um sistema novo entra no lugar deste, que fica guardado como cópia por 30 dias.", "A fresh system replaces this one, which is kept as a copy for 30 days.")
                         : j.volta.motivo === "espaco" ? j.t("Precisa de " + j.gb(j.volta.precisa) + " livres. Libere espaço antes.", "It needs " + j.gb(j.volta.precisa) + " free. Free up space first.")
+                        : j.volta.motivo === "modo" ? j.modo
                         : j.volta.motivo === "separado" ? j.t("Este sistema foi instalado com as partições escolhidas à mão, e daqui não dá para reinstalar só ele.", "This system was installed with hand-picked partitions, so it cannot be reinstalled from here.")
                         : j.t("A imagem do sistema não está aqui. Ligue pelo pendrive do Wind OS.", "The system image is not here. Start from the Wind OS USB drive."),
                     fazendo: ({ copiar: j.t("Copiando o sistema novo. É a parte mais demorada.", "Copying the fresh system. This is the longest part."), levar: j.t("Levando contas, redes e aplicativos.", "Bringing accounts, networks and apps."), trocar: j.t("Pondo o sistema novo no lugar.", "Putting the fresh system in place."), voltar: j.t("Trocando o sistema pela cópia.", "Switching to the copy."), baixar: j.t("Baixando.", "Downloading."), kernel: j.t("Instalando o kernel.", "Installing the kernel."), limpar: j.t("Liberando espaço.", "Freeing up space."),
@@ -258,7 +261,7 @@ Window {
         Pilula { visible: j.tela === "espaco"; principal: true; enabled: espaco.marcados.length > 0; text: j.t("Liberar", "Free up"); onClicked: j.fazer("/rec/limpar", { itens: espaco.marcados }) }
         Pilula { visible: j.tela === "reinstalar" && j.volta.pode; principal: true; text: j.t("Reinstalar", "Reinstall"); onClicked: j.fazer("/rec/reinstalar", {}) }
         Pilula { visible: j.tela === "inicio"; text: j.t("Reiniciar", "Restart"); onClicked: Ajudante.pedir("/rec/reiniciar", {}, function () {}) }
-        Pilula { visible: j.tela === "consertar"; principal: true; text: j.t("Consertar", "Repair"); onClicked: j.fazer("/rec/consertar", {}) }
+        Pilula { visible: j.tela === "consertar" && !j.dados.outro_modo; principal: true; text: j.t("Consertar", "Repair"); onClicked: j.fazer("/rec/consertar", {}) }
     }
     onTelaChanged: if (tela === "fim" && !tarefa.erro) Ajudante.pedir("/rec/olhar", null, function (r) { if (r) dados = r })
 }

@@ -239,7 +239,7 @@ def olhar(_=None):
     return {
         "livre": livre, "total": total, "cheio": livre < min(total * 0.05, 5e9),
         "copias": copias(), "kernels": lista, "escolhido": escolhido(),
-        "bons": ler("var/lib/windos/kernels-bons").split(), "pela_metade": pela_metade(),
+        "bons": ler("var/lib/windos/kernels-bons").split(), "pela_metade": pela_metade(), "outro_modo": outro_modo(),
         "limpar": [
             {"id": "pacotes", "ocupa": tamanho(ALVO / "var/cache/apt/archives")},
             {"id": "registros", "ocupa": max(0, tamanho(ALVO / "var/log/journal") - 50_000_000)},
@@ -404,6 +404,9 @@ def limpar(d):
 
 def consertar(_):
     """Termina instalações que pararam no meio e refaz o que liga o computador. O que não der certo não impede o resto."""
+    if outro_modo():
+        return {"certo": False}
+
     def fazer():
         falhou = []
         def tentar(passo, *comando):
@@ -428,6 +431,14 @@ def consertar(_):
     return comecar(fazer, oque="consertar")
 
 
+def outro_modo():
+    """O pendrive ligou de um jeito e o sistema instalado liga do outro: daqui não dá para mexer no que liga o computador."""
+    uefi = any(l.split()[1:2] == ["/boot/efi"] for l in ler("etc/fstab").splitlines())
+    if uefi == Path("/sys/firmware/efi/efivars").is_dir():
+        return ""
+    return "uefi" if uefi else "bios"
+
+
 def por_partida():
     """Instala o GRUB no disco, do jeito que este computador liga."""
     if Path("/sys/firmware/efi/efivars").is_dir():
@@ -438,7 +449,8 @@ def por_partida():
 
 
 def reinstalar_ver(_=None):
-    return reinstalar.olhar(ALVO, TOPO, os.path.ismount(ALVO / "boot"))
+    volta = reinstalar.olhar(ALVO, TOPO, os.path.ismount(ALVO / "boot"))
+    return volta | {"pode": False, "motivo": "modo"} if outro_modo() else volta
 
 
 def reinstalar_sistema(_):

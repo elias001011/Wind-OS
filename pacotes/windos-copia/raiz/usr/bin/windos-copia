@@ -148,6 +148,19 @@ def tirar_antigas(vai_criar=False):
         livre, _ = espaco()
 
 
+def tirar_pela_metade():
+    """Se o computador desligou no meio de uma troca de sistema, sobrou um "@novo"."""
+    sobra = TOPO / "@novo"
+    if not sobra.is_dir():
+        return
+    # Desligou logo depois da troca: o que está ali é o sistema de antes, e a cópia dele já tinha o lugar pronto.
+    vaga = [p for p in COPIAS.glob("*/info") if "tipo=reinstalar" in p.read_text() and not (p.parent / "sistema").exists()] if COPIAS.is_dir() else []
+    if vaga and (sobra / "usr/bin/env").exists():
+        sobra.rename(vaga[0].parent / "sistema")
+    else:
+        rodar("btrfs", "subvolume", "delete", "--recursive", str(sobra))
+
+
 # Voltar.
 
 
@@ -292,6 +305,7 @@ def main():
         # A lista e o menu do sistema que volta são refeitos quando ele ligar.
         return 0
     else:
+        tirar_pela_metade()
         voltou = depois_de_voltar(uuid)
         if voltou:
             extra = {"voltou": voltou}
