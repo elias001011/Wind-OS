@@ -1,7 +1,10 @@
-//! Aplicativos de Windows no Wind OS, pelo Proton.
+//! Programas baixados no Wind OS: os de Windows, pelo Proton, e os de Linux.
 //!
 //!   windos-windows                 a lista de programas
-//!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe
+//!   windos-windows abrir ARQUIVO   o que acontece ao clicar em um .exe, um AppImage, um script ou outro programa
+//!   windos-windows menu ARQUIVO    põe no menu um programa de Linux baixado
+//!   windos-windows remover CÓDIGO  pergunta e remove um programa que está no menu
+//!   windos-windows arrumar         tira do menu os programas de Linux que a pessoa apagou
 //!   windos-windows executar CÓDIGO [N]   abre um programa da lista; é o que os atalhos do menu chamam
 //!   windos-windows atualizacoes    versões novas do Proton, em JSON, para o atualizador da Wind; com --procurar, consulta o GitHub
 //!   windos-windows baixar cachyos|ge   baixa a versão mais nova, para o instalador e as boas-vindas
@@ -13,9 +16,11 @@ mod elf;
 mod equal;
 mod home;
 mod install;
+mod launch;
 mod library;
 mod linux;
 mod lnk;
+mod menu;
 mod open;
 mod pe;
 mod pictures;
@@ -46,8 +51,29 @@ fn main() -> glib::ExitCode {
         }
         ["abrir", file] => {
             let path = std::path::absolute(file).unwrap_or(PathBuf::from(file));
-            // Uma janela por arquivo: não se junta com a que já estiver aberta.
-            run(gio::ApplicationFlags::NON_UNIQUE, move |app| if windows(&path) { open::show(app, &path) } else { linux::show(app, &path) })
+            if windows(&path) {
+                // Uma janela por arquivo: não se junta com a que já estiver aberta.
+                return run(gio::ApplicationFlags::NON_UNIQUE, move |app| open::show(app, &path));
+            }
+            match linux::open(&path) {
+                Some(ask) => run(gio::ApplicationFlags::NON_UNIQUE, move |app| linux::show(app, &path, &ask)),
+                None => glib::ExitCode::SUCCESS,
+            }
+        }
+        ["menu", file] => {
+            let path = std::path::absolute(file).unwrap_or(PathBuf::from(file));
+            run(gio::ApplicationFlags::NON_UNIQUE, move |app| linux::add(app, &path))
+        }
+        ["remover", id] => {
+            if let Some(m) = menu::all().into_iter().find(|m| m.id == id) {
+                return run(gio::ApplicationFlags::NON_UNIQUE, move |app| linux::remove(app, &m));
+            }
+            let Some(p) = library::Program::load(id) else { return glib::ExitCode::FAILURE };
+            run(gio::ApplicationFlags::NON_UNIQUE, move |app| home::remove(app, None, &p, || {}))
+        }
+        ["arrumar"] => {
+            menu::tidy();
+            glib::ExitCode::SUCCESS
         }
         ["executar", id] => execute(id, 0),
         ["executar", id, n] => execute(id, n.parse().unwrap_or(0)),

@@ -4,6 +4,7 @@
 #[macro_use]
 pub mod i18n;
 pub mod clamp;
+#[allow(dead_code)]
 pub mod colors;
 pub mod icon;
 pub mod look;

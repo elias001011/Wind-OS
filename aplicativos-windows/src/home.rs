@@ -191,21 +191,9 @@ impl Home {
     }
 
     fn remove(self: &Rc<Self>, p: &Program) {
-        let Some(s) = self.ask(tr("Remover")) else { return };
-        let text = tr("Vai embora tudo o que ele guardou, como jogos salvos e configurações. Não dá para desfazer.");
-        s.start(&pictures::of_png(p.icon(), px(52)), &tf!("Remover o {}?", p.name), &[text]);
-        let (me, p, sheet) = (self.clone(), p.clone(), s.clone());
-        s.buttons(tr("Cancelar"), tr("Remover"), s.closer(), move || match install::remove(&p) {
-            Ok(()) => {
-                sheet.closer()();
-                me.go(Page::Home);
-            }
-            Err(e) => {
-                sheet.start(&badge("alert"), &tf!("Não consegui remover o {}", p.name), &[&e.to_string()]);
-                sheet.button(tr("Fechar"), sheet.closer());
-            }
-        });
-        s.window.present();
+        let Some(app) = self.window.application() else { return };
+        let me = self.clone();
+        remove(&app, Some(&self.window), p, move || me.go(Page::Home));
     }
 
     fn download(self: &Rc<Self>, family: Family, release: Option<Release>) {
@@ -374,4 +362,25 @@ fn open_folder(dir: &std::path::Path) {
             eprintln!("windos-windows: não consegui abrir a pasta: {e}");
         }
     });
+}
+
+/// Pergunta e remove, por cima da lista ou a partir do menu.
+pub fn remove(app: &gtk::Application, over: Option<&gtk::ApplicationWindow>, p: &Program, done: impl Fn() + 'static) {
+    let s = Sheet::new(app, tr("Remover"));
+    s.window.set_transient_for(over);
+    s.window.set_modal(over.is_some());
+    let text = tr("Vai embora tudo o que ele guardou, como jogos salvos e configurações. Não dá para desfazer.");
+    s.start(&pictures::of_png(p.icon(), px(52)), &tf!("Remover o {}?", p.name), &[text]);
+    let (p, sheet) = (p.clone(), s.clone());
+    s.buttons(tr("Cancelar"), tr("Remover"), s.closer(), move || match install::remove(&p) {
+        Ok(()) => {
+            sheet.closer()();
+            done();
+        }
+        Err(e) => {
+            sheet.start(&badge("alert"), &tf!("Não consegui remover o {}", p.name), &[&e.to_string()]);
+            sheet.button(tr("Fechar"), sheet.closer());
+        }
+    });
+    s.window.present();
 }

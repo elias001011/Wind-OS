@@ -1,6 +1,7 @@
 //! Depois de executar: acha o que um instalador deixou, guarda na lista e cria os atalhos do menu.
 
 use crate::library::{self, Entry, Program};
+use crate::wind::i18n::tr;
 use crate::{lnk, pe, pictures, run};
 use gtk::glib;
 use std::fs;
@@ -125,12 +126,15 @@ pub fn keep(p: &mut Program) -> io::Result<()> {
         let icon = if e.icon.is_empty() { "application-x-executable".into() } else { folder.join(&e.icon).to_string_lossy().into_owned() };
         let text = format!(
             "[Desktop Entry]\nType=Application\nName={}\nComment={}\nExec=windos-windows executar {} {n}\nTryExec=windos-windows\nIcon={}\n\
-             Categories=X-Windows;\nKeywords=windows;exe;proton;\nStartupWMClass={}\nX-Windos-Programa={}\n",
+             Categories=X-Windows;\nKeywords=windows;exe;proton;\nStartupWMClass={}\nX-Windos-Programa={}\nActions=remover;\n\n\
+             [Desktop Action remover]\nName={}\nExec=windos-windows remover {}\n",
             value(&e.name),
             value(&p.maker),
             p.id,
             value(&icon),
             run::window_class(&p.id),
+            p.id,
+            tr("Remover"),
             p.id,
         );
         fs::write(applications().join(desktop_name(&p.id, n)), text)?;

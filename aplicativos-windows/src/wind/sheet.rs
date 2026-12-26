@@ -7,7 +7,6 @@ use crate::wind::look;
 use gtk::glib;
 use gtk::prelude::*;
 
-
 #[derive(Clone)]
 pub struct Sheet {
     pub window: gtk::ApplicationWindow,
@@ -57,10 +56,6 @@ impl Sheet {
         card.0.set_margin_top(px(20));
         self.body.append(&card.0);
         card
-    }
-
-    pub fn note(&self, text: &str) {
-        self.body.append(&ui::wrapped(text, "set-note"));
     }
 
     pub fn add(&self, w: &impl IsA<gtk::Widget>) {
@@ -130,8 +125,6 @@ pub fn name_from(file: &str) -> String {
     let name = crate::pe::plain(&out.join(" "));
     if name.is_empty() { crate::pe::plain(file) } else { name }
 }
-
-
 
 #[cfg(test)]
 mod tests {
