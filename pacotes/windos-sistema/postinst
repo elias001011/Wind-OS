@@ -9,7 +9,7 @@ if [ "$1" = configure ] && [ -z "$2" ]; then
     systemd-sysusers gamemode.conf || true
 fi
 if [ "$1" = configure ] && [ -z "$2" ]; then
-    systemctl enable --quiet windos-kernels.timer windos-reserva.service 2>/dev/null || true
+    systemctl enable --quiet windos-kernels.timer windos-reserva.service windos-aplicativos-de-volta.timer 2>/dev/null || true
     # O fwupd só abre quando a página de atualizações pergunta; não procura firmware sozinho.
     systemctl mask --quiet fwupd-refresh.timer 2>/dev/null || true
 fi

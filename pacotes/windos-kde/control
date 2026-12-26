@@ -1,0 +1,9 @@
+Package: windos-kde
+Architecture: amd64
+Section: metapackages
+Provides: windos-ambiente-grafico
+Depends: windos-sistema, plasma-desktop, kwin-wayland, sddm, sddm-theme-breeze, xwayland, konsole, powerdevil, plasma-nm, plasma-pa,
+ bluedevil, kscreen, systemsettings, polkit-kde-agent-1, xdg-desktop-portal-kde, kde-config-gtk-style, breeze-gtk-theme,
+ kde-spectacle, kwalletmanager, libpam-kwallet5, pipewire-pulse, wireplumber, fonts-inter
+Description: o KDE Plasma como ambiente do Wind OS
+ No lugar da Wind, ou junto com ela. Vem da internet, com o essencial do Plasma.

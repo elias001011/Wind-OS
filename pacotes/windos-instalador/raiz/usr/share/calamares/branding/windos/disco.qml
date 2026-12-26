@@ -64,6 +64,7 @@ Pagina {
             texto: p.lado.motivo === "bitlocker" ? p.t("Ele está trancado com BitLocker. Desligue o BitLocker no Windows antes.", "It is locked with BitLocker. Turn BitLocker off in Windows first.")
                 : p.lado.motivo === "hibernado" ? p.t("Ele não foi desligado por completo. Entre nele, segure Shift ao desligar e volte.", "It was not fully shut down. Start it, hold Shift while shutting down and come back.")
                 : p.lado.motivo === "cheio" ? p.t("O Windows ocupa quase todo o disco. Libere pelo menos 40 GB nele antes.", "Windows takes up almost the whole disk. Free at least 40 GB in it first.")
+                : p.lado.motivo === "modo" ? p.t("O pendrive ligou no modo antigo. Reinicie e, no menu da placa-mãe, escolha o pendrive com UEFI no nome.", "The USB drive started in legacy mode. Restart and, in the boot menu, choose the USB drive with UEFI in its name.")
                 : p.lado.motivo === "antigo" ? p.t("O formato deste disco é antigo: use Escolher as partições.", "This disk uses an old format: use Choose the partitions.")
                 : p.t("O que já está no disco fica. Você escolhe o sistema ao ligar.", "What is already on the disk stays. You pick the system at startup.")
             onEscolher: { p.modo = "lado"; p.guardar() }

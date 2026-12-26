@@ -3,7 +3,7 @@ Architecture: all
 Section: admin
 Depends: calamares, windos-aplicativos, python3, python3-yaml, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qt6-svg-plugins,
  qt6-wayland, squashfs-tools, rsync, parted, btrfs-progs, ntfs-3g, dosfstools, efibootmgr, os-prober, fonts-inter, network-manager,
- qml-qt6, qml6-module-qtquick-window, labwc, foot, windos-copia
+ qml-qt6, qml6-module-qtquick-window, labwc, foot, pciutils, windos-copia
 Description: instalador do Wind OS
  As telas, a ordem e os passos próprios do instalador, sobre o Calamares. Só vai no
  pendrive: não fica no sistema instalado.

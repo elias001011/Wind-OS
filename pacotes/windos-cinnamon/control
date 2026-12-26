@@ -1,0 +1,9 @@
+Package: windos-cinnamon
+Architecture: amd64
+Section: metapackages
+Provides: windos-ambiente-grafico
+Depends: windos-sistema, cinnamon-core, lightdm, slick-greeter, xserver-xorg, xserver-xorg-input-libinput, xinit, gvfs, gvfs-backends, gvfs-fuse,
+ gnome-keyring, libpam-gnome-keyring, network-manager-applet, xdg-desktop-portal-xapp, pipewire-pulse, wireplumber,
+ fonts-inter, yaru-theme-icon, yaru-theme-gtk
+Description: o Cinnamon como ambiente do Wind OS
+ No lugar da Wind, ou junto com ela. Vem da internet, com o essencial do Cinnamon.

@@ -66,6 +66,22 @@ def conectar(d):
     return {"certo": r.returncode == 0}
 
 
+AMBIENTES = {"kde": "KDE Plasma", "cinnamon": "Cinnamon"}
+
+
+def computador(_):
+    """O que muda na instalação com internet: a placa de vídeo e quanto cada ambiente baixa."""
+    nvidia = any(re.search(r'"0300"|"0302"', l) and '"10de"' in l for l in rodar("lspci", "-nm").stdout.splitlines())
+    seguro = False
+    for f in Path("/sys/firmware/efi/efivars").glob("SecureBoot-*"):
+        seguro = f.read_bytes()[-1:] == b"\x01"
+    try:
+        baixa = json.loads(Path("/usr/share/windos/instalador/ambientes.json").read_text())
+    except (OSError, ValueError):
+        baixa = {}
+    return {"nvidia": nvidia, "seguro": seguro, "ambientes": [{"id": i, "nome": n, "baixa": baixa[i]} for i, n in AMBIENTES.items() if i in baixa]}
+
+
 def aplicativos(_):
     lista = []
     for nome, app in json.loads(CATALOGO.read_text()).items():
@@ -74,8 +90,25 @@ def aplicativos(_):
         if not o or not (app["offline"] and PENDRIVE.exists() or
                          app["grupo"] == "basico" and rodar("dpkg-query", "-W", "-f", "${db:Status-Status}", o["pacotes"][0]).stdout == "installed"):
             continue
-        lista.append({"id": nome, "origem": o} | {c: app[c] for c in ("nome", "funcao", "icone", "offline", "completa")})
+        lista.append({"id": nome, "origem": o, "rede": False} | {c: app[c] for c in ("nome", "funcao", "icone", "offline", "completa")})
+    # O que só existe na internet. A página mostra se houver conexão, e nada disto vem marcado.
+    ja = {a["id"] for a in lista}
+    for nome, app in json.loads(CATALOGO.read_text()).items():
+        o = next((o for o in app["origens"] if o["disponivel"]), None)
+        if nome not in ja and not app["offline"] and app["grupo"] != "basico" and o:
+            lista.append({"id": nome, "origem": o, "rede": True, "completa": False} | {c: app[c] for c in ("nome", "funcao", "icone", "offline")})
+    if Path("/usr/bin/windos-windows").exists():
+        lista.append({"id": "proton", "origem": {"tipo": "site", "ocupa": PROTON}, "rede": True, "offline": False, "completa": False, "nome": "Proton",
+                      "funcao": {"pt": "Rodar programas de Windows", "en": "Run Windows apps"}, "icone": icone_do("windos-windows")})
     return lista
+
+
+# O que a versão do CachyOS baixa hoje, mais ou menos. Só para mostrar antes.
+PROTON = 530_000_000
+
+
+def icone_do(nome):
+    return next((str(f) for f in Path("/usr/share/icons/hicolor").glob(f"scalable/apps/{nome}.svg")), "")
 
 
 def fusos(_):
@@ -110,7 +143,7 @@ def reabrir(d):
     return {"certo": True}
 
 
-LER = {"/redes": redes, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
+LER = {"/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
 MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir} | recuperacao.MANDAR
 
 

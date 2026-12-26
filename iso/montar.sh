@@ -125,12 +125,22 @@ abrir "$V"
 dentro "$V" apt-get -q update
 instalar "$V" live-boot live-boot-initramfs-tools
 dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb gparted'
+# A frase da cópia dos arquivos, do Calamares, sai mal traduzida.
+u=$(find "$V/usr/lib" -path '*calamares/modules/unpackfs/main.py' | head -n 1)
+sed -i 's/_("Filling up filesystems.")/("Copying the system" if libcalamares.globalstorage.value("windos_idioma") == "en" else "Copiando o sistema")/' "$u"
+grep -q 'Copiando o sistema' "$u" || echo "Aviso: a frase da cópia mudou no Calamares" >&2
 # Os dois não cabem no mesmo sistema: vão guardados, e o instalador põe o que serve ao computador.
 mkdir -p "$V/usr/share/windos/instalador/pacotes"
 dentro "$V" sh -c 'cd /tmp && apt-get -q download grub-efi-amd64 grub-pc && mv grub-*.deb /usr/share/windos/instalador/pacotes/'
-cp "$dist"/windos-partida_*.deb "$V/usr/share/windos/instalador/pacotes/"
+cp "$dist"/windos-partida_*.deb "$dist"/windos-kde_*.deb "$dist"/windos-cinnamon_*.deb "$V/usr/share/windos/instalador/pacotes/"
+# Quanto cada ambiente baixa, para o instalador dizer antes.
+for a in kde cinnamon; do
+    b=$(dentro "$V" sh -c "apt-get --print-uris -q -y --no-install-recommends install /usr/share/windos/instalador/pacotes/windos-${a}_*.deb" | awk "/^'http/ {s += \$(NF-1)} END {print s + 0}")
+    [ "$b" -gt 0 ] || { echo "O ambiente $a não instala" >&2; exit 1; }
+    printf '"%s": %s\n' $a "$b"
+done | paste -sd, | sed 's/^/{/; s/$/}/' > "$V/usr/share/windos/instalador/ambientes.json"
 # Eles entram no disco sem internet, então tudo de que dependem tem de estar na primeira camada.
-for deb in "$V"/usr/share/windos/instalador/pacotes/*.deb; do
+for deb in "$V"/usr/share/windos/instalador/pacotes/{grub,windos-partida}*.deb; do
     dpkg-deb -f "$deb" Depends | tr ',' '\n' | grep -v 'grub-efi-amd64 | grub-pc' | sed 's/|.*//; s/(.*//; s/ //g' | while read -r p; do
         [ "$(dpkg-query --admindir="$S/var/lib/dpkg" -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" = "ii " ] || { echo "Falta $p para ${deb##*/}" >&2; exit 1; }
     done

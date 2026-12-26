@@ -1,0 +1,12 @@
+[Unit]
+Description=Aplicativos de volta, depois de reinstalar só o sistema
+ConditionPathExists=/var/lib/windos/aplicativos-de-volta
+ConditionKernelCommandLine=!boot=live
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/windos/aplicativos-de-volta
+Nice=10
+Restart=on-failure
+RestartSec=3min

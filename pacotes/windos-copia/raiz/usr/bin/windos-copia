@@ -135,6 +135,10 @@ def tirar_antigas(vai_criar=False):
     for i, c in enumerate(velhas):
         if i >= ficam or (i > 0 and c["id"] < limite):
             apagar(c["id"])
+    # O sistema de antes de uma reinstalação fica pelos dias todos, mesmo com muitas cópias novas depois.
+    for c in todas():
+        if c["tipo"] == "reinstalar" and c["id"] < limite:
+            apagar(c["id"])
     velhas = [c for c in todas() if c["tipo"] in AUTOMATICAS]
     livre, total = espaco()
     while livre < min(total * LIVRE, LIVRE_ATE) and len(velhas) > (0 if vai_criar else 1):

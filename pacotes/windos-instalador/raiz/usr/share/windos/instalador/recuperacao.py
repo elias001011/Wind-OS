@@ -14,8 +14,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import reinstalar
+
 ALVO = Path("/run/windos-alvo")
 TOPO = Path("/run/windos-topo")
+NOVO = Path("/run/windos-novo")
 COPIA = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
 KERNEL = re.compile(r"[\w.+~-]{3,80}")
 AMBIENTE = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive",
@@ -76,16 +79,21 @@ def sistemas(_=None):
 
 def montar(uuid):
     soltar()
+    TOPO.mkdir(exist_ok=True)
+    rodar("mount", "-t", "btrfs", "-o", "rw,noatime,compress=zstd:1,subvolid=5", f"/dev/disk/by-uuid/{uuid}", TOPO)
+    montar_raiz(uuid, "@", ALVO, home=True)
+
+
+def montar_raiz(uuid, qual, pasta, home):
     disco = f"/dev/disk/by-uuid/{uuid}"
-    for pasta, opcoes in ((TOPO, "subvolid=5"), (ALVO, "subvol=@")):
-        pasta.mkdir(exist_ok=True)
-        rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,{opcoes}", disco, pasta)
+    pasta.mkdir(exist_ok=True)
+    rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,compress=zstd:1,subvol={qual}", disco, pasta)
     for sub, onde in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
-        if (TOPO / sub).is_dir():
-            rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,subvol={sub}", disco, ALVO / onde)
+        if (TOPO / sub).is_dir() and (home or sub != "@home"):
+            rodar("mount", "-t", "btrfs", "-o", f"rw,noatime,subvol={sub}", disco, pasta / onde)
 
 
-def preparar():
+def preparar(ALVO=ALVO, partida=True):
     """O que os programas de dentro do sistema esperam encontrar para rodar."""
     if os.path.ismount(ALVO / "proc"):
         return
@@ -96,7 +104,7 @@ def preparar():
     rodar("mount", "-t", "tmpfs", "tmpfs", ALVO / "tmp")
     (ALVO / "run/udev").mkdir()
     rodar("mount", "--bind", "/run/udev", ALVO / "run/udev")
-    if Path("/sys/firmware/efi/efivars").is_dir():
+    if partida and Path("/sys/firmware/efi/efivars").is_dir():
         subprocess.run(["mount", "-t", "efivarfs", "efivarfs", str(ALVO / "sys/firmware/efi/efivars")])
         for linha in (ALVO / "etc/fstab").read_text().splitlines():
             c = linha.split()
@@ -115,7 +123,7 @@ def preparar():
 
 
 def soltar():
-    for pasta in (ALVO, TOPO):
+    for pasta in (NOVO, ALVO, TOPO):
         subprocess.run(["umount", "--recursive", "--lazy", str(pasta)], capture_output=True)
 
 
@@ -254,10 +262,11 @@ def dizer(passo):
     tarefa["passo"] = passo
 
 
-def dentro(*comando):
+def dentro(*comando, raiz=ALVO):
     """Roda no sistema instalado, guardando o que aparece."""
-    preparar()
-    p = subprocess.Popen(["chroot", str(ALVO), *comando], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace", env=AMBIENTE)
+    if raiz == ALVO:
+        preparar()
+    p = subprocess.Popen(["chroot", str(raiz), *comando], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace", env=AMBIENTE)
     for linha in p.stdout:
         tarefa["linhas"] = (tarefa["linhas"] + [linha.rstrip()[:300]])[-200:]
     if p.wait():
@@ -278,7 +287,7 @@ def comecar(funcao, *dados):
     def trabalhar():
         try:
             tarefa["pronto"] = funcao(*dados) or "sim"
-        except (Erro, OSError, ValueError) as e:
+        except (Erro, OSError, ValueError, StopIteration, subprocess.SubprocessError) as e:
             tarefa["erro"] = str(e)[-1500:]
         finally:
             subprocess.run(["sync"])
@@ -389,15 +398,91 @@ def consertar(_):
         tentar("pacotes", "apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "--fix-broken", "install")
         for v in kernels():
             tentar("initrd", "update-initramfs", "-c", "-k", v)
-        if Path("/sys/firmware/efi/efivars").is_dir():
-            tentar("menu", "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=debian")
-        else:
-            disco = rodar("lsblk", "-no", "PKNAME", os.path.realpath(f"/dev/disk/by-uuid/{aberto['uuid']}")).split()[0]
-            tentar("menu", "grub-install", "--target=i386-pc", f"/dev/{disco}")
+        dizer("menu")
+        try:
+            por_partida()
+        except Erro as e:
+            falhou.append(str(e))
         tentar("menu", "update-grub")
         if falhou:
             raise Erro("\n\n".join(falhou))
         return "reiniciar"
+    return comecar(fazer)
+
+
+def por_partida():
+    """Instala o GRUB no disco, do jeito que este computador liga."""
+    if Path("/sys/firmware/efi/efivars").is_dir():
+        dentro("grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=debian")
+    else:
+        disco = rodar("lsblk", "-no", "PKNAME", os.path.realpath(f"/dev/disk/by-uuid/{aberto['uuid']}")).split()[0]
+        dentro("grub-install", "--target=i386-pc", f"/dev/{disco}")
+
+
+def reinstalar_ver(_=None):
+    return reinstalar.olhar(ALVO, TOPO, os.path.ismount(ALVO / "boot"))
+
+
+def reinstalar_sistema(_):
+    """Um sistema novo no lugar deste, com as contas, os arquivos, as redes e os aplicativos."""
+    if not reinstalar_ver()["pode"]:
+        return {"certo": False}
+
+    def fazer():
+        uuid, efi = aberto["uuid"], Path("/sys/firmware/efi/efivars").is_dir()
+        fonte = Path("/run/windos-fonte")
+        fora = []
+        def limpar_restos():
+            subprocess.run(["umount", "--recursive", str(NOVO)], capture_output=True)
+            if (TOPO / "@novo").exists():
+                rodar("btrfs", "subvolume", "delete", TOPO / "@novo")
+        try:
+            dizer("copiar")
+            limpar_restos()
+            rodar("btrfs", "subvolume", "create", TOPO / "@novo")
+            fonte.mkdir(exist_ok=True)
+            rodar("mount", "-t", "overlay", "overlay", "-o", "ro,lowerdir=" + ":".join(str(c) for c in reinstalar.camadas()), fonte)
+            rodar("rsync", "-aHAX", "--numeric-ids", f"{fonte}/", f"{TOPO}/@novo/")
+            montar_raiz(uuid, "@novo", NOVO, home=False)
+            dizer("levar")
+            fora = reinstalar.tirados(ALVO, NOVO)
+            reinstalar.levar(ALVO, NOVO, rodar)
+            reinstalar.deixar_lista(ALVO, NOVO)
+            preparar(NOVO, partida=False)
+            if fora:
+                try:
+                    dentro("apt-get", "-q", "-y", "purge", *fora, raiz=NOVO)
+                    dentro("apt-get", "-q", "-y", "--purge", "autoremove", raiz=NOVO)
+                except Erro:
+                    # Sobrar um aplicativo não é motivo para desistir.
+                    pass
+            dizer("initrd")
+            for nome in ("grub-efi-amd64" if efi else "grub-pc", "windos-partida"):
+                achado = next(reinstalar.GRUBS.glob(f"{nome}_*.deb"))
+                shutil.copy(achado, NOVO / "tmp" / achado.name)
+                dentro("dpkg", "-i", f"/tmp/{achado.name}", raiz=NOVO)
+            dentro("update-initramfs", "-c", "-k", "all", raiz=NOVO)
+            dizer("menu")
+            reinstalar.grub_de_antes(ALVO, NOVO)
+            dentro("update-grub", raiz=NOVO)
+            reinstalar.acertar_menu(NOVO)
+        except Exception:
+            subprocess.run(["umount", str(fonte)], capture_output=True)
+            limpar_restos()
+            raise
+        subprocess.run(["umount", str(fonte)], capture_output=True)
+        # Daqui para a frente o computador já liga com o novo, mesmo se algo falhar.
+        dizer("trocar")
+        kernel = next((v for v in reversed(ler("var/lib/windos/kernels-bons").split()) if v in kernels()), (kernels() or [""])[0])
+        subprocess.run(["umount", "--recursive", "--lazy", str(NOVO)], capture_output=True)
+        subprocess.run(["umount", "--recursive", "--lazy", str(ALVO)], capture_output=True)
+        reinstalar.trocar(TOPO, rodar, kernel)
+        montar(uuid)
+        dizer("menu")
+        por_partida()
+        dentro("update-grub")
+        reinstalar.guardar_recuperacao(TOPO, rodar)
+        return "reinstalado"
     return comecar(fazer)
 
 
@@ -424,6 +509,6 @@ def com_senha(funcao):
     return conferir
 
 
-LER = {"/rec/sistemas": sistemas, "/rec/olhar": com_senha(olhar), "/rec/andamento": com_senha(lambda _: tarefa | {"linhas": tarefa["linhas"][-1:]})}
+LER = {"/rec/sistemas": sistemas, "/rec/olhar": com_senha(olhar), "/rec/reinstalar-ver": com_senha(reinstalar_ver), "/rec/andamento": com_senha(lambda _: tarefa | {"linhas": tarefa["linhas"][-1:]})}
 MANDAR = {"/rec/entrar": entrar, "/rec/sair": sair, "/rec/reiniciar": reiniciar} | {
-    f"/rec/{n}": com_senha(f) for n, f in {"voltar": voltar, "kernel": usar_kernel, "kernel-novo": kernel_novo, "limpar": limpar, "consertar": consertar, "terminal": terminal}.items()}
+    f"/rec/{n}": com_senha(f) for n, f in {"voltar": voltar, "kernel": usar_kernel, "kernel-novo": kernel_novo, "limpar": limpar, "consertar": consertar, "reinstalar": reinstalar_sistema, "terminal": terminal}.items()}

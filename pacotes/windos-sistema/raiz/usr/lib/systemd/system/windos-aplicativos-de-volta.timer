@@ -1,0 +1,9 @@
+[Unit]
+Description=Um minuto depois de ligar, só quando há aplicativos para voltar
+ConditionPathExists=/var/lib/windos/aplicativos-de-volta
+
+[Timer]
+OnBootSec=1min
+
+[Install]
+WantedBy=timers.target

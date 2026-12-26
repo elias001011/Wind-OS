@@ -11,21 +11,27 @@ Pagina {
     detalhe: t("Escolha um ponto de partida e marque ou desmarque o que quiser. O ponto colorido diz de onde cada um vem.", "Pick a starting point, then tick or untick anything. The dot shows where each app comes from.")
     property var apps: []
     property var marcados: ({})
-    readonly property var basicos: apps.filter(function (a) { return !a.offline })
+    property bool comRede: false
+    onAberta: { comRede = Global.value("windos_rede") === "sim"; if (apps.length) guardar(marcados) }
+    readonly property var basicos: apps.filter(function (a) { return !a.offline && !a.rede })
     readonly property var mais: apps.filter(function (a) { return a.offline })
+    readonly property var daRede: comRede ? apps.filter(function (a) { return a.rede }) : []
+    readonly property var todos: basicos.concat(mais, daRede)
     readonly property string perfil: igual(false) ? "essencial" : igual(true) ? "completa" : ""
     function deIdioma(x) { return typeof x === "string" ? x : en ? x.en : x.pt }
     function tamanho(n) { return (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB").replace(".", en ? "." : ",") }
     function soma(lista) { return lista.reduce(function (s, a) { return s + (marcados[a.id] ? a.origem.ocupa : 0) }, 0) }
     function quantos(lista) { return lista.filter(function (a) { return marcados[a.id] }).length }
-    function noPerfil(a, completa) { return !a.offline || (completa && a.completa) }
+    // Os da internet se marcam à parte: o ponto de partida não mexe neles.
+    function noPerfil(a, completa) { return a.rede ? !!marcados[a.id] : !a.offline || (completa && a.completa) }
     function igual(completa) { return apps.length > 0 && apps.every(function (a) { return !!marcados[a.id] === noPerfil(a, completa) }) }
     function guardar(m) {
         marcados = m
         // Texto, e não lista: uma lista do QML não chega ao Python nem às outras telas.
         Global.insert("windos_fora", basicos.filter(function (a) { return !m[a.id] }).map(function (a) { return a.id }).join(" "))
         Global.insert("windos_mais", mais.filter(function (a) { return m[a.id] }).map(function (a) { return a.id }).join(" "))
-        Global.insert("windos_quantos", quantos(basicos) + " " + quantos(mais))
+        Global.insert("windos_online", daRede.filter(function (a) { return m[a.id] }).map(function (a) { return a.id + ":" + a.origem.tipo }).join(" "))
+        Global.insert("windos_quantos", quantos(basicos) + " " + quantos(mais) + " " + quantos(daRede))
     }
     function usar(completa) { var m = {}; apps.forEach(function (a) { m[a.id] = noPerfil(a, completa) }); guardar(m) }
     function trocar(nome) { var m = Object.assign({}, marcados); m[nome] = !m[nome]; guardar(m) }
@@ -35,8 +41,9 @@ Pagina {
         usar(false)
         Ajudante.pedir("/estado", null, function (e) {
             if (!e || !e.windos_quantos) return
-            var fora = (e.windos_fora || "").split(" "), com = (e.windos_mais || "").split(" "), m = {}
-            apps.forEach(function (a) { m[a.id] = a.offline ? com.indexOf(a.id) >= 0 : fora.indexOf(a.id) < 0 })
+            var fora = (e.windos_fora || "").split(" "), com = (e.windos_mais || "").split(" "), rede = (e.windos_online || "").split(" "), m = {}
+            comRede = e.windos_rede === "sim"
+            apps.forEach(function (a) { m[a.id] = a.rede ? rede.indexOf(a.id + ":" + a.origem.tipo) >= 0 : a.offline ? com.indexOf(a.id) >= 0 : fora.indexOf(a.id) < 0 })
             guardar(m)
         })
     })
@@ -125,6 +132,8 @@ Pagina {
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.basicos; Aplicativo {} } }
             Titulo { visible: p.mais.length > 0; texto: p.t("Mais programas, sem precisar de internet", "More apps, no internet needed") }
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.mais; Aplicativo {} } }
+            Titulo { visible: p.daRede.length > 0; texto: p.t("Da internet, baixados na instalação", "From the internet, downloaded while installing") }
+            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.daRede; Aplicativo {} } }
             Item { width: 1; height: 2 }
         }
     }
@@ -132,9 +141,9 @@ Pagina {
         id: rodape
         anchors { bottom: parent.bottom; left: parent.left; leftMargin: 4 }
         spacing: 18
-        Texto { text: p.t(p.quantos(p.apps) + " de " + p.apps.length + " marcados, " + p.tamanho(p.soma(p.apps)), p.quantos(p.apps) + " of " + p.apps.length + " selected, " + p.tamanho(p.soma(p.apps))); font.pixelSize: 13 }
+        Texto { text: p.t(p.quantos(p.todos) + " de " + p.todos.length + " marcados, " + p.tamanho(p.soma(p.todos)), p.quantos(p.todos) + " of " + p.todos.length + " selected, " + p.tamanho(p.soma(p.todos))); font.pixelSize: 13 }
         Repeater {
-            model: [["debian", "Debian"], ["site", p.t("Site oficial", "Official site")]]
+            model: [["debian", "Debian"], ["site", p.t("Site oficial", "Official site")]].concat(p.comRede ? [["flathub", "Flathub"]] : [])
             Row {
                 required property var modelData
                 spacing: 6

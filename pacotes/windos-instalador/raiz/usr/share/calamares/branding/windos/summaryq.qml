@@ -13,6 +13,8 @@ Pagina {
     property string tecnico: ""
     property string conta: ""
     property string quantos: ""
+    property string ambiente: "Wind"
+    property string rede: ""
     readonly property bool perde: !!disco && disco.modo === "apagar" && !disco.vazio
     function onLeave() { Global.insert("windos_trava", "") }
     // O módulo do Calamares não avisa a página ao abrir e não lê configuração (por isso o nome
@@ -42,7 +44,9 @@ Pagina {
         }
         conta = Global.value("username") + "@" + (Global.value("hostname") || "windos")
         var n = (Global.value("windos_quantos") || "0 0").split(" ")
-        quantos = t(n[0] + " básicos", n[0] + " basic") + (n[1] > 0 ? t(" e " + n[1] + " a mais", " and " + n[1] + " more") : "")
+        quantos = t(n[0] + " básicos", n[0] + " basic") + (n[1] > 0 ? t(", " + n[1] + " a mais", ", " + n[1] + " more") : "") + (n[2] > 0 ? t(", " + n[2] + " da internet", ", " + n[2] + " from the internet") : "")
+        ambiente = ({ kde: "KDE Plasma", cinnamon: "Cinnamon" })[Global.value("windos_ambiente")] || "Wind"
+        rede = [Global.value("windos_atualizar") ? t("atualizações", "updates") : "", Global.value("windos_nvidia") ? t("driver da NVIDIA", "NVIDIA driver") : ""].filter(function (x) { return x }).join(t(" e ", " and "))
     }
     component Dado: Item {
         property string icone
@@ -67,12 +71,14 @@ Pagina {
             spacing: 14
             Cartao {
                 width: parent.width
-                height: 140
+                height: escolhas.height + 8
                 Column {
+                    id: escolhas
                     y: 4
                     width: parent.width
-                    Dado { icone: "layout-dashboard"; rotulo: p.t("Ambiente", "Desktop"); valor: "Wind" }
+                    Dado { icone: "layout-dashboard"; rotulo: p.t("Ambiente", "Desktop"); valor: p.ambiente }
                     Dado { icone: "layout-grid"; rotulo: p.t("Aplicativos", "Apps"); valor: p.quantos }
+                    Dado { visible: !!p.rede; icone: "refresh-cw"; rotulo: p.t("Da internet", "From the internet"); valor: p.rede }
                     Dado { icone: "user"; rotulo: p.t("Conta", "Account"); valor: p.conta }
                 }
             }

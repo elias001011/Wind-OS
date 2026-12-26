@@ -92,6 +92,8 @@ def ao_lado(d, t, partes):
         return {"pode": False, "motivo": ""}
     if any(p.get("bitlocker") for p in partes):
         return {"pode": False, "motivo": "bitlocker"}
+    if not uefi() and t["tipo"] == "gpt":
+        return {"pode": False, "motivo": "modo"}
     if not uefi() or t["tipo"] != "gpt" or not any(p["tipo"] == ESP for p in t["partes"]):
         return {"pode": False, "motivo": "antigo"}
     if any(p.get("hibernado") for p in partes):

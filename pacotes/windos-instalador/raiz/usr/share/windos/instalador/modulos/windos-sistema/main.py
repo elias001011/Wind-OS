@@ -16,6 +16,19 @@ def pretty_name():
     return "Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system"
 
 
+agora = ""
+
+
+def pretty_status_message():
+    return agora or pretty_name()
+
+
+def dizer(pt, ingles, quanto):
+    global agora
+    agora = ingles if gs.value("windos_idioma") == "en" else pt
+    libcalamares.job.setprogress(quanto)
+
+
 def dentro(*comando):
     """Roda no sistema novo, sem perguntas."""
     debug("windos: " + " ".join(comando))
@@ -33,6 +46,133 @@ def run():
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
         saida = (getattr(e, "output", None) or str(e)).strip()[-1500:]
         return ("Could not set up the new system" if gs.value("windos_idioma") == "en" else "Não consegui preparar o sistema novo", saida)
+
+
+def por_que(erro):
+    return (getattr(erro, "output", None) or str(erro))[-1500:]
+
+
+def do_pendrive(raiz, catalogo):
+    """O que foi marcado a mais, dos pacotes do pendrive. Não derruba a instalação: devolve o que não entrou."""
+    mais = [n for n in (gs.value("windos_mais") or "").split() if n in catalogo]
+    if not mais:
+        return []
+    pasta = raiz / "run/windos-pacotes"
+    pasta.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["mount", "--bind", "/run/live/medium/pacotes", str(pasta)], check=True)
+    try:
+        dizer("Instalando os programas a mais", "Installing the extra apps", 0.25)
+        dentro("windos-aplicativos", "instalar", "--pendrive", "/run/windos-pacotes", *(f"{n}:debian" for n in mais))
+        return []
+    except subprocess.CalledProcessError as e:
+        warning(f"windos: não consegui instalar {mais}: {por_que(e)}")
+        tem = subprocess.run(["dpkg-query", f"--admindir={raiz}/var/lib/dpkg", "-W", "-f", "${Package} ${db:Status-Status}\n"], capture_output=True, text=True).stdout.split("\n")
+        return [catalogo[n]["nome"] for n in mais if any(f"{p} installed" not in tem for o in catalogo[n]["origens"][:1] for p in o.get("pacotes", []))]
+    finally:
+        subprocess.run(["umount", str(pasta)])
+
+
+# Com internet. Cada parte tenta sozinha: se a conexão cair no meio, o sistema do pendrive continua inteiro.
+
+AMBIENTES = {"kde": ("KDE Plasma", "sddm"), "cinnamon": ("Cinnamon", "lightdm")}
+APT = ["apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Acquire::Retries=3"]
+
+
+def da_internet(raiz, catalogo):
+    faltou = []
+
+    def tentar(nome, *comandos):
+        try:
+            for c in comandos:
+                dentro(*c)
+            return True
+        except subprocess.CalledProcessError as e:
+            warning(f"windos: {nome}: {por_que(e)}")
+            faltou.append(nome)
+            return False
+
+    # Os nomes da internet se acham com o que o pendrive já usa.
+    nomes, criado = raiz / "etc/resolv.conf", False
+    if not nomes.exists():
+        nomes.unlink(missing_ok=True)
+        nomes.touch()
+        criado = True
+    subprocess.run(["mount", "--bind", "/etc/resolv.conf", str(nomes)], check=False)
+    try:
+        if not tentar({"pt": "o que viria da internet", "en": "everything from the internet"}, ["apt-get", "-q", "-o", "Acquire::Retries=3", "update"]):
+            return faltou
+        if gs.value("windos_atualizar"):
+            dizer("Atualizando o sistema", "Updating the system", 0.42)
+            tentar({"pt": "atualizações", "en": "updates"}, [*APT, "full-upgrade"])
+        if gs.value("windos_nvidia"):
+            dizer("Instalando o driver da NVIDIA", "Installing the NVIDIA driver", 0.5)
+            tentar({"pt": "driver da NVIDIA", "en": "NVIDIA driver"}, [*APT, "--no-install-recommends", "install", "linux-headers-amd64", "nvidia-driver"])
+        if gs.value("windos_ambiente") in AMBIENTES:
+            trocar_ambiente(raiz, gs.value("windos_ambiente"), tentar)
+        pedidos = [p for p in (gs.value("windos_online") or "").split() if re.fullmatch(r"[a-z0-9-]+:(debian|site|flathub)", p)]
+        for i, pedido in enumerate(pedidos):
+            nome = pedido.split(":")[0]
+            if nome == "proton":
+                dizer("Baixando o Proton", "Downloading Proton", 0.7)
+                tentar("Proton", como_a_pessoa("windos-windows", "baixar", "cachyos"))
+            elif nome in catalogo:
+                titulo = catalogo[nome]["nome"]
+                escrito = titulo if isinstance(titulo, str) else titulo["pt"]
+                dizer(f"Instalando {escrito}", f"Installing {titulo if isinstance(titulo, str) else titulo['en']}", 0.65 + 0.2 * i / len(pedidos))
+                if tentar(titulo, ["windos-aplicativos", "instalar", pedido]) and nome == "heroic" and (raiz / "usr/bin/windos-windows").exists():
+                    try:
+                        # Um Proton só no computador: o Heroic usa o mesmo do sistema.
+                        dentro(*como_a_pessoa("windos-windows", "preparar", "heroic"))
+                    except subprocess.CalledProcessError as e:
+                        warning(f"windos: heroic: {por_que(e)}")
+        dentro("apt-get", "-q", "clean")
+    finally:
+        subprocess.run(["umount", str(nomes)], check=False)
+        if criado:
+            nomes.unlink(missing_ok=True)
+    return faltou
+
+
+def como_a_pessoa(*comando):
+    conta = gs.value("username")
+    return ["runuser", "-u", conta, "--", "env", f"HOME=/home/{conta}", "XDG_RUNTIME_DIR=", *comando]
+
+
+def trocar_ambiente(raiz, qual, tentar):
+    """Põe o outro ambiente e, só se ele entrou inteiro, tira a Wind."""
+    nome, entrada = AMBIENTES[qual]
+    dizer(f"Instalando o {nome}", f"Installing {nome}", 0.55)
+    achado = next(Path("/usr/share/windos/instalador/pacotes").glob(f"windos-{qual}_*.deb"))
+    (raiz / "tmp" / achado.name).write_bytes(achado.read_bytes())
+    if not tentar(nome, [*APT, "--no-install-recommends", "install", f"/tmp/{achado.name}"]):
+        return
+    # A Wind pergunta antes de sair, para ninguém ficar sem ambiente. Aqui o outro já está no lugar.
+    aviso = raiz / "etc/wind/sem-aviso"
+    aviso.parent.mkdir(parents=True, exist_ok=True)
+    aviso.touch()
+    try:
+        dentro("apt-get", "-q", "-y", "purge", "windos-wind", "wind", "greetd", "windos-boas-vindas")
+        dentro("apt-get", "-q", "-y", "--purge", "autoremove")
+        dentro("systemctl", "enable", "--force", entrada)
+    except subprocess.CalledProcessError as e:
+        warning(f"windos: a Wind não saiu: {por_que(e)}")
+    finally:
+        aviso.unlink(missing_ok=True)
+
+
+def entrar_direto(raiz, conta):
+    aviso = "# Criado pelo instalador: entrar sem pedir a senha ao ligar. Apague para voltar a pedir.\n"
+    def gravar(arquivo, texto):
+        (raiz / arquivo).parent.mkdir(parents=True, exist_ok=True)
+        (raiz / arquivo).write_text(aviso + texto)
+    modelo = raiz / "usr/share/windos/login/greetd.toml"
+    if modelo.exists():
+        gravar("etc/windos/greetd.toml", modelo.read_text() + f'\n[initial_session]\ncommand = "wind-session"\nuser = "{conta}"\n')
+        gravar("etc/systemd/system/greetd.service.d/zz-entrar-direto.conf", "[Service]\nExecStart=\nExecStart=greetd --config /etc/windos/greetd.toml\n")
+    elif (raiz / "usr/bin/sddm").exists():
+        gravar("etc/sddm.conf.d/entrar-direto.conf", f"[Autologin]\nUser={conta}\nSession=plasma\n")
+    elif (raiz / "usr/sbin/lightdm").exists():
+        gravar("etc/lightdm/lightdm.conf.d/entrar-direto.conf", f"[Seat:*]\nautologin-user={conta}\nautologin-session=cinnamon\n")
 
 
 def sistema():
@@ -86,32 +226,16 @@ def sistema():
         (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
     libcalamares.job.setprogress(0.2)
 
-    # O que foi marcado a mais, dos pacotes do pendrive. Também não derruba a instalação: a tela do fim diz o que faltou.
-    mais = [n for n in (gs.value("windos_mais") or "").split() if n in catalogo]
-    if mais:
-        pasta = raiz / "run/windos-pacotes"
-        pasta.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["mount", "--bind", "/run/live/medium/pacotes", str(pasta)], check=True)
-        try:
-            dentro("windos-aplicativos", "instalar", "--pendrive", "/run/windos-pacotes", *(f"{n}:debian" for n in mais))
-        except subprocess.CalledProcessError as e:
-            warning(f"windos: não consegui instalar {mais}: {(getattr(e, 'output', None) or str(e))[-1500:]}")
-            tem = subprocess.run(["dpkg-query", f"--admindir={raiz}/var/lib/dpkg", "-W", "-f", "${Package} ${db:Status-Status}\n"], capture_output=True, text=True).stdout.split("\n")
-            faltou = [catalogo[n]["nome"] for n in mais if any(f"{p} installed" not in tem for o in catalogo[n]["origens"][:1] for p in o.get("pacotes", []))]
-            gs.insert("windos_faltou", ", ".join(x if isinstance(x, str) else x["en" if ingles else "pt"] for x in faltou))
-        finally:
-            subprocess.run(["umount", str(pasta)])
-    libcalamares.job.setprogress(0.7)
+    faltou = do_pendrive(raiz, catalogo)
+    libcalamares.job.setprogress(0.4)
+    if gs.value("windos_rede"):
+        faltou += da_internet(raiz, catalogo)
+    # A tela do fim diz o que não entrou.
+    gs.insert("windos_faltou", ", ".join(x if isinstance(x, str) else x["en" if ingles else "pt"] for x in faltou))
+    dizer("Terminando", "Finishing", 0.9)
 
     if gs.contains("autoLoginUser"):
-        pasta = raiz / "etc/windos"
-        pasta.mkdir(exist_ok=True)
-        modelo = (raiz / "usr/share/windos/login/greetd.toml").read_text()
-        (pasta / "greetd.toml").write_text(modelo + f'\n[initial_session]\ncommand = "wind-session"\nuser = "{gs.value("username")}"\n')
-        servico = raiz / "etc/systemd/system/greetd.service.d"
-        servico.mkdir(parents=True, exist_ok=True)
-        (servico / "zz-entrar-direto.conf").write_text("# Criado pelo instalador: entrar sem pedir a senha ao ligar. Apague para voltar a pedir.\n"
-                                                   "[Service]\nExecStart=\nExecStart=greetd --config /etc/windos/greetd.toml\n")
+        entrar_direto(raiz, gs.value("username"))
 
     dentro("update-initramfs", "-c", "-k", "all")
     libcalamares.job.setprogress(1.0)

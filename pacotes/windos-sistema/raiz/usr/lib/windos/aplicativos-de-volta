@@ -1,0 +1,64 @@
+#!/usr/bin/python3 -I
+"""Depois de "Reinstalar o sistema", põe de volta os aplicativos que a pessoa tinha. Roda ao ligar até conseguir, e acaba.
+
+A lista tem só nomes de pacote. Eles vêm dos repositórios que o sistema novo já usa: Debian e os fabricantes do nosso
+catálogo. O que não estiver lá fica anotado em /var/lib/windos/nao-voltaram.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LISTA = Path("/var/lib/windos/aplicativos-de-volta")
+FALTARAM = Path("/var/lib/windos/nao-voltaram")
+NOME = re.compile(r"[a-z0-9][a-z0-9+.-]{1,80}(:i386)?")
+AMBIENTE = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive"}
+APT = ["apt-get", "-q", "-y", "-o", "DPkg::Lock::Timeout=600", "-o", "Dpkg::Options::=--force-confold"]
+
+
+def certo(*comando):
+    return subprocess.run(comando, env=AMBIENTE, stdin=subprocess.DEVNULL).returncode == 0
+
+
+def guardar(arquivo, nomes):
+    if not nomes:
+        arquivo.unlink(missing_ok=True)
+        return
+    novo = arquivo.with_name(arquivo.name + ".novo")
+    novo.write_text("\n".join(nomes) + "\n")
+    novo.replace(arquivo)
+
+
+def main():
+    faltam = [n for n in LISTA.read_text().split() if NOME.fullmatch(n)]
+    if any(n.endswith(":i386") for n in faltam) and not certo("dpkg", "--add-architecture", "i386"):
+        return 1
+    # Sem internet, tenta de novo daqui a pouco.
+    if not certo("apt-get", "-q", "-o", "APT::Update::Error-Mode=any", "update"):
+        return 1
+    try:
+        catalogo = json.loads(Path("/var/lib/windos/catalogo.json").read_text())
+    except (OSError, ValueError):
+        catalogo = {}
+    nao_ha = FALTARAM.read_text().split() if FALTARAM.exists() else []
+    for nome in list(faltam):
+        # Os de fabricante precisam da fonte e da chave dele, que o catálogo sabe pôr.
+        app = next((f"{n}:{o['tipo']}" for n, a in catalogo.items() for o in a["origens"] if o["tipo"] == "site" and nome in o.get("pacotes", [])), None)
+        if app:
+            deu = certo("/usr/bin/windos-aplicativos", "instalar", app)
+        elif not subprocess.run(["apt-cache", "madison", "--", nome], capture_output=True, env=AMBIENTE).stdout:
+            deu = False
+            nao_ha.append(nome)
+        else:
+            deu = certo(*APT, "install", nome)
+        if deu or nome in nao_ha:
+            faltam.remove(nome)
+            guardar(LISTA, faltam)
+    guardar(FALTARAM, sorted(set(nao_ha)))
+    return 1 if faltam else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

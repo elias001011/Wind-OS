@@ -24,7 +24,7 @@ Rectangle {
     }
     // Depois, e não na hora: o aviso chega com o Global ainda trancado.
     Connections { target: Global; function onChanged() { Qt.callLater(barra.ler) } }
-    readonly property var respostas: ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos"]
+    readonly property var respostas: ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos", "windos_rede", "windos_atualizar", "windos_nvidia", "windos_ambiente", "windos_online"]
     Component.onCompleted: Ajudante.pedir("/estado", null, function (r) {
         if (!r || !r.tela) return
         tela = r.tela
