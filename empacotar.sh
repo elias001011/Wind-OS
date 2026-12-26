@@ -11,6 +11,11 @@ trap 'rm -rf "$t"' EXIT
 mkdir -p dist
 [ $# -gt 0 ] || set -- $(ls pacotes)
 for p in "$@"; do
+    if [ -x "pacotes/$p/compilar" ] && ! { command -v cargo && pkg-config --exists gtk4; } >/dev/null 2>&1; then
+        # Sem o que é preciso para compilar, serve o pacote que já estiver em dist/.
+        ls dist/"${p}"_*.deb 2>/dev/null || { echo "Falta cargo e libgtk-4-dev para compilar $p." >&2; exit 1; }
+        continue
+    fi
     r="$t/$p"
     mkdir -p "$r/DEBIAN" "$r/usr/share/doc/$p"
     [ ! -d "pacotes/$p/raiz" ] || cp -a "pacotes/$p/raiz/." "$r/"

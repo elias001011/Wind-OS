@@ -109,6 +109,14 @@ Pagina {
                 : p.d.vazio ? p.t("Nada é perdido: este disco está vazio.", "Nothing is lost: this disk is empty.")
                 : p.d.windows ? p.t("Apaga o Windows e todos os arquivos deste disco.", "Erases Windows and every file on this disk.") : p.t("Apaga todos os arquivos deste disco.", "Erases every file on this disk.")
             onEscolher: { p.modo = "apagar"; p.guardar() }
+            Row {
+                visible: !!p.d && p.d.cabe && !p.d.vazio
+                width: parent.width
+                spacing: 12
+                Icone { nome: "triangle-alert"; cor: Cores.aviso }
+                Texto { width: parent.width - 30; wrapMode: Text.WordWrap; font.pixelSize: 13; lineHeight: 1.3
+                    text: p.t("O Trazer arquivos só funciona com o disco antigo intacto. Depois de apagar, só dá para recuperar de uma cópia sua em outro lugar.", "Bring files over only works with the old disk intact. After erasing, you can only recover from a copy you kept somewhere else.") }
+            }
         }
         Opcao {
             visible: !p.lendo

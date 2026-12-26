@@ -47,7 +47,7 @@ apt-get -q update
 apt() { apt-get -q -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
 apt full-upgrade
 apt install --no-install-recommends ./dist/windos-base_*.deb ./dist/windos-ajustes_*.deb ./dist/windos-aplicativos_*.deb ./dist/windos-copia_*.deb \
-    ./dist/windos-sistema_*.deb ./dist/windos-wind_*.deb ./dist/windos-ambiente_*.deb ./dist/wind-wallpapers-wilma_*.deb ./dist/windos-windows_*.deb ./dist/wind_*_amd64.deb
+    ./dist/windos-sistema_*.deb ./dist/windos-wind_*.deb ./dist/windos-ambiente_*.deb ./dist/wind-wallpapers-wilma_*.deb ./dist/windos-windows_*.deb ./dist/windos-boas-vindas_*.deb ./dist/wind_*_amd64.deb
 # Quem está neste grupo deixa os jogos pedirem desempenho máximo sem digitar senha.
 [ -z "$SUDO_USER" ] || [ "$SUDO_USER" = root ] || usermod -aG gamemode "$SUDO_USER"
 if [ $jogos = sim ]; then
