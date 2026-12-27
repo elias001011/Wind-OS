@@ -1,8 +1,9 @@
 //! O último passo: faz o que foi escolhido, mostrando o andamento, ou só se despede.
 
-use crate::app::{App, Bring};
+use crate::app::{App, Bring, Work};
 use crate::source::copy::{self, Progress, Report, Why};
 use crate::source::{Kind, favorites, target};
+use crate::steps::tour;
 use crate::system::{count, size};
 use crate::ui::{self, Card, Row, px};
 use crate::{apps, drivers};
@@ -53,20 +54,18 @@ impl Job {
     fn work(&self, text: &str, fraction: Option<f64>) {
         self.say(text);
         ui::clear(&self.mark);
-        let starting = !self.bar.is_visible();
+        let starting = !self.bar.get_visible();
         self.bar.set_visible(true);
         match fraction {
             Some(f) => self.bar.set_fraction(f.clamp(0.0, 1.0)),
             None if starting => {
                 let bar = self.bar.downgrade();
-                glib::timeout_add_local(std::time::Duration::from_millis(90), move || {
-                    match bar.upgrade().filter(|b| b.is_visible() && b.root().is_some()) {
-                        Some(b) => {
-                            b.pulse();
-                            glib::ControlFlow::Continue
-                        }
-                        None => glib::ControlFlow::Break,
+                glib::timeout_add_local(std::time::Duration::from_millis(90), move || match bar.upgrade().filter(|b| b.get_visible()) {
+                    Some(b) => {
+                        b.pulse();
+                        glib::ControlFlow::Continue
                     }
+                    None => glib::ControlFlow::Break,
                 });
             }
             None => {}
@@ -108,7 +107,7 @@ pub fn build(app: &Rc<App>) {
     let plan = app.plan.take();
     let names: Vec<String> = plan.drivers.iter().map(|d| d.to_string()).chain(plan.apps.iter().cloned()).collect();
     if names.is_empty() && plan.bring.is_none() {
-        return goodbye(app);
+        return if app.only_bring { app.window.close() } else { tour::build(app) };
     }
 
     let root = ui::column(0);
@@ -118,6 +117,8 @@ pub fn build(app: &Rc<App>) {
     root.append(&extra);
     app.busy.set(true);
     STOP.with_borrow(|s| s.store(false, Ordering::Relaxed));
+    let work = Rc::new(Work { root, done: Cell::new(false), seen: Cell::new(false) });
+    app.work.replace(Some(work.clone()));
     // Quantos trabalhos ainda correm: a cópia e a instalação andam juntas.
     let left = Rc::new(Cell::new(plan.bring.is_some() as u32 + !names.is_empty() as u32));
     let ended = {
@@ -126,14 +127,11 @@ pub fn build(app: &Rc<App>) {
             left.set(left.get() - 1);
             let Some(app) = app.upgrade().filter(|_| left.get() == 0) else { return };
             app.busy.set(false);
-            app.title_only(tr("Pronto"), tr("Pode fechar. Nada fica rodando depois."));
-            app.no_skip();
-            app.on_next(if app.only_bring { tr("Fechar") } else { tr("Começar a usar") }, |a| a.window.close());
+            work.done.set(true);
+            if app.tour.get() { tour::buttons(&app) } else { show(&app) }
         })
     };
-    app.page(tr("Terminando"), tr("O sistema já dá para usar. Isto continua enquanto a janela estiver aberta ou minimizada."), &root);
-    app.on_next(tr("Continuar usando"), |a| a.window.minimize());
-    app.on_skip(tr("Parar"), ask_to_close);
+    show(app);
     if let Some(b) = plan.bring {
         bring(app, &card, &extra, b, ended.clone());
     }
@@ -142,28 +140,40 @@ pub fn build(app: &Rc<App>) {
     }
 }
 
-fn goodbye(app: &Rc<App>) {
-    if app.only_bring {
-        return app.window.close();
+/// A tela do andamento, ou de como ficou.
+pub fn show(app: &Rc<App>) {
+    let Some(work) = app.work.borrow().clone() else { return };
+    app.tour.set(false);
+    app.no_back();
+    let done = work.done.get();
+    work.seen.set(done);
+    if done {
+        app.page(tr("Pronto"), tr("Pode fechar. Nada fica rodando depois."), &work.root);
+    } else {
+        app.page(
+            tr("Terminando"),
+            tr("O sistema já dá para usar. Isto continua enquanto a janela estiver aberta ou minimizada."),
+            &work.root,
+        );
     }
-    let root = ui::column(0);
-    if crate::system::on_wind() {
-        let card = Card::new();
-        for (keys, what) in [
-            ("Super", tr("Abre o menu. É só digitar para procurar")),
-            ("Super + E", tr("Arquivos")),
-            ("Super + I", tr("Configurações")),
-            ("Super + Tab", tr("Todas as janelas e áreas de trabalho")),
-            ("Super + Shift + S", tr("Captura um pedaço da tela")),
-        ] {
-            let k = gtk::Label::builder().label(keys).css_classes(["key"]).valign(gtk::Align::Center).build();
-            card.add(&ui::row(None, what, "", Some(k.upcast_ref())).root);
+    match (app.only_bring, done) {
+        (true, true) => {
+            app.no_skip();
+            app.on_next(tr("Fechar"), |a| a.window.close());
         }
-        root.append(&card.0);
-        root.append(&ui::text(tr("A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."), "set-note"));
+        (true, false) => {
+            app.on_skip(tr("Parar"), ask_to_close);
+            app.on_next(tr("Continuar usando"), |a| a.window.minimize());
+        }
+        (false, _) => {
+            if done {
+                app.on_skip(tr("Começar a usar"), |a| a.window.close())
+            } else {
+                app.on_skip(tr("Parar"), ask_to_close)
+            }
+            app.on_next(tr("Conheça a Wind"), tour::build);
+        }
     }
-    app.page(tr("Tudo pronto"), tr("Alguns atalhos ajudam no começo."), &root);
-    app.on_next(tr("Começar a usar"), |a| a.window.close());
 }
 
 /// Fechar no meio: diz o que acontece antes de parar.
@@ -429,18 +439,14 @@ fn example(app: &Rc<App>) {
         marks.end(&tf!("{} páginas, já no Brave", 245), true);
         steam.end(tr("Pronto"), true);
         heroic.end(tr("Pronto"), true);
-        app.page(tr("Pronto"), tr("Pode fechar. Nada fica rodando depois."), &root);
-        app.on_next(tr("Começar a usar"), |a| a.window.close());
-        app.no_skip();
     } else {
         files.work(&tf!("{} de {}", size(18_240_000_000), size(42_310_000_000)), Some(0.43));
         steam.end(tr("Pronto"), true);
         heroic.work(tr("Instalando"), Some(0.3));
-        app.page(tr("Terminando"), tr("O sistema já dá para usar. Isto continua enquanto a janela estiver aberta ou minimizada."), &root);
-        app.on_next(tr("Continuar usando"), |a| a.window.minimize());
-        app.on_skip(tr("Parar"), |_| {});
     }
-    app.no_back();
+    let done = std::env::var("CENA").is_ok_and(|c| c == "fim");
+    app.work.replace(Some(Rc::new(Work { root, done: Cell::new(done), seen: Cell::new(false) })));
+    show(app);
 }
 
 #[cfg(test)]

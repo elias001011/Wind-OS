@@ -15,4 +15,18 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/windos/boas-vindas/instalar</annotate>
   </action>
+  <action id="io.github.elias001011.windos.boas-vindas.rotinas">
+    <description>Change what the system does by itself</description>
+    <description xml:lang="pt">Mudar o que o sistema faz sozinho</description>
+    <description xml:lang="pt_BR">Mudar o que o sistema faz sozinho</description>
+    <message>Your password is needed to change what the system does by itself</message>
+    <message xml:lang="pt">A senha é necessária para mudar o que o sistema faz sozinho</message>
+    <message xml:lang="pt_BR">A senha é necessária para mudar o que o sistema faz sozinho</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/windos/boas-vindas/rotinas</annotate>
+  </action>
 </policyconfig>

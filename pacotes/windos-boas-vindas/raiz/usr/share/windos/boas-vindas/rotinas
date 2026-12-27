@@ -1,0 +1,41 @@
+#!/usr/bin/python3 -I
+"""Muda, com uma senha só, o que a pessoa escolheu na tela Automações das boas-vindas. É chamado pelo pkexec.
+
+  rotinas [limpeza=dez|mes|nao] [copias=sim|nao] [swap=2|4|8|16|32|nao]
+
+Não faz nada por conta própria: repassa cada pedido ao ajudante da Wind, o mesmo das Configurações, que confere de novo.
+Se um não der certo, faz os outros e escreve o nome do que faltou.
+"""
+import os
+import subprocess
+import sys
+
+WIND = "/usr/lib/wind/wind-sistema"
+LIMPEZA = {f"limpeza={v}": ["limpar", "sozinho", v] for v in ("dez", "mes", "nao")}
+SWAP = {f"swap={v}": ["swap", v] for v in ("2", "4", "8", "16", "32", "nao")}
+FIXOS = LIMPEZA | SWAP
+
+
+def pedido(texto):
+    if texto in FIXOS:
+        return FIXOS[texto]
+    if texto in ("copias=sim", "copias=nao"):
+        # Instalar o Timeshift já liga a cópia antes de atualizar.
+        if texto == "copias=sim" and not os.path.exists("/usr/bin/timeshift"):
+            return ["instalar", "restauracao"]
+        return ["restauracao", "antes", texto.partition("=")[2]]
+    sys.exit("pedido estranho")
+
+
+def main():
+    # Confere todos antes de começar o primeiro.
+    todos = [(t.partition("=")[0], pedido(t)) for t in sys.argv[1:]]
+    if not todos:
+        sys.exit("falta dizer o quê")
+    falhas = [nome for nome, palavras in todos if subprocess.run([WIND, *palavras], stdin=subprocess.DEVNULL).returncode]
+    if falhas:
+        print(falhas[0])
+        sys.exit(1)
+
+
+main()

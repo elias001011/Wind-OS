@@ -58,6 +58,18 @@ pub struct App {
     pub busy: Cell<bool>,
     /// Aberto só para trazer arquivos, sem as boas-vindas.
     pub only_bring: bool,
+    /// O que está sendo copiado e instalado, com a tela que mostra isso.
+    pub work: RefCell<Option<Rc<Work>>>,
+    /// Está em "Conheça a Wind", e não na tela do andamento.
+    pub tour: Cell<bool>,
+}
+
+/// Continua correndo enquanto a pessoa vê a última tela.
+pub struct Work {
+    pub root: gtk::Box,
+    pub done: Cell<bool>,
+    /// A pessoa já viu como terminou.
+    pub seen: Cell<bool>,
 }
 
 pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
@@ -128,6 +140,8 @@ pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
         look: RefCell::new(config::look(None)),
         busy: Cell::new(false),
         only_bring,
+        work: RefCell::default(),
+        tour: Cell::new(false),
     });
     app.connect();
     let me = app.clone();
@@ -266,6 +280,11 @@ impl App {
 
     pub fn no_next(&self) {
         self.next.set_visible(false);
+    }
+
+    /// Um pedido em andamento: nada de mudar de tela no meio.
+    pub fn waiting(&self, on: bool) {
+        [&self.next, &self.skip, &self.back].iter().for_each(|b| b.set_sensitive(!on));
     }
 
     pub fn allow_next(&self, on: bool) {

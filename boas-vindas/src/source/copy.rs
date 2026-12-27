@@ -7,7 +7,6 @@ use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
-use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -79,16 +78,7 @@ pub fn room(dir: &Path) -> u64 {
         let Some(up) = at.parent() else { return 0 };
         at = up;
     }
-    let Ok(path) = std::ffi::CString::new(at.as_os_str().as_bytes()) else { return 0 };
-    let mut s = std::mem::MaybeUninit::<libc::statvfs>::uninit();
-    // Seguro: o caminho termina em zero, e a estrutura só é lida se a chamada deu certo.
-    let s = unsafe {
-        if libc::statvfs(path.as_ptr(), s.as_mut_ptr()) != 0 {
-            return 0;
-        }
-        s.assume_init()
-    };
-    (s.f_bavail * s.f_frsize).saturating_sub(SPARE)
+    crate::system::space(at).map_or(0, |(free, _)| free.saturating_sub(SPARE))
 }
 
 struct Work<'a> {

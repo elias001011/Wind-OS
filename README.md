@@ -10,7 +10,7 @@ O kernel, os drivers e quase todos os programas são os do Debian, sem recompila
 | `windos-ajustes` | Memória comprimida, regras de disco, limite de escrita em pendrive, ntsync e o comando `game-performance` |
 | `windos-aplicativos` | O catálogo de aplicativos, com a origem de cada um |
 | `windos-sistema` | Kernel, firmware, vídeo, som, rede e codecs, sem ambiente gráfico |
-| `windos-boas-vindas` | As boas-vindas do primeiro início, e `Trazer arquivos`: copia documentos, fotos e favoritos de um Windows ou de outro Linux do mesmo computador, sem escrever nada nele |
+| `windos-boas-vindas` | As boas-vindas do primeiro início (visual, dock, automações, clima, jogos e um passeio pela Wind), e `Trazer arquivos`: copia documentos, fotos e favoritos de um Windows ou de outro Linux do mesmo computador, sem escrever nada nele |
 | `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
 | `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
 | `windos-instalador` | As telas do instalador. Só vai no pendrive |

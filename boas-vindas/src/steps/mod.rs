@@ -2,9 +2,12 @@
 
 pub mod bring;
 mod computer;
+pub mod dock;
 pub mod finish;
 mod games;
 mod look;
+mod routines;
+pub mod tour;
 mod weather;
 
 use crate::app::App;
@@ -14,6 +17,8 @@ use std::rc::Rc;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Step {
     Look,
+    Dock,
+    Routines,
     Weather,
     Bring,
     Computer,
@@ -29,7 +34,7 @@ pub async fn which(app: &Rc<App>) -> Vec<Step> {
         if app.only_bring {
             return vec![Step::Bring, Step::Finish];
         }
-        return vec![Step::Look, Step::Weather, Step::Bring, Step::Computer, Step::Games, Step::Finish];
+        return vec![Step::Look, Step::Dock, Step::Routines, Step::Weather, Step::Bring, Step::Computer, Step::Games, Step::Finish];
     }
     app.sources.replace(source::disk::sources().await);
     if app.only_bring {
@@ -38,6 +43,8 @@ pub async fn which(app: &Rc<App>) -> Vec<Step> {
     let wind = system::on_wind();
     let all = [
         (Step::Look, wind),
+        (Step::Dock, wind),
+        (Step::Routines, wind),
         (Step::Weather, wind),
         (Step::Bring, !app.sources.borrow().is_empty()),
         (Step::Computer, !drivers::missing().is_empty()),
@@ -59,6 +66,8 @@ pub fn first(_app: &Rc<App>) -> usize {
 pub fn build(app: &Rc<App>, step: Step) {
     match step {
         Step::Look => look::build(app),
+        Step::Dock => dock::build(app),
+        Step::Routines => routines::build(app),
         Step::Weather => weather::build(app),
         Step::Bring => bring::build(app),
         Step::Computer => computer::build(app),

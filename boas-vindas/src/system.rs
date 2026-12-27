@@ -1,5 +1,6 @@
 //! O que o app precisa saber do sistema onde está rodando.
 
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -33,6 +34,20 @@ pub fn on_wind() -> bool {
 /// O programa existe?
 pub fn has(program: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(program).is_file()))
+}
+
+/// Livre e total do disco onde `path` está.
+pub fn space(path: &Path) -> Option<(u64, u64)> {
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut s = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // Seguro: o caminho termina em zero, e a estrutura só é lida se a chamada deu certo.
+    let s = unsafe {
+        if libc::statvfs(path.as_ptr(), s.as_mut_ptr()) != 0 {
+            return None;
+        }
+        s.assume_init()
+    };
+    Some((s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize))
 }
 
 /// Um tamanho para ler: "42,3 GB". Conta de mil em mil, como o fabricante do disco e a loja.

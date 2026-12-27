@@ -59,29 +59,17 @@ msgstr "Keep using"
 msgid "Parar"
 msgstr "Stop"
 
-msgid "Abre o menu. É só digitar para procurar"
-msgstr "Opens the menu. Just type to search"
-
 msgid "Arquivos"
 msgstr "Files"
 
 msgid "Configurações"
 msgstr "Settings"
 
-msgid "Todas as janelas e áreas de trabalho"
-msgstr "All windows and workspaces"
-
-msgid "Captura um pedaço da tela"
-msgstr "Captures part of the screen"
-
 msgid "A tecla Super é a do logo do Windows. Para rever estas telas, abra Boas-vindas no menu."
-msgstr "The Super key is the one with the Windows logo. To see this again, open Welcome in the menu."
+msgstr "Super is the key with the Windows logo. Open Welcome in the menu to see this again."
 
 msgid "Tudo pronto"
 msgstr "All set"
-
-msgid "Alguns atalhos ajudam no começo."
-msgstr "A few shortcuts to get you started."
 
 msgid "Parar agora?"
 msgstr "Stop now?"
@@ -502,3 +490,150 @@ msgstr "1 page, already in Brave"
 
 msgid "{} arquivos vieram. Ficaram de fora: {}"
 msgstr "{} files copied. Left out: {}"
+
+msgid "Não"
+msgstr "No"
+
+msgid "A cada 10 dias"
+msgstr "Every 10 days"
+
+msgid "Uma vez por mês"
+msgstr "Once a month"
+
+msgid "A senha de administrador não foi confirmada."
+msgstr "The administrator password wasn't confirmed."
+
+msgid "Não deu para ligar as cópias. Confira a internet."
+msgstr "Couldn't turn on the copies. Check the internet."
+
+msgid "Não deu certo."
+msgstr "It didn't work."
+
+msgid "Espaço"
+msgstr "Space"
+
+msgid "Procurar atualizações"
+msgstr "Look for updates"
+
+msgid "Uma vez por dia. Só avisa: quem instala é você."
+msgstr "Once a day. It only tells you: installing is up to you."
+
+msgid "A senha de administrador é pedida uma vez, ao continuar."
+msgstr "The administrator password is asked once, when you continue."
+
+msgid "Limpar o sistema"
+msgstr "Clean up the system"
+
+msgid "Tira as sobras, nunca os seus arquivos. Espera o jogo fechar."
+msgstr "Removes leftovers, never your files. Waits for the game to close."
+
+msgid "Sempre"
+msgstr "Always"
+
+msgid "Uma antes de cada atualização, para voltar se algo quebrar."
+msgstr "One before each update, to go back if something breaks."
+
+msgid "Guardar cópias do sistema"
+msgstr "Keep copies of the system"
+
+msgid "Uma antes de cada atualização, para voltar se algo quebrar. Baixa o Timeshift."
+msgstr "One before each update, to go back if something breaks. Downloads Timeshift."
+
+msgid "Para quando a memória encher: o jogo fica lento em vez de fechar."
+msgstr "For when memory fills up: the game gets slow instead of closing."
+
+msgid "Swap no disco"
+msgstr "Swap on disk"
+
+msgid "Só as cópias do sistema já vêm ligadas. O resto é você quem liga."
+msgstr "Only the system copies start turned on. The rest is up to you."
+
+msgid "Automações"
+msgstr "Automations"
+
+msgid "O sistema só faz sozinho o que você ligar aqui."
+msgstr "The system only does by itself what you turn on here."
+
+msgid "Baixando o Timeshift…"
+msgstr "Downloading Timeshift…"
+
+msgid "Aplicando…"
+msgstr "Applying…"
+
+msgid "Sem a senha isso não muda. Continue para tentar de novo, ou pule."
+msgstr "Without the password this doesn't change. Continue to try again, or skip."
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Aplicativos, arquivos e clima. É só digitar."
+msgstr "Apps, files and weather. Just type."
+
+msgid "Ilha"
+msgstr "Island"
+
+msgid "Rede, som e avisos ficam no canto."
+msgstr "Network, sound and notices."
+
+msgid "Lado a lado"
+msgstr "Side by side"
+
+msgid "Escolha como dividir a tela entre as janelas."
+msgstr "Choose how windows share the screen."
+
+msgid "Áreas de trabalho"
+msgstr "Workspaces"
+
+msgid "Todas as janelas e áreas de uma vez."
+msgstr "Every window and workspace at once."
+
+msgid "Captura"
+msgstr "Capture"
+
+msgid "Conheça a Wind"
+msgstr "Get to know Wind"
+
+msgid "Continua no menu, para rever estas telas."
+msgstr "Stays in the menu, to see these screens again."
+
+msgid "De um Windows ou de outro Linux, quando quiser."
+msgstr "From Windows or another Linux, whenever you like."
+
+msgid "Ver como ficou"
+msgstr "See how it went"
+
+msgid "Tamanho"
+msgstr "Size"
+
+msgid "Ocultar sozinha"
+msgstr "Hide automatically"
+
+msgid "Some quando uma janela chega nela e volta com o mouse na borda da tela."
+msgstr "Hides when a window reaches it and comes back with the mouse at the screen edge."
+
+msgid "O resto fica em Configurações, Dock."
+msgstr "The rest is in Settings, Dock."
+
+msgid "Do seu jeito"
+msgstr "Your way"
+
+msgid "Escolha onde a dock fica. Ela muda na hora, é só olhar."
+msgstr "Choose where the dock goes. It changes right away, just look."
+
+msgid "Dock: {}"
+msgstr "Dock: {}"
+
+msgid "Embaixo"
+msgstr "Bottom"
+
+msgid "Em cima"
+msgstr "Top"
+
+msgid "Esquerda"
+msgstr "Left"
+
+msgid "Direita"
+msgstr "Right"
+
+msgid "Não deu para mudar o swap. Veja em Configurações, Armazenamento."
+msgstr "Couldn't change the swap. See Settings, Storage."
