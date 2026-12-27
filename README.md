@@ -47,6 +47,8 @@ Na Steam, em Opções de inicialização, `game-performance %command%` põe o co
 
 O que ficou de fora de propósito: `ananicy-cpp` e `sched-ext` (rodam o tempo todo), kernel próprio (perde a assinatura do Debian, que o Secure Boot pede) e pacotes recompilados.
 
+O swap é só a memória comprimida (zram). Quem quiser também um arquivo no disco marca "Reservar swap no disco" no instalador, ou liga depois nas configurações da Wind. Ele fica no subvolume `@swap`, fora das cópias do sistema, e só entra em uso quando a memória comprimida enche.
+
 ## Nada em segundo plano
 
 De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.

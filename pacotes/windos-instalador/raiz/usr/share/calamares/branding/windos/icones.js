@@ -29,6 +29,7 @@ var desenhos = {
     "wifi": "<path d='M12 20h.01' /><path d='M2 8.82a15 15 0 0 1 20 0' /><path d='M5 12.859a10 10 0 0 1 14 0' /><path d='M8.5 16.429a5 5 0 0 1 7 0' />",
     "wifi-off": "<path d='M12 20h.01' /><path d='M8.5 16.429a5 5 0 0 1 7 0' /><path d='M5 12.859a10 10 0 0 1 5.17-2.69' /><path d='M19 12.859a10 10 0 0 0-2.007-1.523' /><path d='M2 8.82a15 15 0 0 1 4.177-2.643' /><path d='M22 8.82a15 15 0 0 0-11.288-3.764' /><path d='m2 2 20 20' />",
     "layout-grid": "<rect width='7' height='7' x='3' y='3' rx='1' /><rect width='7' height='7' x='14' y='3' rx='1' /><rect width='7' height='7' x='14' y='14' rx='1' /><rect width='7' height='7' x='3' y='14' rx='1' />",
+    "memory-stick": "<path d='M12 12v-2' /><path d='M12 18v-2' /><path d='M16 12v-2' /><path d='M16 18v-2' /><path d='M2 11h1.5' /><path d='M20 18v-2' /><path d='M20.5 11H22' /><path d='M4 18v-2' /><path d='M8 12v-2' /><path d='M8 18v-2' /><rect x='2' y='6' width='20' height='10' rx='2' />",
     "hard-drive": "<path d='M10 16h.01' /><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z' /><path d='M21.946 12.013H2.054' /><path d='M6 16h.01' />",
     "user": "<path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' /><circle cx='12' cy='7' r='4' />",
     "list-checks": "<path d='M13 5h8' /><path d='M13 12h8' /><path d='M13 19h8' /><path d='m3 17 2 2 4-4' /><path d='m3 7 2 2 4-4' />",

@@ -164,6 +164,19 @@ def trocar_ambiente(raiz, qual, tentar):
     dentro("systemctl", "enable", "--force", entrada)
 
 
+def reservar_swap(raiz):
+    """O arquivo é feito pela Wind, a mesma que muda ou tira ele depois nas configurações. Devolve se deu certo."""
+    try:
+        quanto = int(json.loads(gs.value("windos_disco") or "{}").get("swap") or 0)
+        if quanto:
+            dentro("/usr/lib/wind/wind-sistema", "swap", str(quanto), "sem-ligar")
+        return True
+    except (ValueError, subprocess.CalledProcessError) as e:
+        registro = raiz / "var/log/wind-sistema.log"
+        warning(f"windos: sem swap no disco: {por_que(e)} {registro.read_text()[-1500:] if registro.exists() else ''}")
+        return False
+
+
 def entrar_direto(raiz, conta):
     aviso = "# Criado pelo instalador: entrar sem pedir a senha ao ligar. Apague para voltar a pedir.\n"
     def gravar(arquivo, texto):
@@ -210,6 +223,10 @@ def sistema():
             if "type=wifi" in f.read_text(errors="replace"):
                 shutil.copy(f, destino / f.name)
                 os.chmod(destino / f.name, 0o600)
+
+    # Antes dos aplicativos: com outro ambiente, a Wind sai logo depois e o swap fica.
+    if not reservar_swap(raiz):
+        gs.insert("windos_sem_swap", True)
 
     # O que foi desmarcado sai, com o que só ele usava.
     fora = set((gs.value("windos_fora") or "").split())

@@ -11,6 +11,13 @@ Pagina {
     property int qual: 0
     property string modo: ""
     property real novo: 0
+    // Swap no disco, em GB. Zero é o padrão: só a memória comprimida.
+    property int swap: 0
+    readonly property real espaco: !d ? 0 : modo === "apagar" ? d.tamanho : modo !== "lado" ? 0 : lado.vazio ? lado.espaco : lado.espaco - novo
+    readonly property var cabem: [2, 4, 8, 16, 32].filter(function (n) { return n * 1073741824 + ocupa + Math.max(5e9, Math.min(20e9, espaco / 10)) <= espaco })
+    // O sistema com tudo marcado e a Recuperação. O resto é a folga que a Wind exige no disco.
+    readonly property real ocupa: 16e9
+    onCabemChanged: if (swap && cabem.indexOf(swap) < 0) { swap = cabem.length ? cabem[cabem.length - 1] : 0; guardar() }
     readonly property var d: discos.length ? discos[qual] : null
     readonly property var lado: d ? d.lado : ({})
     readonly property bool mostraLado: !!d && d.cabe && (lado.pode || !!lado.motivo && lado.motivo !== "outro")
@@ -34,6 +41,7 @@ Pagina {
             e = { modo: modo, disco: d.dev, marca: d.marca, nome: nome(d), tamanho: d.tamanho, windows: d.windows, linux: d.linux, vazio: d.vazio }
             if (modo === "lado" && lado.vazio) { e.inicio = lado.inicio; e.fica = lado.espaco }
             else if (modo === "lado") { e.particao = lado.particao; e.novo = Math.floor(novo / 1048576) * 1048576; e.antes = lado.espaco; e.fica = lado.espaco - e.novo }
+            e.swap = swap
             e = JSON.stringify(e)
         }
         Global.insert("windos_disco", e)
@@ -126,6 +134,31 @@ Pagina {
             titulo: p.t("Escolher as partições", "Choose the partitions")
             texto: p.t("Para quem já sabe o que vai fazer.", "For people who already know what they are doing.")
             onEscolher: { p.modo = "manual"; p.guardar() }
+        }
+        Cartao {
+            visible: p.cabem.length > 0
+            width: parent.width
+            height: reservar.height + (p.swap ? tamanhos.height + 18 : 0)
+            Linha {
+                id: reservar
+                height: 72
+                icone: "memory-stick"
+                titulo: p.t("Reservar swap no disco", "Reserve swap on the disk")
+                detalhe: p.t("Ajuda quando a memória enche.", "Helps when memory fills up.") + (Global.value("windos_ambiente") ? "" : p.t(" Dá para mudar depois nas configurações.", " You can change it later in the settings."))
+                marcado: p.swap > 0
+                onClicado: { p.swap = p.swap ? 0 : p.cabem.indexOf(8) < 0 ? p.cabem[p.cabem.length - 1] : 8; p.guardar() }
+            }
+            Row {
+                id: tamanhos
+                visible: p.swap > 0
+                x: 56
+                y: reservar.height
+                spacing: 8
+                Repeater {
+                    model: p.cabem
+                    Botao { required property int modelData; implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: modelData + " GB"; principal: p.swap === modelData; onClicked: { p.swap = modelData; p.guardar() } }
+                }
+            }
         }
     }
 }
