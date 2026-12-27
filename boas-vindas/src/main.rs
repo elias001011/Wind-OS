@@ -14,7 +14,9 @@ mod apps;
 mod drivers;
 #[cfg(debug_assertions)]
 mod example;
+mod keys;
 mod prefs;
+mod routines;
 mod source;
 mod steps;
 mod system;
@@ -68,8 +70,9 @@ mod tests {
         let own = include_str!("../idiomas/en.po");
         let missing = wind_ui::i18n::untranslated(src, &[own, wind_ui::i18n::ENGLISH]);
         assert!(missing.is_empty(), "sem tradução: {missing:#?}");
-        // Os textos dos drivers ficam em constantes.
+        // Os textos dos drivers e dos lugares da dock ficam em constantes.
         let table = wind_ui::i18n::read(own);
+        crate::steps::dock::SIDES.iter().for_each(|(_, name)| assert!(table.contains_key(*name), "{name}"));
         for m in [crate::drivers::NVIDIA, crate::drivers::BROADCOM, crate::drivers::CODECS] {
             assert!(table.contains_key(m.title) && table.contains_key(m.detail), "{}", m.id);
         }

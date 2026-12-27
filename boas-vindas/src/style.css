@@ -15,10 +15,12 @@
 .pill-button { min-height: 42px; padding: 0 20px; }
 .pill-button.strong { font-weight: 600; }
 .pill-button.small { min-height: 34px; padding: 0 14px; font-size: 14px; }
-.pill-button:disabled { opacity: 0.45; }
+.pill-button:disabled, .quiet:disabled { opacity: 0.45; }
 .quiet { min-height: 42px; margin-left: -14px; padding: 0 14px; border-radius: 99px; color: var(--w-dim); }
 .quiet:hover { background-color: var(--w-up); color: var(--w-fg); }
 button:focus-visible { outline-offset: 2px; }
+popover button:focus-visible, popover row:focus-visible { outline-offset: -2px; }
+.set-theme:focus-visible { outline-offset: -5px; }
 
 /* Em que passo está */
 .step { min-width: 7px; min-height: 7px; border-radius: 99px; background-color: var(--w-track); transition: min-width 140ms ease-out; }
@@ -63,3 +65,29 @@ button:focus-visible { outline-offset: 2px; }
 
 scrolledwindow undershoot.top { background: linear-gradient(to bottom, var(--w-bg), alpha(var(--w-bg), 0) 24px); }
 scrolledwindow undershoot.bottom { background: linear-gradient(to top, var(--w-bg), alpha(var(--w-bg), 0) 24px); }
+
+/* Do seu jeito */
+.mini-dock { background-color: rgba(0, 0, 0, 0.82); border-radius: 99px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.mini-dock.lying { min-width: 44px; min-height: 9px; }
+.mini-dock.standing { min-width: 9px; min-height: 34px; }
+.mini-dock.loose { margin: 6px; }
+.mini-dock.full { border-radius: 0; }
+
+/* Conheça a Wind */
+.part { padding: 10px 10px 11px; }
+.part .part-name { margin: 9px 6px 0; min-height: 26px; }
+.part .set-detail { margin: 1px 6px 0; }
+.part .set-strong { font-size: 15px; font-weight: 500; }
+.scene { min-height: 78px; border-radius: 12px; background-color: var(--w-up); }
+.draw-panel { padding: 8px; border-radius: 11px; background-color: var(--w-bg); box-shadow: 0 0 0 1px var(--w-track); }
+.draw-panel.island { min-height: 24px; padding: 6px 16px; border-radius: 99px; }
+.draw-panel.island .set-strong { font-feature-settings: "tnum"; }
+.draw-panel.screen { padding: 7px; border-radius: 9px; }
+.draw-panel.screen.current { box-shadow: 0 0 0 2px var(--w-accent); }
+.draw { background-color: var(--w-track); }
+.draw.lit { background-color: var(--w-accent); }
+.draw.search { min-width: 150px; min-height: 9px; border-radius: 99px; }
+.draw.app { min-width: 22px; min-height: 22px; border-radius: 7px; }
+.draw.pane { border-radius: 5px; }
+.draw.window { border-radius: 5px; }
+.shortcuts { padding: 9px 6px; }
