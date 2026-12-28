@@ -11,7 +11,7 @@ versao=$(cat VERSAO)
 export DEBIAN_FRONTEND=noninteractive
 apt-get -q update
 apt-get -q -y install --no-install-recommends build-essential ca-certificates cargo dpkg-dev pkg-config python3 xz-utils \
-    libgtk-4-dev libgtk4-layer-shell-dev qt6-base-dev
+    libgtk-4-dev libgtk4-layer-shell-dev libsqlite3-dev qt6-base-dev
 for p in boas-vindas aplicativos-windows; do (cd "$p" && cargo test --locked); done
 ./empacotar.sh
 (cd aplicativos-windows && ./empacotar.sh)
