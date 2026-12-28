@@ -69,7 +69,7 @@ Pagina {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Texto { text: f.nome; forte: true }
-            Texto { text: f.explica; width: f.width - 70; color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
+            Texto { text: f.explica; width: f.width - 70; color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Light }
         }
         Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: f.activeFocus && !f.escolhido ? 2 : 0; border.color: Cores.apagado }
         Marca { um: true; marcado: f.escolhido; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
@@ -97,8 +97,8 @@ Pagina {
             Row {
                 spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(a.modelData.origem.tipo); anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 196); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Normal }
-                Texto { text: p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Normal }
+                Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 196); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Light }
+                Texto { text: p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Light }
             }
         }
         Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
@@ -140,7 +140,7 @@ Pagina {
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.mais; Aplicativo {} } }
             Titulo { visible: p.daRede.length > 0; texto: p.t("Da internet, baixados na instalação", "From the internet, downloaded while installing") }
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.daRede; Aplicativo {} } }
-            Texto { visible: !!text; text: p.sozinhos; width: p.corpo.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; topPadding: 4; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3 }
+            Texto { visible: !!text; text: p.sozinhos; width: p.corpo.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; topPadding: 4; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.3 }
             Item { width: 1; height: 2 }
         }
     }
@@ -155,7 +155,7 @@ Pagina {
                 required property var modelData
                 spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(parent.modelData[0]); anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: parent.modelData[1]; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+                Texto { text: parent.modelData[1]; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
             }
         }
     }

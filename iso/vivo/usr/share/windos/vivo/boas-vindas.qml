@@ -30,11 +30,11 @@ Janela {
         Keys.onEnterPressed: clicado()
         Rectangle { x: 20; y: 20; width: 48; height: 48; radius: 24; color: Cores.alto; Icone { anchors.centerIn: parent; width: 22; nome: c.icone; cor: Cores.texto } }
         Texto { x: 20; y: 86; text: c.nome; forte: true; font.pixelSize: 16 }
-        Texto { x: 20; y: 112; width: parent.width - 40; text: c.explica; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3 }
+        Texto { x: 20; y: 112; width: parent.width - 40; text: c.explica; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.3 }
         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: c.forceActiveFocus(); onClicked: c.clicado() }
     }
     Texto { x: 28; y: 30; text: j.t("Bem-vindo ao Wind OS", "Welcome to Wind OS"); forte: true; font.pixelSize: 23 }
-    Texto { x: 28; y: 68; width: 604; text: j.t("Você está usando o sistema direto do pendrive. Nada foi gravado no computador.", "You are running the system from the drive. Nothing was written to the computer."); color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+    Texto { x: 28; y: 68; width: 604; text: j.t("Você está usando o sistema direto do pendrive. Nada foi gravado no computador.", "You are running the system from the drive. Nothing was written to the computer."); color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
     Row {
         x: 28
         y: 124

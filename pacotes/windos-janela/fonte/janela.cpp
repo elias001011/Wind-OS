@@ -58,7 +58,7 @@ protected:
             j->windowIcon().paint(&p, QRect(14, (height() - 22) / 2, 22, 22));
         QFont letra("Inter");
         letra.setPixelSize(14);
-        letra.setWeight(QFont::Medium);
+        letra.setHintingPreference(QFont::PreferNoHinting);
         p.setFont(letra);
         p.setPen(QColor("#f1f1f4"));
         const int lado = 12 + Botao * botoes + 8;

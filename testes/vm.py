@@ -5,7 +5,7 @@
   vm.py foto PASTA arquivo.png
   vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
   vm.py digitar PASTA "texto"               no teclado ABNT2, ou no americano com TECLADO=us
-  vm.py clicar PASTA X Y [LARGURA ALTURA]
+  vm.py clicar PASTA X Y [LARGURA ALTURA]   com VEZES=2, dois cliques seguidos
   vm.py rolar PASTA 5                       a rodinha do mouse, para baixo (ou -5, para cima), onde o ponteiro estiver
   vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive (ou CONTA=nome:senha)
   vm.py desligar PASTA
@@ -165,7 +165,7 @@ def main():
         digitar(q, args[0])
     elif acao == "rolar":
         for _ in range(abs(int(args[0]))):
-            for d in (True, False):
+            for d in (True, False) * int(os.environ.get("VEZES", 1)):
                 q("input-send-event", events=[{"type": "btn", "data": {"button": "wheel-down" if int(args[0]) > 0 else "wheel-up", "down": d}}])
             time.sleep(0.05)
     elif acao == "clicar":
@@ -174,7 +174,7 @@ def main():
         q("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": x * 32767 // w}},
                                       {"type": "abs", "data": {"axis": "y", "value": y * 32767 // h}}])
         time.sleep(0.2)
-        for d in (True, False):
+        for d in (True, False) * int(os.environ.get("VEZES", 1)):
             q("input-send-event", events=[{"type": "btn", "data": {"down": d, "button": "left"}}])
             time.sleep(0.1)
     elif acao == "desligar":

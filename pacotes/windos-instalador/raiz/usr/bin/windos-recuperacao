@@ -6,7 +6,7 @@ if [ "$(id -u)" != 0 ]; then
 fi
 exec 9>/run/windos-instalador.trava
 flock -n 9 || { echo "O instalador ou a recuperação já está aberta." >&2; exit 0; }
-export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QML_DISABLE_DISK_CACHE=1 QML_XHR_ALLOW_FILE_READ=0
+export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software QML_DISABLE_DISK_CACHE=1 QML_XHR_ALLOW_FILE_READ=0
 install -d -m 700 "$XDG_RUNTIME_DIR"
 echo "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/tela"
 /usr/share/windos/instalador/ajudante &

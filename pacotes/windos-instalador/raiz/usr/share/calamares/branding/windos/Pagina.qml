@@ -17,6 +17,6 @@ Rectangle {
     function onLeave() {}
     Component.onCompleted: en = Global.value("windos_idioma") === "en"
     Texto { id: tit; text: p.titulo; x: 56; y: 26; font.pixelSize: 21; forte: true }
-    Texto { id: det; text: p.detalhe; x: 56; anchors.top: tit.bottom; anchors.topMargin: 8; width: parent.width - 112; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3 }
+    Texto { id: det; text: p.detalhe; x: 56; anchors.top: tit.bottom; anchors.topMargin: 8; width: parent.width - 112; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.3 }
     Item { id: corpo; anchors { left: parent.left; right: parent.right; top: det.text ? det.bottom : tit.bottom; bottom: parent.bottom; leftMargin: 56; rightMargin: 56; topMargin: 20 } }
 }

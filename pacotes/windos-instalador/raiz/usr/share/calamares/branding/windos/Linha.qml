@@ -24,7 +24,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 3
         Texto { text: l.titulo; width: parent.width }
-        Texto { text: l.detalhe; visible: text; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+        Texto { text: l.detalhe; visible: text; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
     }
     Marca { visible: l.marcavel; um: l.um; marcado: l.marcado; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: l.clicado() }

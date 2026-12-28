@@ -28,7 +28,7 @@ Cartao {
         width: parent.width - 116
         spacing: 4
         Texto { text: o.titulo; width: parent.width }
-        Texto { id: expl; text: o.texto; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+        Texto { id: expl; text: o.texto; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
     }
     Marca { visible: o.pode; um: true; marcado: o.escolhido; anchors { right: parent.right; rightMargin: 20 } y: 22 }
     Texto { id: uma; visible: false; text: "A"; font: expl.font }

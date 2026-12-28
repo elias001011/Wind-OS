@@ -28,10 +28,12 @@ Pagina {
     titulo: t("Disco", "Disk")
     detalhe: lendo ? t("Olhando os discos deste computador...", "Looking at the disks in this computer...")
         : !d ? t("Nenhum disco com espaço para o Wind OS foi encontrado.", "No disk with room for Wind OS was found.")
-        : (discos.length > 1 ? "" : nome(d) + ". ") + (d.vazio ? t("Está vazio.", "It is empty.") : d.windows ? t("O Windows está neste disco.", "Windows is on this disk.") : d.linux ? t("Há um Linux neste disco.", "There is a Linux on this disk.") : t("Há arquivos neste disco.", "There are files on this disk."))
+        : (discos.length > 1 ? "" : nome(d) + ". ") + (d.vazio ? t("Está vazio.", "It is empty.") : donos(d) ? t("Neste disco: ", "On this disk: ") + donos(d) + "." : d.windows ? t("O Windows está neste disco.", "Windows is on this disk.") : d.linux ? t("Há um Linux neste disco.", "There is a Linux on this disk.") : t("Há arquivos neste disco.", "There are files on this disk."))
 
     function gb(n) { return Math.round(n / 1e9) + " GB" }
     function nome(x) { return (x.modelo || t("Disco", "Disk")) + ", " + gb(x.tamanho) + (x.removivel ? t(" (externo)", " (external)") : "") }
+    // Os sistemas que estão no disco, para não confundir dois discos do mesmo modelo.
+    function donos(x) { return x.lugares.filter(function (l) { return l.tipo === "windows" || l.tipo === "linux" }).map(chamar).join(", ") }
     function trocar(i) {
         qual = i
         lugar = null
@@ -112,7 +114,7 @@ Pagina {
             visible: p.discos.length > 1
             width: parent.width
             icone: "hard-drive"
-            model: p.discos.map(function (x) { return p.nome(x) })
+            model: p.discos.map(function (x) { return p.nome(x) + (p.donos(x) ? ", " + p.donos(x) : "") })
             onActivated: function (i) { p.trocar(i) }
         }
         Opcao {
@@ -242,7 +244,7 @@ Pagina {
                     width: parent.width
                     readonly property int pequenas: p.d ? p.d.lugares.filter(function (x) { return x.tipo !== "vazio" && x.tamanho < 25e9 }).length : 0
                     visible: pequenas > 0 || !!p.d && p.d.bitlocker
-                    wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.3
+                    wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.3
                     text: (pequenas > 1 ? p.t("Outras " + pequenas + " partições são pequenas e ficam como estão. ", pequenas + " other partitions are small and stay as they are. ") : pequenas ? p.t("Outra partição é pequena e fica como está. ", "One other partition is small and stays as it is. ") : "")
                         + (p.d && p.d.bitlocker ? p.t("Tenha à mão a chave de recuperação do BitLocker: o Windows pode pedir por ela.", "Keep the BitLocker recovery key at hand: Windows may ask for it.") : "")
                 }

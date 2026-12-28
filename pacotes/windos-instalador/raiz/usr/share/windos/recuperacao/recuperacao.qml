@@ -68,7 +68,7 @@ Janela {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
             Texto { text: c.nome; width: parent.width; forte: true }
-            Texto { text: c.explica; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: c.alerta ? Cores.aviso : Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal; lineHeight: 1.2 }
+            Texto { text: c.explica; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: c.alerta ? Cores.aviso : Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.2 }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { c.forceActiveFocus(); c.clicado() } }
     }
@@ -82,7 +82,7 @@ Janela {
         Column {
             x: 56; width: parent.width - 76; anchors.verticalCenter: parent.verticalCenter; spacing: 3
             Texto { text: nome; width: parent.width }
-            Texto { text: explica; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Normal }
+            Texto { text: explica; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
         }
     }
     component Lista: Cartao {
@@ -105,7 +105,7 @@ Janela {
                     inicio: j.t("O que você quer fazer?", "What would you like to do?"), copias: j.t("Voltar a uma cópia do sistema", "Go back to a copy of the system"), kernels: j.t("Escolher o kernel", "Choose the kernel"),
                     espaco: j.t("Liberar espaço", "Free up space"), consertar: j.t("Consertar o sistema", "Repair the system"), reinstalar: j.t("Reinstalar só o sistema", "Reinstall only the system"), fazendo: j.t("Um momento", "One moment"),
                     fim: j.tarefa.erro ? j.t("Não deu certo", "That did not work") : j.t("Pronto", "Done") })[j.tela] || "" }
-            Texto { width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 14; font.weight: Font.Normal; lineHeight: 1.3
+            Texto { width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Cores.apagado; font.pixelSize: 14; font.weight: Font.Light; lineHeight: 1.3
                 text: ({ senha: j.t("Digite a senha de administrador do sistema instalado. Sem ela, nada é lido nem muda.", "Type the administrator password of the installed system. Without it, nothing is read or changed."),
                     procurando: j.t("Procurando o sistema instalado…", "Looking for the installed system…"),
                     nenhum: j.t("Não encontrei um Wind OS instalado nos discos deste computador.", "There is no installed Wind OS on the disks of this computer."),
