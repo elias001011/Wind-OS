@@ -22,6 +22,8 @@ cd "$pasta"
 dpkg-scanpackages --multiversion . 2>/dev/null | sed 's|^Filename: \./|Filename: |' > Packages
 [ "$(grep -c '^Package: ' Packages)" = $# ] || { echo "Algum pacote ficou de fora da lista." >&2; exit 1; }
 arquiteturas=$(sed -n 's/^Architecture: //p' Packages | grep -v '^all$' | sort -u | tr '\n' ' ')
+# Só com pacotes "all", o apt ainda precisa ver a arquitetura do computador aqui.
+arquiteturas=${arquiteturas:-amd64 }
 {
     echo "Origin: $origem"
     echo "Label: $origem"

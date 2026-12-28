@@ -28,19 +28,19 @@ Window {
         height: 28
         radius: 14
         color: area.containsMouse ? "#26262a" : "transparent"
-        Icone { id: desenho; anchors.centerIn: parent; width: 16 }
+        Icone { id: desenho; anchors.centerIn: parent; width: nome === "square" ? 12 : 16 }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: parent.clicado() }
     }
     function aumentar() { if (!fixa) visibility = visibility === Window.Maximized ? Window.Windowed : Window.Maximized }
 
     Repeater {
-        model: w.solta ? 18 : 0
+        model: w.solta ? 16 : 0
         Rectangle {
             required property int index
-            readonly property int longe: 18 - index
-            anchors { fill: fundo; margins: -longe; topMargin: 6 - longe; bottomMargin: -6 - longe }
+            readonly property int longe: 16 - index
+            anchors { fill: fundo; margins: -longe; topMargin: 4 - longe; bottomMargin: -4 - longe }
             radius: 24 + longe
-            color: Qt.rgba(0, 0, 0, Math.floor(1 + 6 * Math.pow(1 - longe / 18, 2)) / 255)
+            color: Qt.rgba(0, 0, 0, Math.floor(1 + 2.6 * Math.pow(1 - longe / 16, 2)) / 255)
         }
     }
     Rectangle {

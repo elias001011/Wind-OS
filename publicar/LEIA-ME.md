@@ -7,20 +7,20 @@ O pacote `windos-base` instala o endereço (`windos.sources`) e a chave pública
 ## Uma vez só
 
 1. Deixe os dois repositórios públicos, com os nomes `Wind-DE` e `Wind-OS`. As atualizações são baixadas sem login.
-2. No seu computador, na pasta da Wind, rode `publicar/chave.sh` e siga o que ele disser. A chave secreta não deve passar por conversa, e-mail nem commit.
-3. O segredo `WIND_CHAVE` e o arquivo `publicar/wind.asc` têm de estar nos dois repositórios, iguais.
+2. No seu computador, na pasta da Wind, rode `publicar/chave.sh` e siga o que ele disser. Ele prepara os dois projetos. A chave secreta não deve passar por conversa, e-mail nem commit.
+3. O arquivo `publicar/wind.asc` tem de estar igual nos dois.
 
 ## Cada versão
 
 1. Aumente o número em `VERSAO` e envie para a `main`. O pacote das fotos tem o próprio número, em `pacotes/wind-wallpapers-wilma/VERSAO`: só aumente quando as fotos mudarem, para ninguém baixar 25 MB à toa.
-2. No GitHub, em Actions, Publicar, aperte "Run workflow" e marque "Publicar a versão".
+2. Crie a tag com o mesmo número: `git tag v0.2.1 && git push origin v0.2.1`.
 
-A ação compila no Debian Testing, roda os testes, assina e cria a tag e a release. Se algo falhar, nada fica público. Sem marcar a caixa, ela só compila e confere. Com "-" na versão, como `0.3.0-beta.1`, sai um pré-lançamento, que não chega a quem só atualiza.
+A ação "Publicar" compila no Debian Testing, roda os testes, assina e cria a release. Se algo falhar, nada fica público. Com "-" na versão, como `v0.3.0-beta.1`, sai um pré-lançamento, que não chega a quem só atualiza. Para só conferir se compila: Actions, Publicar, Run workflow.
 
-A ISO não precisa ser refeita: quem já instalou recebe tudo pela página Atualizações. O `windos-instalador` e o `windos-janela` ficam fora da release, porque só existem no pendrive.
+A ISO não precisa ser refeita: quem já instalou recebe tudo pela página Atualizações.
 
 ## Detalhes
 
-- A primeira release tem de ter um número maior que o da ISO. Dois arquivos diferentes com o mesmo número confundem o apt, e por isso um pacote que não mudou de versão vai com o arquivo que já estava publicado.
+- A pasta é a mesma da Wind. Só mudam `projeto.sh`, `montar.sh` e `windos.sources`: o que mudar nos outros arquivos, mude nos dois projetos.
+- Um pacote novo tem de entrar na lista de `projeto.sh`. O `montar.sh` para e avisa se faltar.
 - A release leva também a versão anterior de cada pacote, para quem leu a lista logo antes da troca.
-- `repositorio.sh` é o mesmo da Wind. Se mudar lá, mude aqui.

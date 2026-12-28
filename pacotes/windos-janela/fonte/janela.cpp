@@ -135,13 +135,13 @@ public:
     }
     static void sombra(QPainter &p, const QRectF &r)
     {
-        // A das Configurações, 0 6px 22px, em camadas que se somam.
+        // A das Configurações, 0 4px 18px, em camadas que se somam.
         p.setPen(Qt::NoPen);
-        constexpr int Camadas = 18;
+        constexpr int Camadas = 16;
         for (int i = Camadas; i > 0; --i) {
             const qreal perto = 1.0 - qreal(i) / Camadas;
-            p.setBrush(QColor(0, 0, 0, int(1 + 6 * perto * perto)));
-            p.drawPath(contorno(r.translated(0, 6).adjusted(-i, -i, i, i), Raio + i));
+            p.setBrush(QColor(0, 0, 0, int(1 + 2.6 * perto * perto)));
+            p.drawPath(contorno(r.translated(0, 4).adjusted(-i, -i, i, i), Raio + i));
         }
     }
 

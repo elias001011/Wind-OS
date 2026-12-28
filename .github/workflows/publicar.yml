@@ -1,13 +1,10 @@
-# Compila os pacotes no Debian Testing e, quando pedido, cria a release com eles e o repositório apt assinado.
-# Só roda quando alguém aperta "Run workflow". Veja publicar/LEIA-ME.md.
+# Uma tag "v…" vira uma release com o pacote e o repositório apt assinado. Veja publicar/LEIA-ME.md.
 name: Publicar
 on:
+  push:
+    tags: ["v*"]
+  # "Run workflow" compila e testa no Debian Testing, sem publicar nada.
   workflow_dispatch:
-    inputs:
-      publicar:
-        description: Publicar a versão do arquivo VERSAO (sem marcar, só compila e confere)
-        type: boolean
-        default: false
 permissions:
   contents: write
 concurrency:
@@ -15,16 +12,18 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       # Sem ações de terceiros: só o que já vem na máquina do GitHub e o contêiner do Debian.
       - name: Baixar o código
         run: git clone --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY" .
       - name: Compilar, testar e empacotar no Debian Testing
-        run: docker run --rm -v "$PWD:/windos" debian:testing /windos/publicar/montar.sh
+        run: docker run --rm -v "$PWD:/wind" debian:testing /wind/publicar/montar.sh "$ALVO"
+        env:
+          ALVO: ${{ github.ref_type == 'tag' && github.ref_name || 'teste' }}
       - name: Assinar e publicar
-        if: inputs.publicar
-        run: publicar/publicar.sh
+        if: github.ref_type == 'tag'
+        run: publicar/publicar.sh "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ github.token }}
           WIND_CHAVE: ${{ secrets.WIND_CHAVE }}

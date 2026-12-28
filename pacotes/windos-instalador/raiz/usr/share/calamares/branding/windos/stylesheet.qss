@@ -1,11 +1,11 @@
 /* A tela do disco é a do Calamares, só com as nossas cores. */
-* { font-family: Inter; font-size: 14px; color: #f1f1f4; outline: none; }
+* { font-family: Inter; font-size: 14px; font-weight: 300; color: #f1f1f4; outline: none; }
 QMainWindow, QWidget, QDialog, QMessageBox { background-color: #000000; }
 QLabel { background: transparent; }
 QDialogButtonBox, QMessageBox { dialogbuttonbox-buttons-have-icons: 0; }
-QPushButton, QToolButton { background: #1b1b1e; border: none; border-radius: 17px; padding: 9px 20px; font-weight: 500; }
+QPushButton, QToolButton { background: #1b1b1e; border: none; border-radius: 17px; padding: 9px 20px; font-weight: 400; }
 QPushButton:hover { background: #26262a; }
-QPushButton:default { background: #ffffff; color: #111111; font-weight: 600; }
+QPushButton:default { background: #ffffff; color: #111111; font-weight: 500; }
 QPushButton:disabled { color: #55565e; }
 QComboBox, QLineEdit, QSpinBox { background: #1b1b1e; border: 2px solid transparent; border-radius: 12px; padding: 8px 14px; min-height: 20px; }
 QComboBox:focus, QLineEdit:focus, QSpinBox:focus { border-color: #ffffff; }
