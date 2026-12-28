@@ -1,0 +1,30 @@
+# Compila os pacotes no Debian Testing e, quando pedido, cria a release com eles e o repositório apt assinado.
+# Só roda quando alguém aperta "Run workflow". Veja publicar/LEIA-ME.md.
+name: Publicar
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar a versão do arquivo VERSAO (sem marcar, só compila e confere)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Sem ações de terceiros: só o que já vem na máquina do GitHub e o contêiner do Debian.
+      - name: Baixar o código
+        run: git clone --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY" .
+      - name: Compilar, testar e empacotar no Debian Testing
+        run: docker run --rm -v "$PWD:/windos" debian:testing /windos/publicar/montar.sh
+      - name: Assinar e publicar
+        if: inputs.publicar
+        run: publicar/publicar.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIND_CHAVE: ${{ secrets.WIND_CHAVE }}
