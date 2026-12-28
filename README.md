@@ -59,7 +59,7 @@
 
 ## Try it
 
-The ISO lives in the [latest release](https://github.com/elias001011/Wind-OS/releases/latest), in parts (GitHub limits each file to 2 GB): download them all, join them in order as the included `LEIA-ME-ISO.txt` explains, check the checksum and write it to a USB stick. You can **try without installing** or **install alongside** what you already have.
+The ISO lives in the [latest release](https://github.com/elias001011/Wind-OS/releases/latest): one file, about 1.9 GB. Download it, check the checksum against the `.sha256` next to it and write it to a USB stick. You can **try without installing** or **install alongside** what you already have.
 
 > [!CAUTION]
 > New system, installer touching partitions: back up before installing and don't debut it on your only work machine. USB stick and virtual machine first.
