@@ -61,7 +61,7 @@
 
 ## Testar
 
-A ISO fica na [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest), em partes (o GitHub limita cada arquivo a 2 GB): baixe todas, junte na ordem como diz o `LEIA-ME-ISO.txt` que vai junto, confira a soma e grave num pendrive. Dá para **testar sem instalar** ou **instalar ao lado** do que já existe.
+A ISO fica na [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest): um arquivo só, perto de 1,9 GB. Baixe, confira a soma com o `.sha256` que vai junto e grave num pendrive. Dá para **testar sem instalar** ou **instalar ao lado** do que já existe.
 
 > [!CAUTION]
 > Sistema novo, instalador mexendo em partição: faça backup antes de instalar e não estreie na sua única máquina de trabalho. Pendrive e máquina virtual primeiro.
