@@ -365,8 +365,10 @@ def abrir_lugar(disco, escolha, avisar):
     """Deixa livre o pedaço escolhido, e só ele. Devolve onde começa e o tamanho."""
     t = tabela(disco)
     if escolha.get("novo"):
-        inicio = diminuir(disco, escolha["particao"], int(escolha["novo"]), avisar)
-    elif escolha.get("particao"):
+        # Só o pedaço que sai dela, mesmo que ao lado haja espaço livre: é o que o resumo prometeu.
+        p = next(x for x in t["partes"] if x["dev"] == escolha["particao"])
+        return diminuir(disco, p["dev"], int(escolha["novo"]), avisar), (p["tamanho"] - int(escolha["novo"])) // MIB * MIB
+    if escolha.get("particao"):
         p = next(x for x in t["partes"] if x["dev"] == escolha["particao"])
         if p["tipo"] in (ESP, RESERVADA, CONSERTO) or p["tamanho"] < MINIMO:
             raise Erro("Esta partição não pode ser usada.", "This partition cannot be used.", p["dev"])
@@ -375,10 +377,8 @@ def abrir_lugar(disco, escolha, avisar):
         exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "sfdisk", "--no-reread", "--delete", disco, numero(p["dev"]))
         conferir_tabela(disco, t, sem=p["dev"])
         rodar("partprobe", disco)
-        # Só o que era dela, mesmo que ao lado haja espaço livre: é o que o resumo prometeu.
         return p["inicio"], p["tamanho"] // MIB * MIB
-    else:
-        inicio = int(escolha["inicio"])
+    inicio = int(escolha["inicio"])
     return inicio, next(n for a, n in tabela(disco)["vazios"] if a == inicio)
 
 
