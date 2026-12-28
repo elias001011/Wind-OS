@@ -318,7 +318,12 @@ def instalar(escolhas, catalogo, pendrive=None):
             rodar("dpkg", "--add-architecture", "i386")
             mudou = True
     if mudou or pendrive:
-        rodar(*apt, "update")
+        try:
+            rodar(*apt, "update")
+        except Erro:
+            # Um repositório fora do ar não impede instalar o que vem dos outros. Se era o deste, a instalação diz.
+            if pendrive:
+                raise
     if not pendrive:
         # Do projeto, sem repositório: o arquivo baixado e conferido entra pelo apt, com o que ele precisa.
         for nome in [n for n, a in do_apt.items() if "github" in a]:

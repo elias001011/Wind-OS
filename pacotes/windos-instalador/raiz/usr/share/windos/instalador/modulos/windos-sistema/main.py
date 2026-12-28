@@ -93,7 +93,18 @@ def da_internet(raiz, catalogo):
     subprocess.run(["mount", "--bind", "/etc/resolv.conf", str(nomes)], check=False)
     try:
         if not tentar({"pt": "o que viria da internet", "en": "everything from the internet"}, ["apt-get", "-q", "-o", "Acquire::Retries=3", "update"]):
-            return faltou
+            # As versões novas da Wind e do Wind OS vêm de outro lugar. Se só ele falhou, o resto não precisa esperar.
+            nossas = [f for f in (raiz / "etc/apt/sources.list.d").glob("wind*.sources") if f.name in ("wind.sources", "windos.sources")]
+            fora = raiz / "tmp/fontes-nossas"
+            fora.mkdir(exist_ok=True)
+            for f in nossas:
+                shutil.move(f, fora / f.name)
+            try:
+                if not nossas or not tentar(faltou.pop(), ["apt-get", "-q", "-o", "Acquire::Retries=3", "update"]):
+                    return faltou
+            finally:
+                for f in nossas:
+                    shutil.move(fora / f.name, f)
         if gs.value("windos_atualizar"):
             dizer("Atualizando o sistema", "Updating the system", 0.42)
             tentar({"pt": "atualizações", "en": "updates"}, [*APT, "full-upgrade"])

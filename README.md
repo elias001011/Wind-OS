@@ -14,6 +14,7 @@ O kernel, os drivers e quase todos os programas são os do Debian, sem recompila
 | `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
 | `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
 | `windos-instalador` | As telas do instalador. Só vai no pendrive |
+| `windos-janela` | A moldura das janelas do instalador, com os quatro cantos redondos. Só vai no pendrive |
 | `windos-copia` | Uma cópia do sistema antes de cada atualização, e a volta a ela pelo menu de ligar |
 | `windos-partida` | O GRUB assinado do Debian, para o Secure Boot continuar ligado |
 | `windos-windows` | Abre programas de Windows pelo Proton, e os `.deb`, AppImage e scripts baixados |
@@ -81,7 +82,11 @@ Ele instala as ferramentas que faltarem (`mmdebstrap`, `squashfs-tools`, `xorris
 
 Quem faz o trabalho é o `iso/montar.sh`, e o primeiro comentário dele explica as opções. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa.
 
-Para fazer também os pacotes, rode `./empacotar.sh` antes, com o pacote da Wind em `dist/`. `windos-boas-vindas` e `windos-windows` são em Rust e precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev` do Debian Testing: sem eles, vale o pacote que já estiver em `dist/`.
+Para fazer também os pacotes, rode `./empacotar.sh` antes, com o pacote da Wind em `dist/`. `windos-boas-vindas` e `windos-windows` são em Rust e precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev` do Debian Testing: sem eles, vale o pacote que já estiver em `dist/`. O `windos-janela` é em C++ e precisa de `g++` e `qt6-base-dev`.
+
+## Atualizações
+
+Depois de instalado, o Wind OS recebe versões novas pela página Atualizações, das releases deste repositório. Como publicar uma está em [publicar/LEIA-ME.md](publicar/LEIA-ME.md).
 
 ## Testes
 

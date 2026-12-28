@@ -5,21 +5,29 @@
 #   ./empacotar.sh [pacote]...
 set -e
 cd "$(dirname "$0")"
-versao=$(cat VERSAO)
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 mkdir -p dist
 [ $# -gt 0 ] || set -- $(ls pacotes)
 for p in "$@"; do
-    if [ -x "pacotes/$p/compilar" ] && ! { command -v cargo && pkg-config --exists gtk4; } >/dev/null 2>&1; then
+    # Quem quase nunca muda e é grande tem a própria versão, para não ser baixado de novo a cada release.
+    versao=$(cat "pacotes/$p/VERSAO" 2>/dev/null || cat VERSAO)
+    precisa="cargo libgtk-4-dev"
+    [ $p != windos-janela ] || precisa="g++ qt6-base-dev"
+    if [ -x "pacotes/$p/compilar" ] && ! { command -v "${precisa% *}" && pkg-config --exists "$([ $p = windos-janela ] && echo Qt6Widgets || echo gtk4)"; } >/dev/null 2>&1; then
         # Sem o que é preciso para compilar, serve o pacote que já estiver em dist/.
-        ls dist/"${p}"_*.deb 2>/dev/null || { echo "Falta cargo e libgtk-4-dev para compilar $p." >&2; exit 1; }
+        ls dist/"${p}"_*.deb 2>/dev/null || { echo "Para compilar $p falta: $precisa." >&2; exit 1; }
         continue
     fi
     r="$t/$p"
     mkdir -p "$r/DEBIAN" "$r/usr/share/doc/$p"
     [ ! -d "pacotes/$p/raiz" ] || cp -a "pacotes/$p/raiz/." "$r/"
     [ ! -x "pacotes/$p/compilar" ] || "pacotes/$p/compilar" "$r"
+    # De onde vêm as versões novas. Só existe depois de criada a chave que assina os pacotes (publicar/LEIA-ME.md).
+    if [ "$p" = windos-base ] && [ -s publicar/wind.asc ]; then
+        install -Dm644 publicar/wind.asc "$r/usr/share/keyrings/windos.asc"
+        install -Dm644 publicar/windos.sources -t "$r/etc/apt/sources.list.d"
+    fi
     # O git só guarda "é programa" ou não: as permissões saem daqui, e não de quem baixou o código.
     find "$r" -type d -exec chmod 755 {} +
     find "$r" -type f -perm -u+x -exec chmod 755 {} +

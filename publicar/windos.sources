@@ -1,0 +1,7 @@
+# Atualizações do Wind OS, das releases do projeto no GitHub. Para parar de recebê-las, mude Enabled para "no".
+Enabled: yes
+Types: deb
+URIs: https://github.com/elias001011/Wind-OS/releases/latest/download
+Suites: /
+Architectures: amd64
+Signed-By: /usr/share/keyrings/windos.asc

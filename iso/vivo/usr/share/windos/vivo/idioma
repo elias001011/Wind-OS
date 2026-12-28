@@ -1,11 +1,14 @@
 #!/bin/sh
 # Põe o pendrive, e a Recuperação do menu de ligar, no idioma que veio do menu. O instalador continua perguntando.
 case " $(cat /proc/cmdline) " in
-    *" windos.idioma=en"*) idioma=en_US.UTF-8 teclado=us ;;
-    *) idioma=pt_BR.UTF-8 teclado= ;;
+    *" windos.idioma=en"*) idioma=en_US.UTF-8 teclado=us mesa=Desktop ;;
+    *) idioma=pt_BR.UTF-8 teclado= mesa="Área de trabalho" ;;
 esac
 echo "LANG=$idioma" > /etc/locale.conf
 echo "LANG=$idioma" > /etc/default/locale
+# O ícone do instalador na área de trabalho. É só desta conta do pendrive: o sistema instalado não o recebe.
+install -d -o windos -g windos "/home/windos/$mesa"
+install -m 755 -o windos -g windos /usr/share/applications/windos-instalador.desktop "/home/windos/$mesa/"
 # Na Recuperação, o teclado é o do sistema instalado.
 qual=$(sed -n 's/.* windos\.teclado=\([a-z0-9,:_-]*\).*/\1/p' /proc/cmdline)
 [ -z "$qual" ] || teclado=${qual%%:*}

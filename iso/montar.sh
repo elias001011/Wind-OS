@@ -52,6 +52,16 @@ fechar() {
     rm -f "$1/var/lib/dbus/machine-id"
 }
 dentro() { r="$1"; shift; chroot "$r" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive ${REDE_CA:+https_proxy="${https_proxy:-}" SSL_CERT_FILE=/tmp/ca.crt} "$@"; }
+# As fontes de atualização da Wind e do Wind OS vão no sistema, mas montar a ISO não depende de já haver uma release:
+# aqui dentro, e só enquanto monta, elas aparecem desligadas.
+calar() {
+    for f in wind windos; do
+        a="$1/etc/apt/sources.list.d/$f.sources"
+        grep -qs '^Enabled: yes' "$a" || continue
+        sed 's/^Enabled: yes/Enabled: no/' "$a" > "$1/tmp/$f.sources"
+        mount --bind "$1/tmp/$f.sources" "$a"
+    done
+}
 instalar() { r="$1"; shift; dentro "$r" apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install "$@"; }
 
 passo "Camada sistema"
@@ -79,6 +89,7 @@ abrir "$S"
 dentro "$S" debconf-set-selections /selecoes; rm "$S/selecoes"
 dentro "$S" apt-get -q update
 dentro "$S" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-base_*.deb /tmp/dist/windos-ajustes_*.deb /tmp/dist/windos-aplicativos_*.deb /tmp/dist/windos-copia_*.deb /tmp/dist/windos-sistema_*.deb'
+calar "$S"
 echo windos > "$S/etc/hostname"
 printf '127.0.0.1\tlocalhost\n127.0.1.1\twindos\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$S/etc/hosts"
 # O instalador faz o initrd certo para cada computador; este aqui só ocuparia espaço.
@@ -89,11 +100,13 @@ passo "Camada wind"
 W="$t/wind/junto"
 mount -t overlay overlay -o "lowerdir=$S,upperdir=$t/wind/cima,workdir=$t/wind/obra" "$W"
 abrir "$W"
+calar "$W"
 # Sem isso, cada pacote que mexe no initrd refaria um, só para ser jogado fora.
 printf 'update_initramfs=no\n' > "$W/etc/initramfs-tools/update-initramfs.conf.vivo"
 mv "$W/etc/initramfs-tools/update-initramfs.conf" "$W/tmp/uic"; mv "$W/etc/initramfs-tools/update-initramfs.conf.vivo" "$W/etc/initramfs-tools/update-initramfs.conf"
 dentro "$W" apt-get -q update
 dentro "$W" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-wind_*.deb /tmp/dist/windos-ambiente_*.deb /tmp/dist/wind-wallpapers-wilma_*.deb /tmp/dist/windos-windows_*.deb /tmp/dist/windos-boas-vindas_*.deb /tmp/dist/wind_*_amd64.deb'
+calar "$W"
 sem=(); for a in $BASICOS_SEM; do sem+=(--sem "$a"); done
 dentro "$W" windos-aplicativos instalar --basicos "${sem[@]}"
 # De onde vem cada um, para o instalador mostrar também sem internet.
@@ -132,9 +145,10 @@ passo "Camada vivo"
 V="$t/vivo/junto"
 mount -t overlay overlay -o "lowerdir=$t/wind/cima:$S,upperdir=$t/vivo/cima,workdir=$t/vivo/obra" "$V"
 abrir "$V"
+calar "$V"
 dentro "$V" apt-get -q update
 instalar "$V" live-boot live-boot-initramfs-tools
-dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-instalador_*.deb gparted'
+dentro "$V" sh -c 'apt-get -q -y -o Dpkg::Use-Pty=0 --no-install-recommends install /tmp/dist/windos-janela_*.deb /tmp/dist/windos-instalador_*.deb gparted'
 # O terminal da Recuperação não precisa ficar esperando.
 dentro "$V" systemctl --global disable --quiet foot-server.service foot-server.socket
 # A frase da cópia dos arquivos, do Calamares, sai mal traduzida.
@@ -164,9 +178,9 @@ chmod 440 "$V/etc/sudoers.d/vivo"
 dentro "$V" useradd --create-home --shell /bin/bash --comment "Wind OS" --groups sudo,audio,video,netdev,plugdev,input windos
 dentro "$V" passwd --quiet --delete windos
 # No pendrive a tela não apaga sozinha: apagaria no meio da instalação.
-# O atalho de instalar fica na barra, e a janela "Testar ou instalar" abre junto.
+# O atalho de instalar fica na barra e na área de trabalho (este vem do "idioma"), e a janela "Testar ou instalar" abre junto.
 install -d "$V/home/windos/.config/wind" "$V/home/windos/.config/autostart"
-printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n\n[dock]\nfixados=windos-instalador.desktop;brave-origin.desktop;nemo.desktop;org.gnome.Ptyxis.desktop;\n' > "$V/home/windos/.config/wind/wind.conf"
+printf '[tela]\napagar_minutos=0\napagar_minutos_bateria=0\n\n[area_de_trabalho]\nicones=true\n\n[dock]\nfixados=windos-instalador.desktop;brave-origin.desktop;nemo.desktop;org.gnome.Ptyxis.desktop;\n' > "$V/home/windos/.config/wind/wind.conf"
 printf '[Desktop Entry]\nType=Application\nName=Wind OS\nExec=/usr/share/windos/vivo/boas-vindas\n' > "$V/home/windos/.config/autostart/windos-boas-vindas.desktop"
 # A conta do pendrive não tem senha, e sem ela o chaveiro pediria uma ao abrir o navegador. Este fica aberto, só na memória.
 install -d -m 700 "$V/home/windos/.local" "$V/home/windos/.local/share" "$V/home/windos/.local/share/keyrings"
