@@ -58,18 +58,27 @@ jobs:
           nome=$(basename "$iso")
           (cd dist && sha256sum "$nome" > "$nome.sha256")
           ls -lh "$iso"
+          partiu=nao
           if [ "$(stat -c %s "$iso")" -gt 1900000000 ]; then
             split -b 1900M -d -a 3 "$iso" "$iso."
             rm "$iso"
+            partiu=sim
           fi
           {
-            echo "Wind OS: como juntar a ISO"
-            echo
-            echo "Baixe todas as partes ($nome.000, $nome.001, ...) para a mesma pasta e junte na ordem:"
-            echo
-            echo "  Linux ou macOS:  cat $nome.0* > $nome"
-            echo "  Windows (cmd):   copy /b $nome.000+$nome.001+... $nome"
-            echo
+            if [ "$partiu" = sim ]; then
+              echo "Wind OS: como juntar a ISO"
+              echo
+              echo "Baixe todas as partes ($nome.000, $nome.001, ...) para a mesma pasta e junte na ordem:"
+              echo
+              echo "  Linux ou macOS:  cat $nome.0* > $nome"
+              echo "  Windows (cmd):   copy /b $nome.000+$nome.001+... $nome"
+              echo
+            else
+              echo "Wind OS: a ISO"
+              echo
+              echo "Baixe o arquivo $nome. Ele já é a ISO inteira, sem partes para juntar."
+              echo
+            fi
             echo "Confira a soma com o arquivo $nome.sha256 e grave a ISO em um pendrive"
             echo "(Ventoy, balenaEtcher, Rufus ou dd). Depois é só ligar o computador pelo pendrive:"
             echo "dá para testar sem instalar, ou instalar ao lado do que já existe."
