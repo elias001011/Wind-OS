@@ -1,0 +1,12 @@
+#!/bin/sh
+# Um arquivo só, com a parte pública do Qt: precisa de g++ e qt6-base-dev.
+set -e
+cd "$(dirname "$0")/fonte"
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+libexec=$(pkg-config --variable=libexecdir Qt6Core)
+# shellcheck disable=SC2046
+"$libexec/moc" $(pkg-config --cflags-only-I Qt6Widgets) janela.cpp -o "$t/janela.moc"
+g++ -std=c++17 -O2 -fPIC -shared -Wall -Wextra -DQT_NO_DEBUG -I"$t" -I. janela.cpp -o "$t/libwindosjanela.so" \
+    $(pkg-config --cflags --libs Qt6Widgets) -Wl,-z,relro,-z,now -Wl,--as-needed
+install -Dm644 -s --strip-program=strip "$t/libwindosjanela.so" "$1$(pkg-config --variable=libdir Qt6Core)/qt6/plugins/generic/libwindosjanela.so"

@@ -1,0 +1,7 @@
+Package: windos-janela
+Architecture: amd64
+Section: admin
+Depends: libqt6widgets6
+Description: janelas do instalador com os quatro cantos redondos
+ Desenha a moldura das janelas do instalador do Wind OS: barra de título, sombra e cantos,
+ com as mesmas medidas das Configurações da Wind. Só vai no pendrive.

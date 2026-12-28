@@ -7,8 +7,8 @@ if [ "$(id -u)" != 0 ]; then
 fi
 exec 9>/run/windos-instalador.trava
 flock -n 9 || { echo "O instalador já está aberto." >&2; exit 0; }
-export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-}" QT_QPA_PLATFORMTHEME= QML_DISABLE_DISK_CACHE=1
-[ -n "$QT_QUICK_BACKEND" ] || unset QT_QUICK_BACKEND
+# As telas são desenhadas sem a placa de vídeo: abrem igual em qualquer uma, e a moldura (windos-janela) alcança os cantos.
+export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software QT_QPA_GENERIC_PLUGINS=windosjanela QT_QPA_PLATFORMTHEME= QML_DISABLE_DISK_CACHE=1
 install -d -m 700 "$XDG_RUNTIME_DIR"
 /usr/share/windos/instalador/ajudante &
 ajudante=$!
@@ -22,7 +22,7 @@ set -- -stylesheet /usr/share/calamares/branding/windos/stylesheet.qss "$@"
 acordado true 2>/dev/null || acordado() { "$@"; }
 tela=inicio
 while :; do
-    # A tela do disco é a nossa. Quem pede "Escolher as partições" vê a do Calamares, e ele abre de novo com ela.
+    # A tela do disco é a nossa. Quem pede "Particionar à mão" vê a do Calamares, e ele abre de novo com ela.
     if [ $tela = manual ]; then ver=partition fazer=partition; else ver=notesqml@disco fazer=windos-disco; fi
     [ $tela = inicio ] && inicio= || inicio='/@INICIO@/d;'
     sed "$inicio s/ *#@INICIO@//; s/@VER_DISCO@/$ver/; s/@FAZER_DISCO@/$fazer/" /usr/share/windos/instalador/settings.conf > /etc/calamares/settings.conf

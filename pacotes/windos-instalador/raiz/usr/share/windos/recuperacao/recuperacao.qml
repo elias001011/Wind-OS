@@ -5,14 +5,13 @@ import "file:///usr/share/calamares/branding/windos"
 import "file:///usr/share/calamares/branding/windos/ajudante.js" as Ajudante
 
 // A Recuperação do Wind OS: a mesma no menu de ligar e no pendrive. Quem faz as coisas é o ajudante; aqui só as telas.
-Window {
+Janela {
     id: j
     readonly property bool en: !Qt.locale().name.startsWith("pt")
     function t(pt, ingles) { return en ? ingles : pt }
-    width: 860
-    height: 640
+    largura: 860
+    altura: 640
     visible: false
-    color: Cores.fundo
     title: t("Recuperação do Wind OS", "Wind OS recovery")
 
     property string tela: "procurando"   // procurando, nenhum, senha, inicio, copias, kernels, espaco, consertar, reinstalar, fazendo, fim

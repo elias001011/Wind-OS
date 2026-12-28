@@ -3,18 +3,16 @@ import QtQuick.Window
 import "file:///usr/share/calamares/branding/windos"
 
 // A primeira janela do pendrive: testar ou instalar. O código de saída diz ao "boas-vindas" o que a pessoa escolheu.
-Window {
+Janela {
     id: j
     readonly property bool en: !Qt.locale().name.startsWith("pt")
     function t(pt, ingles) { return en ? ingles : pt }
-    width: 660
-    height: 412
-    minimumWidth: width; maximumWidth: width
-    minimumHeight: height; maximumHeight: height
+    largura: 660
+    altura: 412
+    fixa: true
     visible: false
     // O nome da janela para a barra achar o ícone; tem de vir antes de ela aparecer.
     Component.onCompleted: { Qt.application.domain = "boasvindas.windos"; visible = true }
-    color: Cores.fundo
     title: "Wind OS"
 
     component Escolha: Cartao {
@@ -42,7 +40,7 @@ Window {
         y: 124
         spacing: 8
         focus: true
-        Escolha { id: testar; icone: "play"; nome: j.t("Testar", "Try it"); explica: j.t("Use à vontade. O atalho de instalar fica na barra.", "Look around. The install shortcut stays on the dock."); onClicado: Qt.exit(0); KeyNavigation.right: instalar; KeyNavigation.tab: instalar }
+        Escolha { id: testar; icone: "play"; nome: j.t("Testar", "Try it"); explica: j.t("Use à vontade. O ícone de instalar fica na área de trabalho.", "Look around. The install icon stays on the desktop."); onClicado: Qt.exit(0); KeyNavigation.right: instalar; KeyNavigation.tab: instalar }
         Escolha { id: instalar; icone: "download"; nome: j.t("Instalar", "Install"); explica: j.t("Você escolhe tudo antes, e o disco só muda depois do seu sim no final.", "You choose everything first, and the disk only changes after your yes at the end."); onClicado: Qt.exit(10); KeyNavigation.left: testar; KeyNavigation.tab: consertar; focus: true; Component.onCompleted: forceActiveFocus() }
     }
     Cartao {
