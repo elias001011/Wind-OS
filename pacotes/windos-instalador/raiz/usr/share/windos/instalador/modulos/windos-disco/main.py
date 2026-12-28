@@ -12,9 +12,9 @@ import disco  # noqa: E402
 gs = libcalamares.globalstorage
 FRASES = {
     "conferir": ("Conferindo o disco", "Checking the disk", 0.05),
-    "ensaio": ("Conferindo os arquivos do Windows", "Checking the Windows files", 0.1),
-    "diminuir": ("Diminuindo o Windows. Não desligue o computador", "Making Windows smaller. Do not turn off the computer", 0.3),
-    "apagar": ("Apagando o disco", "Erasing the disk", 0.3),
+    "ensaio": ("Conferindo os arquivos que ficam no disco", "Checking the files that stay on the disk", 0.1),
+    "diminuir": ("Diminuindo a partição escolhida. Não desligue o computador", "Making the chosen partition smaller. Do not turn off the computer", 0.3),
+    "apagar": ("Apagando o que você escolheu", "Erasing what you chose", 0.3),
     "criar": ("Criando o espaço do Wind OS", "Creating the space for Wind OS", 0.8),
 }
 

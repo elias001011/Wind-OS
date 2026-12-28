@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Liga a ISO ou um disco em uma máquina virtual e manda nela. Usado pelos testes.
 
-  vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede] [--hora-local]
+  vm.py ligar PASTA [--iso X] [--disco X]... [--bios] [--seguro] [--mem 4096] [--sem-rede] [--hora-local] [--ordem-da-placa]
   vm.py foto PASTA arquivo.png
   vm.py tecla PASTA meta_l-e ret ...        combinações com "-"
   vm.py digitar PASTA "texto"               no teclado ABNT2, ou no americano com TECLADO=us
@@ -11,7 +11,8 @@
   vm.py desligar PASTA
 
 A pasta guarda os soquetes, a memória da UEFI e o texto da porta serial. Com --seguro, o Secure Boot vem ligado com as
-chaves da Microsoft. A porta serial só tem conta se a ISO foi montada com EXTRA_KERNEL="console=ttyS0 console=tty0".
+chaves da Microsoft. Com --ordem-da-placa, liga pelo que o sistema
+instalado escreveu na UEFI, e não pela ordem dos discos. A porta serial só tem conta se a ISO foi montada com EXTRA_KERNEL="console=ttyS0 console=tty0".
 """
 import json
 import os
@@ -48,7 +49,7 @@ def ligar(pasta, args):
     op = {"--mem": "4096"}
     discos, i = [], 0
     while i < len(args):
-        if args[i] in ("--bios", "--seguro", "--sem-rede", "--hora-local"):
+        if args[i] in ("--bios", "--seguro", "--sem-rede", "--hora-local", "--ordem-da-placa"):
             op[args[i]] = True
             i += 1
         else:
@@ -83,7 +84,7 @@ def ligar(pasta, args):
               "-device", "usb-storage,drive=iso,bootindex=0,removable=on"]
     for n, d in enumerate(discos):
         formato = "qcow2" if d.endswith(".qcow2") else "raw"
-        c += ["-drive", f"if=none,id=d{n},format={formato},file={d},cache=unsafe,discard=unmap", "-device", f"nvme,drive=d{n},serial=disco{n},bootindex={n + 1}"]
+        c += ["-drive", f"if=none,id=d{n},format={formato},file={d},cache=unsafe,discard=unmap", "-device", f"nvme,drive=d{n},serial=disco{n}" + ("" if op.get("--ordem-da-placa") else f",bootindex={n + 1}")]
     subprocess.run(c, check=True)
     print("ligada", "com KVM" if kvm else "sem KVM (bem mais lenta)")
 

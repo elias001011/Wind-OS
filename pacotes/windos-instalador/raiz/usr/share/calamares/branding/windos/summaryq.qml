@@ -15,7 +15,7 @@ Pagina {
     property string quantos: ""
     property string ambiente: "Wind"
     property string rede: ""
-    readonly property bool perde: !!disco && disco.modo === "apagar" && !disco.vazio
+    readonly property bool perde: !!disco && (disco.modo === "apagar" ? !disco.vazio : !!disco.apaga)
     function onLeave() { Global.insert("windos_trava", "") }
     // O módulo do Calamares não avisa a página ao abrir e não lê configuração (por isso o nome
     // deste arquivo é o do módulo). Quem avisa é a lista de mudanças, refeita a cada entrada.
@@ -30,8 +30,9 @@ Pagina {
         disco = e ? JSON.parse(e) : null
         if (disco) {
             tecnico = disco.modo === "apagar" ? t("Nova tabela em ", "New table on ") + disco.disco + t(", partição EFI de 512 MB e Btrfs no resto.", ", 512 MB EFI partition and Btrfs on the rest.")
-                : (disco.particao ? disco.particao + t(" passa de ", " goes from ") + Math.round(disco.antes / 1048576) + t(" para ", " to ") + Math.round(disco.novo / 1048576) + " MiB. " : "")
-                  + t("Nova partição Btrfs de ", "New Btrfs partition of ") + Math.round(disco.fica / 1048576) + " MiB, " + t("com a partida na partição EFI que já existe em ", "using the existing EFI partition on ") + disco.disco + "."
+                : (disco.novo ? disco.particao + t(" passa de ", " goes from ") + Math.round(disco.antes / 1048576) + t(" para ", " to ") + Math.round(disco.novo / 1048576) + " MiB. " : disco.particao ? disco.particao + t(" sai, e o lugar dela é usado. ", " is removed, and its place is used. ") : "")
+                  + t("Nova partição Btrfs de ", "New Btrfs partition of ") + Math.round(disco.fica / 1048576 - (disco.efi ? 0 : 512)) + " MiB, "
+                  + (disco.efi ? t("com a partida na partição EFI que já existe, ", "using the existing EFI partition, ") + disco.efi : t("com uma partição EFI própria de 512 MiB, sem mexer nas outras", "with its own 512 MiB EFI partition, leaving the others alone")) + "."
         } else {
             // Partições escolhidas à mão: o texto é o do Calamares. O papel 256 é o texto de cada linha.
             var m = config.summaryModel
@@ -91,11 +92,11 @@ Pagina {
                     y: 4
                     width: parent.width
                     Dado { visible: !!p.disco; icone: "hard-drive"; rotulo: p.t("Disco", "Disk"); valor: p.disco ? p.disco.nome : "" }
-                    Dado { visible: p.perde; alerta: true; icone: "trash-2"; rotulo: p.t("Será apagado", "Will be erased"); valor: p.disco && p.disco.windows ? p.t("O Windows e todos os arquivos deste disco", "Windows and every file on this disk") : p.t("Tudo o que está neste disco", "Everything on this disk") }
-                    Dado { visible: !!p.disco && !!p.disco.particao; icone: "minimize-2"; rotulo: p.t("O Windows fica menor", "Windows gets smaller"); valor: p.disco && p.disco.particao ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
+                    Dado { visible: p.perde || !!p.disco && !p.disco.novo; alerta: p.perde; icone: "trash-2"; rotulo: p.t("Será apagado", "Will be erased"); valor: !p.perde ? p.t("Nada", "Nothing") : p.disco && p.disco.apaga ? p.disco.apaga : p.disco && p.disco.windows ? p.t("O Windows e todos os arquivos deste disco", "Windows and every file on this disk") : p.t("Tudo o que está neste disco", "Everything on this disk") }
+                    Dado { visible: !!p.disco && !!p.disco.novo; icone: "minimize-2"; rotulo: p.disco ? (p.disco.dono || "") + p.t(" fica menor", " gets smaller") : ""; valor: p.disco && p.disco.novo ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
                     Dado { visible: !!p.disco; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
                     Dado { visible: !!p.disco && p.disco.swap > 0; icone: "memory-stick"; rotulo: p.t("Swap no disco", "Swap on the disk"); valor: p.disco ? p.disco.swap + " GB" : "" }
-                    Dado { visible: !!p.disco && p.disco.modo === "lado"; icone: "shield-check"; rotulo: p.t("Continua como está", "Stays as it is"); valor: p.disco && p.disco.windows ? p.t("O Windows e os arquivos dele", "Windows and its files") : p.t("O que já está no disco", "What is already on the disk") }
+                    Dado { visible: !!p.disco && !!p.disco.ficam; icone: "shield-check"; rotulo: p.t("Continua como está", "Stays as it is"); valor: p.disco ? p.disco.ficam || "" : "" }
                     Item {
                         width: parent.width
                         height: 38

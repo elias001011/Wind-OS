@@ -22,7 +22,7 @@ Rectangle {
     function onLeave() { tempo.stop(); olhar.stop() }
     Timer { id: tempo; interval: 9000; repeat: true; running: true; onTriggered: p.agora = (p.agora + 1) % p.frases.length }
     Timer { id: olhar; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: Ajudante.pedir("/passo", null, function (r) { if (r) p.passo = r.texto }) }
-    Texto { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 56; rightMargin: 56; bottomMargin: 12 }
+    Texto { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 12 }
         text: p.passo || (p.en ? "Copying the system" : "Copiando o sistema"); color: Cores.apagado; font.weight: Font.Normal }
     Column {
         anchors.centerIn: parent

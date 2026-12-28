@@ -13,7 +13,7 @@ Rectangle {
     property string trava: ""
     // Cada trava vale só na tela que a pôs: voltar da conta sem senha não prende a do disco.
     readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4 || trava === "disco" && passo === 3 && !aMao
-    // "Escolher as partições" é a tela do Calamares, e o instalador abre de novo só para mostrá-la: sem as três primeiras
+    // "Particionar à mão" é a tela do Calamares, e o instalador abre de novo só para mostrá-la: sem as três primeiras
     // telas, que já foram respondidas. Assim nada do que se mexeu em uma fica valendo na outra.
     property string tela: "inicio"
     readonly property bool aMao: tela === "manual"

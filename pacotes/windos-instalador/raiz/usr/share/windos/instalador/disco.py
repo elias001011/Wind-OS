@@ -13,9 +13,12 @@ from pathlib import Path
 MIB = 1 << 20
 GB = 10**9
 MINIMO = 25 * GB  # para o Wind OS
-FOLGA = 15 * GB  # o que sobra livre no Windows, no mínimo
+FOLGA = 15 * GB  # o que sobra livre em quem é diminuído, no mínimo
+EFI = 512 * MIB  # a partição de partida, quando é preciso uma só do Wind OS
 ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 RAIZ = "4f68bce3-e8cd-4db1-96e7-fbcaf984b709"  # "Linux root (x86-64)"
+RESERVADA = "e3c9e316-0b5c-4db8-817d-f92df00215ae"  # a do Windows, sem arquivos
+CONSERTO = "de94bba4-06d1-4d40-a16a-bfd50179d6ac"  # a recuperação do Windows
 
 
 class Erro(Exception):
@@ -86,33 +89,150 @@ def ver_ntfs(dev):
     return v
 
 
-def ao_lado(d, t, partes):
-    """Como pôr o Wind OS sem apagar nada: em um espaço vazio, ou diminuindo a maior partição do Windows."""
+def ver_linux(dev, fs):
+    """O nome do sistema que está em uma partição do Linux e quanto ela ocupa, sem escrever nada nela."""
+    v = {"sistema": "", "ocupado": None, "sujo": False}
+    if fs == "ext4":
+        r = rodar("dumpe2fs", "-h", dev)
+        n = dict(re.findall(r"^(Block count|Free blocks|Block size|Filesystem state|Filesystem features): +(.*)$", r.stdout, re.M))
+        try:
+            v["usado"] = (int(n["Block count"]) - int(n["Free blocks"])) * int(n["Block size"])
+            # Um sistema suspenso no disco, ou que apagou no meio, ainda tem o que gravar aqui.
+            v["sujo"] = n["Filesystem state"] != "clean" or "needs_recovery" in n["Filesystem features"]
+        except (KeyError, ValueError):
+            v["sujo"] = True
+    somente = {"ext4": "ro,noload", "ext3": "ro,noload", "xfs": "ro,norecovery", "btrfs": "ro,rescue=nologreplay,subvolid=5"}.get(fs, "ro")
+    with tempfile.TemporaryDirectory() as pasta:
+        if rodar("mount", "-t", fs, "-o", somente + ",noexec,nosuid,nodev", dev, pasta).returncode:
+            return v
+        try:
+            uso = os.statvfs(pasta)
+            v["ocupado"] = (uso.f_blocks - uso.f_bfree) * uso.f_frsize
+            for sub in (".", "@", "root", "@rootfs"):
+                for f in ("usr/lib/os-release", "etc/os-release"):
+                    try:
+                        m = re.search(r'^PRETTY_NAME="?([^"\n]{1,60})', Path(pasta, sub, f).read_text(errors="replace"), re.M)
+                    except OSError:
+                        continue
+                    if m:
+                        return v | {"sistema": m[1]}
+        finally:
+            rodar("umount", pasta)
+    return v
+
+
+def tipo_de(p, x):
+    """O que uma partição é, para a tela dizer com um nome comum."""
+    if p["tipo"] == ESP:
+        return "efi"
+    if p["tipo"] in (RESERVADA, CONSERTO):
+        return "recuperacao" if p["tipo"] == CONSERTO else "reservada"
+    fs = x["fs"]
+    if fs in ("bitlocker", "crypto_luks"):
+        return "trancada"
+    if fs.endswith("_member"):
+        return "conjunto"
+    if x.get("windows"):
+        return "windows"
+    if x.get("sistema"):
+        return "linux"
+    return "swap" if fs in ("swap", "swsuspend") else "arquivos" if fs else "outra"
+
+
+def encolher(p, x):
+    """Até onde dá para diminuir uma partição, com folga para o sistema dela continuar vivendo."""
+    if x["fs"] not in ("ntfs", "ext4") or not x.get("usado") or x.get("hibernado") or x.get("sujo"):
+        return None
+    menor = -(-max(int(x["usado"] * 1.05), x["usado"] + FOLGA) // MIB) * MIB
+    maior = (p["tamanho"] - MINIMO) // MIB * MIB
+    return {"menor": menor, "maior": maior} if maior >= menor else None
+
+
+def partidas(t):
+    """As partições EFI do disco com espaço, e de qual partição é o Debian que liga por ali ("" quando não há um)."""
+    achadas = []
+    for p in (t or {"partes": []})["partes"]:
+        if p["tipo"] != ESP:
+            continue
+        with tempfile.TemporaryDirectory() as pasta:
+            if rodar("mount", "-t", "vfat", "-o", "ro,noexec,nosuid,nodev", p["dev"], pasta).returncode:
+                continue
+            try:
+                uso = os.statvfs(pasta)
+                debian = next((d for e in Path(pasta).iterdir() if e.name.lower() == "efi" for d in e.iterdir() if d.name.lower() == "debian"), None)
+                dono = ""
+                if debian:
+                    try:
+                        m = re.search(r"search\.fs_uuid ([0-9A-Fa-f-]+)", (debian / "grub.cfg").read_text(errors="replace"))
+                    except OSError:
+                        m = None
+                    dono = m[1] if m else "?"
+                if uso.f_bavail * uso.f_frsize >= 40 * MIB:
+                    achadas.append((p["dev"], dono))
+            finally:
+                rodar("umount", pasta)
+    return achadas
+
+
+def partida(efis, sai=""):
+    """Em qual partição EFI o Wind OS liga: a que já existe no disco. "" pede uma própria.
+
+    Dois Debian usariam a mesma pasta, e o outro deixaria de ligar sozinho: só vale se ele é o que sai do disco."""
+    return next((dev for dev, dono in efis if not dono or sai and dono == sai), "")
+
+
+def lugares(t, partes, efis):
+    """Tudo o que há no disco, na ordem, com os espaços livres, e em quais dá para instalar."""
+    lista = []
+    dormindo = any(x.get("hibernado") or x["fs"] == "swsuspend" for x in partes)
+    for p, x in zip(t["partes"], partes):
+        tipo = tipo_de(p, x)
+        pequena, preso = p["tamanho"] < MINIMO, tipo in ("efi", "reservada", "recuperacao", "conjunto")
+        # Com um sistema suspenso no disco, só dá para usar o lugar dele mesmo.
+        dorme = dormindo and not x.get("hibernado")
+        lista.append({"dev": p["dev"], "inicio": p["inicio"], "tamanho": p["tamanho"], "tipo": tipo, "fs": x["fs"], "nome": x["nome"], "sistema": x.get("sistema", ""),
+                      "ocupado": x.get("ocupado") or x.get("usado"), "pode": not (pequena or preso or dorme),
+                      "motivo": "pequena" if pequena else "presa" if preso else "hibernado" if dorme else "",
+                      "encolhe": None if dormindo else encolher(p, x), "efi": partida(efis), "efi_sai": partida(efis, x.get("uuid", ""))})
+    for inicio, tamanho in t["vazios"]:
+        # Restos de poucos megabytes entre as partições só atrapalhariam a leitura.
+        if tamanho >= 100 * MIB:
+            cabe = tamanho >= MINIMO
+            lista.append({"dev": "", "inicio": inicio, "tamanho": tamanho, "tipo": "vazio", "fs": "", "nome": "", "sistema": "", "ocupado": None, "pode": cabe and not dormindo,
+                          "motivo": "" if cabe and not dormindo else "hibernado" if cabe else "pequena", "encolhe": None, "efi": partida(efis), "efi_sai": partida(efis)})
+    return sorted(lista, key=lambda x: x["inicio"])
+
+
+def impede(t):
+    """Por que não dá para dividir este disco com outro sistema, se for o caso."""
+    if not t or not t["partes"]:
+        return "vazio"
+    if not uefi() and t["tipo"] == "gpt":
+        return "modo"
+    return "" if uefi() and t["tipo"] == "gpt" else "antigo"
+
+
+def ao_lado(t, partes, onde):
+    """O caminho de um clique: o maior espaço vazio, ou diminuir quem tem mais espaço sobrando."""
     if not t or not t["partes"]:
         return {"pode": False, "motivo": ""}
-    if any(p.get("bitlocker") for p in partes):
+    if any(p["bitlocker"] for p in partes):
         return {"pode": False, "motivo": "bitlocker"}
-    if not uefi() and t["tipo"] == "gpt":
-        return {"pode": False, "motivo": "modo"}
-    if not uefi() or t["tipo"] != "gpt" or not any(p["tipo"] == ESP for p in t["partes"]):
-        return {"pode": False, "motivo": "antigo"}
-    if any(p.get("hibernado") for p in partes):
+    if impede(t):
+        return {"pode": False, "motivo": impede(t)}
+    if any(p.get("hibernado") or p["fs"] == "swsuspend" for p in partes):
         return {"pode": False, "motivo": "hibernado"}
-    inicio, tamanho = max(t["vazios"], key=lambda v: v[1], default=(0, 0))
-    if tamanho >= MINIMO:
-        return {"pode": True, "vazio": True, "inicio": inicio, "espaco": tamanho}
-    ntfs = [p for p in partes if p["fs"] == "ntfs" and p.get("usado")]
-    if ntfs:
-        p = max(ntfs, key=lambda p: p["tamanho"] - p["usado"])
-        menor = -(-max(int(p["usado"] * 1.05), p["usado"] + FOLGA) // MIB) * MIB
-        maior = (p["tamanho"] - MINIMO) // MIB * MIB
-        if maior >= menor:
-            return {"pode": True, "vazio": False, "particao": p["dev"], "espaco": p["tamanho"], "menor": menor, "maior": maior}
-    return {"pode": False, "motivo": "cheio" if any(p["fs"] == "ntfs" for p in partes) else "outro"}
+    vazio = max((x for x in onde if x["tipo"] == "vazio" and x["pode"]), key=lambda x: x["tamanho"], default=None)
+    if vazio:
+        return {"pode": True, "vazio": True, "inicio": vazio["inicio"], "espaco": vazio["tamanho"]}
+    x = max((x for x in onde if x["encolhe"]), key=lambda x: x["encolhe"]["maior"] - x["encolhe"]["menor"], default=None)
+    if x:
+        return {"pode": True, "vazio": False, "particao": x["dev"], "inicio": x["inicio"], "espaco": x["tamanho"], "dono": "Windows" if x["tipo"] == "windows" else x["sistema"]} | x["encolhe"]
+    return {"pode": False, "motivo": "cheio" if any(p["fs"] in ("ntfs", "ext4") for p in partes) else "outro"}
 
 
 def olhar():
-    linhas = json.loads(rodar("lsblk", "--json", "--bytes", "--paths", "--output", "NAME,TYPE,SIZE,MODEL,RO,RM,TRAN,FSTYPE,LABEL,MOUNTPOINTS").stdout or '{"blockdevices": []}')
+    linhas = json.loads(rodar("lsblk", "--json", "--bytes", "--paths", "--output", "NAME,TYPE,SIZE,MODEL,RO,RM,TRAN,FSTYPE,LABEL,UUID,MOUNTPOINTS").stdout or '{"blockdevices": []}')
     discos = []
     for b in linhas["blockdevices"]:
         filhos = b.get("children", [])
@@ -125,17 +245,21 @@ def olhar():
         partes = []
         for p in (t or {"partes": []})["partes"]:
             x = fs.get(p["dev"], {})
-            q = {"dev": p["dev"], "tamanho": p["tamanho"], "fs": (x.get("fstype") or "").lower(), "nome": x.get("label") or ""}
+            q = {"dev": p["dev"], "tamanho": p["tamanho"], "fs": (x.get("fstype") or "").lower(), "nome": x.get("label") or "", "uuid": x.get("uuid") or ""}
             q["bitlocker"] = q["fs"] == "bitlocker"
-            if q["fs"] == "ntfs" and p["tamanho"] > 5 * GB:
+            if q["fs"] == "ntfs" and p["tamanho"] > 5 * GB and p["tipo"] != CONSERTO:
                 q |= ver_ntfs(p["dev"])
+            elif q["fs"] in ("ext4", "ext3", "btrfs", "xfs", "f2fs") and p["tamanho"] > 5 * GB:
+                q |= ver_linux(p["dev"], q["fs"])
             partes.append(q)
+        onde = lugares(t, partes, partidas(t)) if t and not impede(t) else []
         discos.append({
             "dev": b["name"], "modelo": (b.get("model") or "").strip(), "tamanho": b["size"], "removivel": bool(b["rm"]) or b.get("tran") == "usb",
             "windows": any(p.get("windows") or p["bitlocker"] for p in partes),
             "linux": any(p["fs"] in ("ext4", "btrfs", "xfs", "crypto_luks") for p in partes),
             "vazio": not partes and not b.get("fstype"), "cabe": b["size"] >= MINIMO,
-            "lado": ao_lado(b, t, partes), "marca": marca(b["name"], b["size"], t),
+            "lado": ao_lado(t, partes, onde), "lugares": onde, "impede": impede(t), "efi": onde[0]["efi"] if onde else "",
+            "bitlocker": any(p["bitlocker"] for p in partes), "marca": marca(b["name"], b["size"], t),
         })
     # Primeiro os de dentro do computador, do maior para o menor.
     return sorted(discos, key=lambda d: (d["removivel"], not d["cabe"], -d["tamanho"]))
@@ -179,38 +303,83 @@ def parte_em(disco, inicio):
     raise Erro("A partição nova não apareceu no disco.", "The new partition did not show up on the disk.", disco)
 
 
+def conferir_tabela(disco, antes, sem="", tamanhos=None):
+    """Depois de cada mudança na tabela: todas as outras partições têm de estar exatamente como antes."""
+    def ficha(t, tamanhos):
+        return [(p["dev"], p["inicio"], tamanhos.get(p["dev"], p["tamanho"]), p["tipo"], p["uuid"]) for p in t["partes"]]
+    devia = [x for x in ficha(antes, tamanhos or {}) if x[0] != sem]
+    # As criadas agora ficam de fora da comparação: só entra o que já existia.
+    ficou = [x for x in ficha(tabela(disco), {}) if x[1] in {d[1] for d in devia}]
+    if devia != ficou:
+        raise Erro("A tabela do disco não ficou como devia.", "The partition table did not come out as expected.", f"{devia}\n{ficou}")
+
+
+def numero(dev):
+    return re.search(r"\d+$", dev)[0]
+
+
 def diminuir(disco, particao, novo, avisar):
-    """Primeiro os arquivos do Windows vão para dentro do tamanho novo; só depois a partição encolhe."""
+    """Primeiro os arquivos vão para dentro do tamanho novo; só depois a partição encolhe."""
     antes = tabela(disco)
     p = next(x for x in antes["partes"] if x["dev"] == particao)
-    v = ver_ntfs(particao)
-    if v["hibernado"] or not v["usado"] or novo % MIB or not v["usado"] < novo < p["tamanho"]:
-        raise Erro("O Windows não pode ser diminuído agora. Entre nele, desligue por completo e tente de novo.",
-                   "Windows cannot be made smaller right now. Start it, shut it down completely and try again.", f"{particao}: {v}")
+    fs = rodar("blkid", "--probe", "--match-tag", "TYPE", "--output", "value", particao).stdout.strip()
+    v = ver_ntfs(particao) if fs == "ntfs" else ver_linux(particao, fs) if fs == "ext4" else {}
+    if not v.get("usado") or v.get("hibernado") or v.get("sujo") or novo % MIB or not v["usado"] < novo < p["tamanho"]:
+        raise Erro("O sistema que já está aí não pode ser diminuído agora. Entre nele, desligue por completo e tente de novo.",
+                   "The system already there cannot be made smaller right now. Start it, shut it down completely and try again.", f"{particao}: {fs} {v}")
     avisar("ensaio")
-    pt, en = "Não consegui diminuir o Windows. Os arquivos dele continuam no lugar.", "Could not make Windows smaller. Its files are still in place."
-    # Sem --force de propósito: com ele, um disco com defeito passaria.
-    exigir(pt, en, "ntfsresize", "--no-action", "--no-progress-bar", "--size", str(novo), particao, limite=3600)
-    avisar("diminuir")
-    exigir(pt, en, "ntfsresize", "--no-progress-bar", "--size", str(novo), particao, entrada="y\n", limite=6 * 3600)
-    numero = re.search(r"\d+$", particao)[0]
+    pt, en = "Não consegui diminuir a partição. Os arquivos dela continuam no lugar.", "Could not make the partition smaller. Its files are still in place."
+    # Sem forçar, de propósito: assim um disco com defeito não passa.
+    if fs == "ntfs":
+        exigir(pt, en, "ntfsresize", "--no-action", "--no-progress-bar", "--size", str(novo), particao, limite=3600)
+        avisar("diminuir")
+        exigir(pt, en, "ntfsresize", "--no-progress-bar", "--size", str(novo), particao, entrada="y\n", limite=6 * 3600)
+    else:
+        # O resize2fs só aceita depois desta conferência, que com "-n" não escreve nada.
+        exigir(pt, en, "e2fsck", "-f", "-n", particao, limite=3600)
+        r = rodar("e2fsck", "-f", "-p", particao, limite=3600)
+        if r.returncode > 1:
+            raise Erro(pt, en, (r.stdout + r.stderr).strip()[-1200:])
+        avisar("diminuir")
+        exigir(pt, en, "resize2fs", particao, f"{novo // 1024}K", limite=6 * 3600)
+        exigir(pt, en, "e2fsck", "-f", "-n", particao, limite=3600)
     setor = int(rodar("blockdev", "--getss", disco).stdout)
-    exigir("Os arquivos do Windows estão inteiros, mas não consegui mudar o tamanho da partição dele.", "The Windows files are intact, but its partition could not be resized.",
-           "sfdisk", "--no-reread", "--wipe", "never", "--partno", numero, disco, entrada=f",{novo // setor}\n")
-    depois = tabela(disco)
-    igual = [(x["inicio"], x["tamanho"] if x["dev"] != particao else novo, x["tipo"], x["uuid"]) for x in antes["partes"]]
-    if igual != [(x["inicio"], x["tamanho"], x["tipo"], x["uuid"]) for x in depois["partes"]]:
-        raise Erro("A tabela do disco não ficou como devia.", "The partition table did not come out as expected.", f"{antes}\n{depois}")
+    exigir("Os arquivos estão inteiros, mas não consegui mudar o tamanho da partição.", "The files are intact, but the partition could not be resized.",
+           "sfdisk", "--no-reread", "--wipe", "never", "--partno", numero(particao), disco, entrada=f",{novo // setor}\n")
+    conferir_tabela(disco, antes, tamanhos={particao: novo})
     rodar("partprobe", disco)
     return p["inicio"] + novo
 
 
-def nova(disco, inicio, tamanho):
+def nova(disco, inicio, tamanho, tipo=RAIZ, nome="Wind OS"):
+    antes = tabela(disco)
     setor = int(rodar("blockdev", "--getss", disco).stdout)
     exigir("Não consegui criar o espaço do Wind OS.", "Could not create the space for Wind OS.", "sfdisk", "--append", "--no-reread", "--wipe", "never", "--wipe-partitions", "always", disco,
-           entrada=f'start={inicio // setor}, size={tamanho // setor}, type={RAIZ.upper()}, name="Wind OS"\n')
+           entrada=f'start={inicio // setor}, size={tamanho // setor}, type={tipo.upper()}, name="{nome}"\n')
+    conferir_tabela(disco, antes)
     rodar("partprobe", disco)
     return parte_em(disco, inicio)
+
+
+def abrir_lugar(disco, escolha, avisar):
+    """Deixa livre o pedaço escolhido, e só ele. Devolve onde começa e o tamanho."""
+    t = tabela(disco)
+    if escolha.get("novo"):
+        inicio = diminuir(disco, escolha["particao"], int(escolha["novo"]), avisar)
+    elif escolha.get("particao"):
+        p = next(x for x in t["partes"] if x["dev"] == escolha["particao"])
+        if p["tipo"] in (ESP, RESERVADA, CONSERTO) or p["tamanho"] < MINIMO:
+            raise Erro("Esta partição não pode ser usada.", "This partition cannot be used.", p["dev"])
+        avisar("apagar")
+        exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "wipefs", "--all", "--quiet", p["dev"])
+        exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "sfdisk", "--no-reread", "--delete", disco, numero(p["dev"]))
+        conferir_tabela(disco, t, sem=p["dev"])
+        rodar("partprobe", disco)
+        # Só o que era dela, mesmo que ao lado haja espaço livre: é o que o resumo prometeu.
+        return p["inicio"], p["tamanho"] // MIB * MIB
+    else:
+        inicio = int(escolha["inicio"])
+    return inicio, next(n for a, n in tabela(disco)["vazios"] if a == inicio)
 
 
 def preparar(escolha, avisar=lambda passo: None):
@@ -224,7 +393,7 @@ def preparar(escolha, avisar=lambda passo: None):
     if copia:
         Path("/run/windos-instalador").mkdir(exist_ok=True)
         Path("/run/windos-instalador/disco-antes.txt").write_text(copia)
-    esp = None
+    esp, ja = None, ""
     if escolha["modo"] == "apagar":
         avisar("apagar")
         for x in reversed((tabela(disco) or {"partes": []})["partes"]):
@@ -239,15 +408,16 @@ def preparar(escolha, avisar=lambda passo: None):
             exigir("Não consegui preparar a partida.", "Could not prepare the boot partition.", "mkfs.vfat", "-F", "32", "-n", "EFI", esp["dev"])
         raiz = parte_em(disco, partes[-1]["inicio"])
     else:
-        t = tabela(disco)
-        esp = next(p for p in t["partes"] if p["tipo"] == ESP)
-        if escolha.get("particao"):
-            inicio = diminuir(disco, escolha["particao"], int(escolha["novo"]), avisar)
-            tamanho = next(n for a, n in tabela(disco)["vazios"] if a == inicio)
-        else:
-            inicio = int(escolha["inicio"])
-            tamanho = next(n for a, n in t["vazios"] if a == inicio)
+        sai = "" if escolha.get("novo") or not escolha.get("particao") else rodar("blkid", "--probe", "--match-tag", "UUID", "--output", "value", escolha["particao"]).stdout.strip()
+        ja = partida(partidas(tabela(disco)), sai)
+        inicio, tamanho = abrir_lugar(disco, escolha, avisar)
         avisar("criar")
+        if ja:
+            esp = next(p for p in tabela(disco)["partes"] if p["dev"] == ja)
+        else:
+            esp = nova(disco, inicio, EFI, ESP, "EFI Wind OS")
+            exigir("Não consegui preparar a partida.", "Could not prepare the boot partition.", "mkfs.vfat", "-F", "32", "-n", "EFI", esp["dev"])
+            inicio, tamanho = inicio + EFI, tamanho - EFI
         raiz = nova(disco, inicio, tamanho)
     exigir("Não consegui formatar o espaço do Wind OS.", "Could not format the space for Wind OS.", "mkfs.btrfs", "--force", "--quiet", "--label", "Wind OS", raiz["dev"])
     rodar("udevadm", "settle", "--timeout=30")
@@ -256,4 +426,4 @@ def preparar(escolha, avisar=lambda passo: None):
         uuid = rodar("blkid", "--probe", "--match-tag", "UUID", "--output", "value", p["dev"]).stdout.strip()
         return {"device": p["dev"], "partlabel": "", "partuuid": p["uuid"], "mountPoint": onde, "fsName": fs, "fs": fs, "parttype": p["tipo"], "partattrs": 0, "features": {}, "uuid": uuid, "claimed": nossa}
 
-    return [descrever(raiz, "/", "btrfs", True), *([descrever(esp, "/boot/efi", "fat32", escolha["modo"] == "apagar")] if esp else [])]
+    return [descrever(raiz, "/", "btrfs", True), *([descrever(esp, "/boot/efi", "fat32", not ja)] if esp else [])]

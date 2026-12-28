@@ -35,7 +35,7 @@ Pagina {
         // O que veio do menu de ligar do pendrive.
         idioma(Qt.locale().name.startsWith("pt") ? "pt" : "en")
         if (en) { teclado = 2; fuso = "America/New_York" }
-        // Ao voltar de "Escolher as partições", o instalador abre de novo com o que já estava escolhido.
+        // Ao voltar de "Particionar à mão", o instalador abre de novo com o que já estava escolhido.
         Ajudante.pedir("/estado", null, function (r) {
             if (r && r.windos_idioma) { idioma(r.windos_idioma); teclado = r.windos_teclado_qual; fuso = r.windos_fuso }
             guardar()
