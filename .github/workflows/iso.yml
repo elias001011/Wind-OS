@@ -1,0 +1,79 @@
+# Monta a ISO do Wind OS e põe os arquivos na release indicada. Veja iso/montar.sh.
+# A ISO passa do limite de 2 GB por arquivo das releases, então ela vai em partes:
+# baixar todas e juntar na ordem, como diz o LEIA-ME-ISO.txt que vai junto.
+name: ISO
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release do Wind OS que recebe a ISO (ex.: v0.2.0)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: iso
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      # Sem ações de terceiros: só o que já vem na máquina do GitHub e o contêiner do Debian.
+      - name: Baixar o código
+        run: git clone --branch main "https://github.com/$GITHUB_REPOSITORY" .
+      - name: Abrir espaço no disco
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Montar os pacotes do Wind OS no Debian Testing
+        run: |
+          docker run --rm -v "$PWD:/wind" debian:testing /wind/publicar/montar.sh teste
+          sudo chown -R "$USER" dist
+          ls -la dist
+      - name: Baixar o pacote da Wind da última release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nome=$(gh api repos/elias001011/Wind-DE/releases/latest --jq '.assets[].name' \
+            | grep -E '^wind_[0-9].*_amd64\.deb$' | sort -V | tail -n 1)
+          [ -n "$nome" ] && [ "$nome" != null ] || { echo "A Wind-DE ainda não tem release com o pacote." >&2; exit 1; }
+          echo "Pacote da Wind: $nome"
+          gh release download -R elias001011/Wind-DE --pattern "$nome" --dir dist
+          ls dist/wind_*_amd64.deb
+      - name: Instalar as ferramentas da ISO
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -q -y install --no-install-recommends mmdebstrap debian-archive-keyring \
+            squashfs-tools xorriso mtools dosfstools attr rsync
+      - name: Montar a ISO
+        run: sudo bash iso/montar.sh "$PWD/trabalho-iso"
+      - name: Conferir, partir e enviar para a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          sudo chown -R "$USER" dist
+          iso=$(ls dist/wind-os-*-amd64.iso)
+          nome=$(basename "$iso")
+          (cd dist && sha256sum "$nome" > "$nome.sha256")
+          ls -lh "$iso"
+          if [ "$(stat -c %s "$iso")" -gt 1900000000 ]; then
+            split -b 1900M -d -a 3 "$iso" "$iso."
+            rm "$iso"
+          fi
+          {
+            echo "Wind OS: como juntar a ISO"
+            echo
+            echo "Baixe todas as partes ($nome.000, $nome.001, ...) para a mesma pasta e junte na ordem:"
+            echo
+            echo "  Linux ou macOS:  cat $nome.0* > $nome"
+            echo "  Windows (cmd):   copy /b $nome.000+$nome.001+... $nome"
+            echo
+            echo "Confira a soma com o arquivo $nome.sha256 e grave a ISO em um pendrive"
+            echo "(Ventoy, balenaEtcher, Rufus ou dd). Depois é só ligar o computador pelo pendrive:"
+            echo "dá para testar sem instalar, ou instalar ao lado do que já existe."
+            echo "Instalado, o Wind OS se atualiza sozinho em Configurações, Atualizações."
+          } > dist/LEIA-ME-ISO.txt
+          ls -lh dist/*.iso* dist/LEIA-ME-ISO.txt
+          gh release upload "$RELEASE" dist/*.iso* dist/LEIA-ME-ISO.txt --clobber
