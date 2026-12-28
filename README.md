@@ -1,154 +1,167 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Wind OS — uma alternativa ao Windows que não copia o Windows" width="100%">
+  <img src="docs/banner.png" alt="Wind OS — an alternative to Windows that doesn't copy Windows" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/elias001011/Wind-OS/releases/latest"><img alt="Versão mais nova" src="https://img.shields.io/github/v/release/elias001011/Wind-OS?label=vers%C3%A3o&color=2ea44f"></a>
+  <a href="https://github.com/elias001011/Wind-OS/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/elias001011/Wind-OS?label=version&color=2ea44f"></a>
   <img alt="Base: Debian Testing" src="https://img.shields.io/badge/base-Debian%20Testing-a80030">
-  <img alt="Ambiente: Wind" src="https://img.shields.io/badge/ambiente-Wind-111111">
-  <img alt="Licença GPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue">
-  <img alt="Em construção" src="https://img.shields.io/badge/estado-em%20constru%C3%A7%C3%A3o-orange">
+  <img alt="Desktop: Wind" src="https://img.shields.io/badge/desktop-Wind-111111">
+  <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
+  <img alt="Under construction" src="https://img.shields.io/badge/status-under%20construction-orange">
 </p>
 
-<h3 align="center">Leve e otimizado desde o começo. Bonito sem ser pesado.<br>E sem te tratar como burro.</h3>
+<p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
 
-<p align="center"><em>An alternative to Windows that doesn't copy Windows — light, beautiful, and it never treats you like you're dumb. Nothing runs, downloads or updates unless you ask.</em></p>
+<h3 align="center">Light and optimized from the start. Beautiful without being heavy.<br>And it never treats you like you're dumb.</h3>
 
 > [!WARNING]
-> **Não está pronto — e é por isso que você está lendo isto.** O Wind OS tem dias de vida. Ele já liga, instala ao lado do que você tem e se atualiza sozinho pela página Atualizações, mas falta testar em hardware de verdade. Estamos chamando uma **rebelião** de desenvolvedores e testers para quebrar, reclamar com fundamento e construir junto. Se você quer um sistema que te respeita, esse é o convite.
+> **It's not ready — and that's why you're reading this.** Wind OS is days old. It already boots, installs alongside what you have and updates itself through the Updates page, but it still needs testing on real hardware. We're calling a **rebellion** of developers and testers to break it, complain with good reason, and build it together. If you want a system that respects you, this is the invitation.
 
-## Por que ele se destaca
+## Why it stands out
 
 | | |
 |---|---|
-| 🪶 **Leve de verdade** | Kernel, drivers e programas são os do Debian, sem recompilar e sem enfeite por cima. O Wind OS é um punhado de pacotes — e cada um pode sair. |
-| 🤫 **Nada em segundo plano** | De fábrica, nada procura, baixa ou instala sozinho. Sem `snapd`, sem atualização automática, sem loja ligando sozinha. O que vem desligado não existe até você ligar. |
-| 🖐️ **Você manda** | Atualização só em **Configurações → Atualizações**, quando você pede, separada em Wind DE, Wind OS, sistema e aplicativos. |
-| 🛟 **Cópia antes de mexer** | Antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo. Deu ruim? Volta pelo menu de ligar. |
-| 🪟 **Sai do Windows sem perder nada** | Instala **ao lado** do Windows ou de outro Linux, sem apagar nada — e o **Trazer arquivos** copia documentos, fotos e favoritos do sistema antigo, sem escrever nele. |
-| 🎮 **Jogo levado a sério** | Ajustes copiados do CachyOS, memória comprimida, `game-performance`, programas de Windows pelo Proton e catálogo de jogos com a origem de cada um. |
-| 🔐 **Secure Boot continua ligado** | GRUB assinado do Debian e kernel só do repositório assinado. Nada de desligar a proteção para instalar. |
-| 🧭 **Origem na cara** | Cada aplicativo do catálogo mostra de onde vem — **Debian**, **Flathub** ou **Site oficial** — lido dos repositórios de verdade, não escrito à mão. |
-| 🎨 **Bonito sem copiar ninguém** | Ambiente próprio, a [Wind](https://github.com/elias001011/Wind-DE): dock, ilha do sistema, áreas de trabalho que nascem conforme o uso. Não é tema por cima de outro ambiente. |
-| 🧩 **Outros ambientes, se quiser** | No instalador dá para escolher KDE ou Cinnamon no lugar da Wind. O foco é Wind OS + Wind, mas a escolha é sua. |
+| 🪶 **Truly light** | Kernel, drivers and programs come from Debian, not recompiled, no decoration piled on top. Wind OS is a handful of packages — and each one can be removed. |
+| 🤫 **Nothing in the background** | Out of the box, nothing searches, downloads or installs on its own. No `snapd`, no automatic updates, no store waking up by itself. What ships off doesn't exist until you turn it on. |
+| 🖐️ **You're in charge** | Updates only in **Settings → Updates**, when you ask, split into Wind DE, Wind OS, system and applications. |
+| 🛟 **A copy before anything changes** | Before installing, updating or removing packages, the system keeps a copy of itself. Something broke? Roll back from the boot menu. |
+| 🪟 **Leave Windows without losing anything** | Installs **alongside** Windows or another Linux, erasing nothing — and **Bring my files** copies documents, photos and bookmarks from the old system without writing to it. |
+| 🎮 **Gaming taken seriously** | Tweaks copied from CachyOS, compressed memory, `game-performance`, Windows programs through Proton, and a game catalog that shows where each one comes from. |
+| 🔐 **Secure Boot stays on** | Debian's signed GRUB and kernels only from the signed repository. No turning off protection to install. |
+| 🧭 **Origin in plain sight** | Every app in the catalog shows where it comes from — **Debian**, **Flathub** or **Official site** — read from the real repositories, not typed by hand. |
+| 🎨 **Beautiful without copying anyone** | Its own desktop, [Wind](https://github.com/elias001011/Wind-DE): dock, system island, workspaces that appear as you use them. Not a theme over someone else's desktop. |
+| 🧩 **Other desktops if you want** | The installer can pick KDE or Cinnamon instead of Wind. The focus is Wind OS + Wind, but the choice is yours. |
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/desktop.jpg" alt="Wind desktop with the dock, the system island and the music player" width="100%">
+  <br><em>The Wind desktop: dock below, system island and music player on the right.</em>
+</p>
+
+<p align="center">
+  <img src="docs/installer-apps.jpg" alt="Installer choosing applications, each with its origin" width="49%">
+  <img src="docs/installer-summary.jpg" alt="Installer summary showing exactly what changes on the disk" width="49%">
+  <br><em>The installer: pick your apps (the colored dot says where each comes from) and see exactly what changes on the disk before anything happens.</em>
+</p>
 
 ## Windows × Wind OS
 
 | | Windows | Wind OS |
 |---|---|---|
-| Atualização | Quando ele quer, às vezes no meio do trabalho | Quando **você** pede, numa página só |
-| Conta | Empurrada na instalação | Nenhuma. O computador é seu |
-| Coisas rodando sozinhas | Um monte, escondidas | Nada além do essencial — e dá para ver |
-| Deu ruim numa atualização | Torcer e reinstalar | Voltar à cópia anterior pelo menu de ligar |
-| Seus arquivos do sistema antigo | Problema seu | O instalador traz junto |
-| Visual | O que ele decidiu | O seu: tema, cor, dock, áreas |
-| Preço e dono | Licença, conta, telemetria | Livre (GPL-3.0), sem dono |
+| Updates | Whenever it wants, sometimes mid-work | When **you** ask, on one page |
+| Account | Pushed during install | None. The computer is yours |
+| Things running on their own | Plenty, hidden | Nothing beyond the essentials — and you can see it |
+| An update goes wrong | Hope and reinstall | Roll back to the previous copy from the boot menu |
+| Your files from the old system | Your problem | The installer brings them along |
+| Look and feel | Whatever it decided | Yours: theme, color, dock, workspaces |
+| Price and owner | License, account, telemetry | Free (GPL-3.0), no owner |
 
-## Testar
+## Try it
 
-A ISO fica na [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest), em partes (o GitHub limita cada arquivo a 2 GB): baixe todas, junte na ordem como diz o `LEIA-ME-ISO.txt` que vai junto, confira a soma e grave num pendrive. Dá para **testar sem instalar** ou **instalar ao lado** do que já existe.
+The ISO lives in the [latest release](https://github.com/elias001011/Wind-OS/releases/latest), in parts (GitHub limits each file to 2 GB): download them all, join them in order as the included `LEIA-ME-ISO.txt` explains, check the checksum and write it to a USB stick. You can **try without installing** or **install alongside** what you already have.
 
 > [!CAUTION]
-> Sistema novo, instalador mexendo em partição: faça backup antes de instalar e não estreie na sua única máquina de trabalho. Pendrive e máquina virtual primeiro.
+> New system, installer touching partitions: back up before installing and don't debut it on your only work machine. USB stick and virtual machine first.
 
-Instalado, ele se atualiza pela página **Atualizações** — não precisa baixar ISO nova. As versões da Wind e do Wind OS chegam separadas, assinadas, das releases dos dois projetos.
+Once installed, it updates through the **Updates** page — no new ISO to download. Wind and Wind OS versions arrive separately, signed, from the two projects' releases.
 
-Já usa Debian Testing e quer só transformar? Veja [Transformar um Debian Testing em Wind OS](#transformar-um-debian-testing-em-wind-os).
+Already on Debian Testing and just want to convert? See [Turn a Debian Testing into Wind OS](#turn-a-debian-testing-into-wind-os).
 
-## Por dentro
+## Under the hood
 
-O kernel, os drivers e quase todos os programas são os do Debian, sem recompilar. O Wind OS é um punhado de pacotes por cima:
+The kernel, drivers and almost every program come from Debian, not recompiled. Wind OS is a handful of packages on top:
 
-| Pacote | O que traz |
+| Package | What it brings |
 |---|---|
-| `windos-base` | O nome do sistema e a regra de que o apt não procura nem instala nada sozinho |
-| `windos-ajustes` | Memória comprimida, regras de disco, limite de escrita em pendrive, ntsync e o comando `game-performance` |
-| `windos-aplicativos` | O catálogo de aplicativos, com a origem de cada um |
-| `windos-sistema` | Kernel, firmware, vídeo, som, rede e codecs, sem ambiente gráfico |
-| `windos-boas-vindas` | As boas-vindas do primeiro início (visual, dock, automações, clima, jogos e um passeio pela Wind), e `Trazer arquivos`: copia documentos, fotos e favoritos de um Windows ou de outro Linux do mesmo computador, sem escrever nada nele |
-| `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
-| `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
-| `windos-instalador` | As telas do instalador. Só vai no pendrive |
-| `windos-janela` | A moldura das janelas do instalador, com os quatro cantos redondos. Só vai no pendrive |
-| `windos-copia` | Uma cópia do sistema antes de cada atualização, e a volta a ela pelo menu de ligar |
-| `windos-partida` | O GRUB assinado do Debian, para o Secure Boot continuar ligado |
-| `windos-windows` | Abre programas de Windows pelo Proton, e os `.deb`, AppImage e scripts baixados |
-| `windos-kde`, `windos-cinnamon` | Outros ambientes no lugar da Wind. O instalador os baixa quando a pessoa escolhe |
-| `windos-jogos` | Opcional: vídeo em 32 bits, MangoHud e gamescope |
+| `windos-base` | The system's name and the rule that apt never searches or installs anything on its own |
+| `windos-ajustes` | Compressed memory, disk rules, USB write limits, ntsync and the `game-performance` command |
+| `windos-aplicativos` | The application catalog, with each app's origin |
+| `windos-sistema` | Kernel, firmware, graphics, sound, network and codecs, no desktop |
+| `windos-boas-vindas` | First-boot welcome (look, dock, automations, weather, games and a tour of Wind), plus **Bring my files**: copies documents, photos and bookmarks from a Windows or another Linux on the same computer, writing nothing to it |
+| `windos-wind` | Wind, the login screen and what apps need to match it |
+| `wind-wallpapers-wilma` | Linux Mint 22 wallpapers, under their own license |
+| `windos-instalador` | The installer screens. USB stick only |
+| `windos-janela` | The installer window frame, with four rounded corners. USB stick only |
+| `windos-copia` | A copy of the system before every update, and rolling back to it from the boot menu |
+| `windos-partida` | Debian's signed GRUB, so Secure Boot stays on |
+| `windos-windows` | Opens Windows programs through Proton, plus downloaded `.deb`, AppImage and scripts |
+| `windos-kde`, `windos-cinnamon` | Other desktops instead of Wind. The installer downloads them when chosen |
+| `windos-jogos` | Optional: 32-bit graphics, MangoHud and gamescope |
 
-## Transformar um Debian Testing em Wind OS
+## Turn a Debian Testing into Wind OS
 
-Ponha em `dist/` o pacote da Wind (`wind_*_amd64.deb`) e rode:
+Put the Wind package (`wind_*_amd64.deb`) in `dist/` and run:
 
 ```sh
 ./empacotar.sh
 sudo ./instalar.sh
 ```
 
-`--sem calculadora` deixa um aplicativo de fora, `--com steam` ou `--com steam:flathub` soma um, `--jogos` instala o `windos-jogos`, e `--sem-aplicativos` instala só o sistema e a Wind.
+`--sem calculadora` leaves an app out, `--com steam` or `--com steam:flathub` adds one, `--jogos` installs `windos-jogos`, and `--sem-aplicativos` installs only the system and Wind.
 
-## Aplicativos e de onde vêm
+## Applications and where they come from
 
-`windos-aplicativos listar` mostra um selo para cada um: **Debian**, **Flathub** ou **Site oficial** (o repositório do próprio fabricante, ou a página de versões do projeto). O selo, a versão e o tamanho não são escritos à mão: `windos-aplicativos conferir` lê o que cada repositório assina, e falha se um pacote aparecer vindo de outro lugar. O que é escolha nossa fica em `pacotes/windos-aplicativos/raiz/usr/share/windos/catalogo/aplicativos.toml`.
+`windos-aplicativos listar` shows a badge for each one: **Debian**, **Flathub** or **Official site** (the maker's own repository, or the project's release page). Badge, version and size are not typed by hand: `windos-aplicativos conferir` reads what each repository signs, and fails if a package shows up from somewhere else. What is our choice lives in `pacotes/windos-aplicativos/raiz/usr/share/windos/catalogo/aplicativos.toml`.
 
-Quem vem da página do próprio projeto, como o Zenify e o LinuxToys, entra pelo `.deb` da última versão estável, conferido com a soma que a página publica. Esses se atualizam por conta própria e não passam pela página Atualizações.
+Apps that come from the project's own page, like Zenify and LinuxToys, arrive as the latest stable `.deb`, checked against the checksum the page publishes. Those update themselves and don't go through the Updates page.
 
-Os aplicativos são instalados um a um, e não por um pacote que os amarra. Dá para desinstalar qualquer um sem levar o resto.
+Applications are installed one by one, not tied together by a metapackage. You can uninstall any of them without taking the rest along.
 
-## Ajustes
+## Tweaks
 
-`windos-ajustes` mostra cada ajuste e como está. `sudo windos-ajustes desligar zram` e `ligar` mudam um por vez, o que serve também para medir se ele ajuda. `paginas` e `split-lock` vêm desligados porque o efeito muda de jogo para jogo.
+`windos-ajustes` shows each tweak and its state. `sudo windos-ajustes desligar zram` and `ligar` flip one at a time, which also lets you measure whether it helps. `paginas` and `split-lock` ship off because the effect changes from game to game.
 
-Na Steam, em Opções de inicialização, `game-performance %command%` põe o computador em modo desempenho só enquanto o jogo estiver aberto.
+In Steam, under Launch Options, `game-performance %command%` puts the computer in performance mode only while the game is open.
 
-O que ficou de fora de propósito: `ananicy-cpp` e `sched-ext` (rodam o tempo todo), kernel próprio (perde a assinatura do Debian, que o Secure Boot pede) e pacotes recompilados.
+Left out on purpose: `ananicy-cpp` and `sched-ext` (they run all the time), a custom kernel (it would lose Debian's signature, which Secure Boot requires) and recompiled packages.
 
-O swap é só a memória comprimida (zram). Quem quiser também um arquivo no disco marca "Reservar swap no disco" no instalador, ou liga depois nas configurações da Wind. Ele fica no subvolume `@swap`, fora das cópias do sistema, e só entra em uso quando a memória comprimida enche.
+Swap is only the compressed memory (zram). If you also want a file on disk, check "Reserve swap on disk" in the installer, or turn it on later in Wind's settings. It lives in the `@swap` subvolume, outside the system copies, and only kicks in when compressed memory fills up.
 
-## Nada em segundo plano
+## Nothing in the background
 
-De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.
+Out of the box, nothing searches, downloads or installs on its own: the apt, `fwupd`, `man-db` and `e2scrub` timers ship stopped, and the store ships with automatic updates off. `unattended-upgrades` and `snapd` don't come at all. All that remains is the weekly SSD trim (`fstrim`), the daily package-list copy and clock sync.
 
-## Quando algo dá errado
+## When something goes wrong
 
-- **Cópias:** antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo (Btrfs, sem duplicar os dados). Elas aparecem no menu de ligar e saem sozinhas depois de um tempo. A pasta pessoal não entra nelas.
-- **Kernel anterior:** fica guardado, e o computador volta ao menu se o novo não ligar.
-- **Espaço guardado:** 1 GB fica reservado. Com o disco cheio, ele é solto ao ligar e o sistema abre.
-- **Recuperação:** no menu de ligar e no pendrive. Volta a uma cópia, troca o kernel, libera espaço, conserta os pacotes, abre um terminal ou reinstala só o sistema, mantendo arquivos, contas e aplicativos.
+- **Copies:** before installing, updating or removing packages, the system keeps a copy of itself (Btrfs, without duplicating data). They show up in the boot menu and expire on their own after a while. Your home folder is not in them.
+- **Previous kernel:** kept around, and the computer falls back to the menu if the new one won't boot.
+- **Reserved space:** 1 GB stays reserved. With a full disk, it's released at boot and the system opens.
+- **Recovery:** in the boot menu and on the USB stick. Roll back to a copy, switch kernels, free space, fix packages, open a terminal or reinstall only the system, keeping files, accounts and applications.
 
-### O que protege a Recuperação
+### What protects Recovery
 
-- Ela pede a senha de um administrador do sistema instalado antes de ler ou mudar qualquer coisa, e espera cada vez mais depois de senhas erradas.
-- A tela roda em uma conta sem poder nenhum, sem outros terminais. As ações são uma lista fixa, com os dados conferidos, e o ajudante só atende depois da senha.
-- Editar o menu de ligar pede uma senha que ninguém tem: ela é sorteada na instalação e não fica guardada. Sem isso, dava para virar administrador acrescentando uma palavra.
-- Os kernels vêm só do repositório assinado do Debian, e o Secure Boot continua valendo.
+- It asks for an administrator password of the installed system before reading or changing anything, and waits longer after each wrong password.
+- The screen runs in a powerless account, with no other terminals. Actions are a fixed list with checked data, and the helper only answers after the password.
+- Editing the boot menu requires a password nobody has: it's drawn at install time and never stored. Without that, adding one word would make anyone an administrator.
+- Kernels come only from Debian's signed repository, and Secure Boot keeps holding.
 
-Sem criptografia, quem tem o computador na mão pode ligar por outro pendrive ou tirar o disco e ler os arquivos. Isso nenhuma senha de tela evita, em sistema nenhum.
+Without encryption, anyone holding the computer can boot from another USB stick or pull the disk and read the files. No lock screen prevents that, on any system.
 
-## Montar a ISO
+## Build the ISO
 
-Em um Ubuntu 24.04 ou mais novo, Linux Mint 22 ou Debian 13, com 12 GB livres e os pacotes já prontos em `dist/`:
+On Ubuntu 24.04 or newer, Linux Mint 22 or Debian 13, with 12 GB free and the packages ready in `dist/`:
 
 ```sh
 sudo sh iso/montar-aqui.sh
 ```
 
-A mesma ISO também é montada pela ação **ISO** deste repositório, que põe os arquivos na release indicada.
+The same ISO is also built by this repository's **ISO** action, which puts the files in the release you point it at.
 
-Ele instala as ferramentas que faltarem (`mmdebstrap`, `squashfs-tools`, `xorriso`, `mtools`, `dosfstools`, `attr`, `rsync` e `debian-archive-keyring`), baixa perto de 1,5 GB do Debian, da Brave e do Zenify e deixa a ISO e o SHA-256 na pasta do projeto. Não mexe em disco nem em partição.
+It installs any missing tools (`mmdebstrap`, `squashfs-tools`, `xorriso`, `mtools`, `dosfstools`, `attr`, `rsync` and `debian-archive-keyring`), downloads about 1.5 GB from Debian, Brave and Zenify, and leaves the ISO and its SHA-256 in the project folder. It touches no disk or partition.
 
-Quem faz o trabalho é o `iso/montar.sh`, e o primeiro comentário dele explica as opções. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa.
+The real work is `iso/montar.sh`, and its first comment explains the options. Three layers: the system, Wind with the basic apps, and what only the USB stick uses.
 
-Para fazer também os pacotes, rode `./empacotar.sh` antes, com o pacote da Wind em `dist/`. `windos-boas-vindas` e `windos-windows` são em Rust e precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev` do Debian Testing: sem eles, vale o pacote que já estiver em `dist/`. O `windos-janela` é em C++ e precisa de `g++` e `qt6-base-dev`.
+To build the packages too, run `./empacotar.sh` first, with the Wind package in `dist/`. `windos-boas-vindas` and `windos-windows` are Rust and need `cargo`, `libgtk-4-dev` and `libgtk4-layer-shell-dev` from Debian Testing: without them, whatever package is already in `dist/` is used. `windos-janela` is C++ and needs `g++` and `qt6-base-dev`.
 
-## Atualizações
+## Updates
 
-Depois de instalado, o Wind OS recebe versões novas pela página Atualizações, das releases deste repositório. Como publicar uma está em [publicar/LEIA-ME.md](publicar/LEIA-ME.md).
+Once installed, Wind OS receives new versions through the Updates page, from this repository's releases. How to publish one is in [publicar/LEIA-ME.md](publicar/LEIA-ME.md) (in Portuguese).
 
-## Testes
+## Tests
 
-`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
+`testes/pacotes.sh` checks the packages inside a disposable Debian Testing, after `instalar.sh`. It removes and reinstalls packages, so don't run it on your computer. `testes/vm.py` boots the ISO or a disk in a virtual machine and drives it.
 
-## Licença
+## License
 
-GPL-3.0-only, a mesma da Wind. O texto está em [LICENSE](LICENSE). As fotos do pacote `wind-wallpapers-wilma` são do Unsplash e têm licença própria, e cada programa instalado mantém a sua.
+GPL-3.0-only, same as Wind. The text is in [LICENSE](LICENSE). The `wind-wallpapers-wilma` photos are from Unsplash under their own license, and each installed program keeps its own.
