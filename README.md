@@ -1,6 +1,61 @@
-# Wind OS
+<p align="center">
+  <img src="docs/banner.png" alt="Wind OS — uma alternativa ao Windows que não copia o Windows" width="100%">
+</p>
 
-Debian Testing com o ambiente [Wind](https://github.com/elias001011/Wind-DE), ajustes para jogos copiados do CachyOS e nada rodando sem você pedir. Em construção: ainda não há versão para baixar.
+<p align="center">
+  <a href="https://github.com/elias001011/Wind-OS/releases/latest"><img alt="Versão mais nova" src="https://img.shields.io/github/v/release/elias001011/Wind-OS?label=vers%C3%A3o&color=2ea44f"></a>
+  <img alt="Base: Debian Testing" src="https://img.shields.io/badge/base-Debian%20Testing-a80030">
+  <img alt="Ambiente: Wind" src="https://img.shields.io/badge/ambiente-Wind-111111">
+  <img alt="Licença GPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue">
+  <img alt="Em construção" src="https://img.shields.io/badge/estado-em%20constru%C3%A7%C3%A3o-orange">
+</p>
+
+<h3 align="center">Leve e otimizado desde o começo. Bonito sem ser pesado.<br>E sem te tratar como burro.</h3>
+
+<p align="center"><em>An alternative to Windows that doesn't copy Windows — light, beautiful, and it never treats you like you're dumb. Nothing runs, downloads or updates unless you ask.</em></p>
+
+> [!WARNING]
+> **Não está pronto — e é por isso que você está lendo isto.** O Wind OS tem dias de vida. Ele já liga, instala ao lado do que você tem e se atualiza sozinho pela página Atualizações, mas falta testar em hardware de verdade. Estamos chamando uma **rebelião** de desenvolvedores e testers para quebrar, reclamar com fundamento e construir junto. Se você quer um sistema que te respeita, esse é o convite.
+
+## Por que ele se destaca
+
+| | |
+|---|---|
+| 🪶 **Leve de verdade** | Kernel, drivers e programas são os do Debian, sem recompilar e sem enfeite por cima. O Wind OS é um punhado de pacotes — e cada um pode sair. |
+| 🤫 **Nada em segundo plano** | De fábrica, nada procura, baixa ou instala sozinho. Sem `snapd`, sem atualização automática, sem loja ligando sozinha. O que vem desligado não existe até você ligar. |
+| 🖐️ **Você manda** | Atualização só em **Configurações → Atualizações**, quando você pede, separada em Wind DE, Wind OS, sistema e aplicativos. |
+| 🛟 **Cópia antes de mexer** | Antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo. Deu ruim? Volta pelo menu de ligar. |
+| 🪟 **Sai do Windows sem perder nada** | Instala **ao lado** do Windows ou de outro Linux, sem apagar nada — e o **Trazer arquivos** copia documentos, fotos e favoritos do sistema antigo, sem escrever nele. |
+| 🎮 **Jogo levado a sério** | Ajustes copiados do CachyOS, memória comprimida, `game-performance`, programas de Windows pelo Proton e catálogo de jogos com a origem de cada um. |
+| 🔐 **Secure Boot continua ligado** | GRUB assinado do Debian e kernel só do repositório assinado. Nada de desligar a proteção para instalar. |
+| 🧭 **Origem na cara** | Cada aplicativo do catálogo mostra de onde vem — **Debian**, **Flathub** ou **Site oficial** — lido dos repositórios de verdade, não escrito à mão. |
+| 🎨 **Bonito sem copiar ninguém** | Ambiente próprio, a [Wind](https://github.com/elias001011/Wind-DE): dock, ilha do sistema, áreas de trabalho que nascem conforme o uso. Não é tema por cima de outro ambiente. |
+| 🧩 **Outros ambientes, se quiser** | No instalador dá para escolher KDE ou Cinnamon no lugar da Wind. O foco é Wind OS + Wind, mas a escolha é sua. |
+
+## Windows × Wind OS
+
+| | Windows | Wind OS |
+|---|---|---|
+| Atualização | Quando ele quer, às vezes no meio do trabalho | Quando **você** pede, numa página só |
+| Conta | Empurrada na instalação | Nenhuma. O computador é seu |
+| Coisas rodando sozinhas | Um monte, escondidas | Nada além do essencial — e dá para ver |
+| Deu ruim numa atualização | Torcer e reinstalar | Voltar à cópia anterior pelo menu de ligar |
+| Seus arquivos do sistema antigo | Problema seu | O instalador traz junto |
+| Visual | O que ele decidiu | O seu: tema, cor, dock, áreas |
+| Preço e dono | Licença, conta, telemetria | Livre (GPL-3.0), sem dono |
+
+## Testar
+
+A ISO fica na [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest), em partes (o GitHub limita cada arquivo a 2 GB): baixe todas, junte na ordem como diz o `LEIA-ME-ISO.txt` que vai junto, confira a soma e grave num pendrive. Dá para **testar sem instalar** ou **instalar ao lado** do que já existe.
+
+> [!CAUTION]
+> Sistema novo, instalador mexendo em partição: faça backup antes de instalar e não estreie na sua única máquina de trabalho. Pendrive e máquina virtual primeiro.
+
+Instalado, ele se atualiza pela página **Atualizações** — não precisa baixar ISO nova. As versões da Wind e do Wind OS chegam separadas, assinadas, das releases dos dois projetos.
+
+Já usa Debian Testing e quer só transformar? Veja [Transformar um Debian Testing em Wind OS](#transformar-um-debian-testing-em-wind-os).
+
+## Por dentro
 
 O kernel, os drivers e quase todos os programas são os do Debian, sem recompilar. O Wind OS é um punhado de pacotes por cima:
 
@@ -77,6 +132,8 @@ Em um Ubuntu 24.04 ou mais novo, Linux Mint 22 ou Debian 13, com 12 GB livres e 
 ```sh
 sudo sh iso/montar-aqui.sh
 ```
+
+A mesma ISO também é montada pela ação **ISO** deste repositório, que põe os arquivos na release indicada.
 
 Ele instala as ferramentas que faltarem (`mmdebstrap`, `squashfs-tools`, `xorriso`, `mtools`, `dosfstools`, `attr`, `rsync` e `debian-archive-keyring`), baixa perto de 1,5 GB do Debian, da Brave e do Zenify e deixa a ISO e o SHA-256 na pasta do projeto. Não mexe em disco nem em partição.
 
