@@ -384,9 +384,13 @@ def sistema():
     if not reservar_swap(raiz):
         gs.insert("windos_sem_swap", True)
 
-    # O que foi desmarcado sai, com o que só ele usava.
-    fora = set((gs.value("windos_fora") or "").split())
     catalogo = json.loads((raiz / "var/lib/windos/catalogo.json").read_text())
+    pacotes_da_partida(raiz)
+    faltou = do_pendrive(raiz, catalogo)
+
+    # O que foi desmarcado sai, com o que só ele usava. Depois dos programas a mais: eles contam com peças que já estão
+    # no sistema, e o pendrive não leva outra cópia delas.
+    fora = set((gs.value("windos_fora") or "").split())
     pacotes = [p for n in fora if n in catalogo for o in catalogo[n]["origens"] if o["tipo"] != "flathub" for p in o.get("pacotes", [])]
     ficam = {p for n, a in catalogo.items() if n not in fora for o in a["origens"] if o["tipo"] != "flathub" for p in o.get("pacotes", [])}
     pacotes = [p for p in pacotes if p not in ficam]
@@ -402,11 +406,8 @@ def sistema():
         return {o["arquivo"] for n in nomes if n in catalogo for o in catalogo[n]["origens"] if o.get("arquivo")}
     for arquivo in fontes(fora) - fontes({n for n, a in catalogo.items() if a["marcado"]} - fora):
         (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
-    libcalamares.job.setprogress(0.2)
-
-    pacotes_da_partida(raiz)
-    faltou = do_pendrive(raiz, catalogo)
     libcalamares.job.setprogress(0.4)
+
     if gs.value("windos_rede"):
         faltou += da_internet(raiz, catalogo)
     # A tela do fim diz o que não entrou.
