@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.pt-BR.png" alt="Wind OS — uma alternativa ao Windows que não copia o Windows" width="100%">
+  <img src="docs/banner.pt-BR.png" alt="Wind OS, uma alternativa ao Windows que não copia o Windows" width="100%">
 </p>
 
 <p align="center">
@@ -7,163 +7,146 @@
   <img alt="Base: Debian Testing" src="https://img.shields.io/badge/base-Debian%20Testing-a80030">
   <img alt="Ambiente: Wind" src="https://img.shields.io/badge/ambiente-Wind-111111">
   <img alt="Licença GPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue">
-  <img alt="Em construção" src="https://img.shields.io/badge/estado-em%20constru%C3%A7%C3%A3o-orange">
+  <img alt="Em teste público" src="https://img.shields.io/badge/estado-em%20teste%20p%C3%BAblico-orange">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
 
-<h3 align="center">Leve e otimizado desde o começo. Bonito sem ser pesado.<br>E sem te tratar como burro.</h3>
+<h1 align="center">O seu computador faz o que você pediu e mais nada</h1>
 
-<p align="center"><em>An alternative to Windows that doesn't copy Windows — light, beautiful, and it never treats you like you're dumb. Nothing runs, downloads or updates unless you ask.</em></p>
+<p align="center">
+O Wind OS é um sistema operacional gratuito para o dia a dia e para jogar.<br>
+Ele instala ao lado do Windows, é leve desde o primeiro minuto e deixa cada decisão com você.
+</p>
+
+<p align="center">
+  <a href="https://github.com/elias001011/Wind-OS/releases/latest"><strong>Baixar o Wind OS</strong></a> ·
+  <a href="#teste-em-três-passos">Como testar</a> ·
+  <a href="docs/manual.pt-BR.md">Manual</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/pt-BR/desktop.jpg" alt="Área de trabalho do Wind OS com uma pasta de fotos aberta, o tocador de música e o painel do sistema" width="100%">
+</p>
 
 > [!WARNING]
-> **Não está pronto — e é por isso que você está lendo isto.** O Wind OS tem dias de vida. Ele já liga, instala ao lado do que você tem e se atualiza sozinho pela página Atualizações, mas falta testar em hardware de verdade. Estamos chamando uma **rebelião** de desenvolvedores e testers para quebrar, reclamar com fundamento e construir junto. Se você quer um sistema que te respeita, esse é o convite.
+> **O Wind OS está em teste público.** Ele liga, instala e se atualiza, mas é novo e ainda rodou em poucos computadores. Faça antes uma cópia dos seus arquivos, e não estreie no seu único computador de trabalho. [Veja em que pé ele está.](#em-que-pé-está)
 
-## Por que ele se destaca
+## Por que o Wind OS
 
-| | |
-|---|---|
-| 🪶 **Leve de verdade** | Kernel, drivers e programas são os do Debian, sem recompilar e sem enfeite por cima. O Wind OS é um punhado de pacotes — e cada um pode sair. |
-| 🤫 **Nada em segundo plano** | De fábrica, nada procura, baixa ou instala sozinho. Sem `snapd`, sem atualização automática, sem loja ligando sozinha. O que vem desligado não existe até você ligar. |
-| 🖐️ **Você manda** | Atualização só em **Configurações → Atualizações**, quando você pede, separada em Wind DE, Wind OS, sistema e aplicativos. |
-| 🛟 **Cópia antes de mexer** | Antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo. Deu ruim? Volta pelo menu de ligar. |
-| 🪟 **Sai do Windows sem perder nada** | Instala **ao lado** do Windows ou de outro Linux, sem apagar nada — e o **Trazer arquivos** copia documentos, fotos e favoritos do sistema antigo, sem escrever nele. |
-| 🎮 **Jogo levado a sério** | Ajustes copiados do CachyOS, memória comprimida, `game-performance`, programas de Windows pelo Proton e catálogo de jogos com a origem de cada um. |
-| 🔐 **Secure Boot continua ligado** | GRUB assinado do Debian e kernel só do repositório assinado. Nada de desligar a proteção para instalar. |
-| 🧭 **Origem na cara** | Cada aplicativo do catálogo mostra de onde vem — **Debian**, **Flathub** ou **Site oficial** — lido dos repositórios de verdade, não escrito à mão. |
-| 🎨 **Bonito sem copiar ninguém** | Ambiente próprio, a [Wind](https://github.com/elias001011/Wind-DE): dock, ilha do sistema, áreas de trabalho que nascem conforme o uso. Não é tema por cima de outro ambiente. |
-| 🧩 **Outros ambientes, se quiser** | No instalador dá para escolher KDE ou Cinnamon no lugar da Wind. O foco é Wind OS + Wind, mas a escolha é sua. |
+- **Nada roda pelas suas costas.** Sem atualização automática, sem registro de uso, sem loja abrindo sozinha.
+- **Sempre dá para voltar.** O sistema guarda uma cópia de si mesmo antes de cada mudança.
+- **Mudar é fácil.** Ele instala ao lado do Windows e traz seus arquivos, fotos e favoritos.
+- **Pronto para jogar.** Ajustado para jogos, com Steam, Heroic e Lutris a um clique.
+- **Gratuito e aberto.** Sem licença para comprar e sem conta na internet para criar.
 
-## Capturas de tela
+## Um ambiente próprio
+
+A [Wind](https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md) foi feita para este sistema: dock, menu iniciar, áreas de trabalho que nascem conforme o uso, e som, rede, música e notificações em um canto da tela. Preto absoluto, grafite ou claro, com a cor que você quiser.
 
 <p align="center">
-  <img src="docs/desktop.jpg" alt="Área de trabalho da Wind, com dock, ilha do sistema e tocador de música" width="100%">
-  <br><em>A área de trabalho da Wind: dock embaixo, ilha do sistema e tocador de música à direita.</em>
+  <img src="docs/images/pt-BR/panel.jpg" alt="Painel do sistema com o tocador de música, volume, brilho e botões rápidos" width="420">
 </p>
+
+<p align="center"><a href="https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md"><strong>Veja tudo o que a Wind faz</strong></a></p>
+
+## Instale ao lado do Windows
+
+Arraste a divisória, decida quanto espaço cada sistema recebe e fique com os dois. Ao ligar o computador, você escolhe qual abrir. Prefere outro lugar? Use uma partição só, o espaço livre ou o disco inteiro.
 
 <p align="center">
-  <img src="docs/installer-apps.jpg" alt="Instalador escolhendo aplicativos, cada um com a origem" width="49%">
-  <img src="docs/installer-summary.jpg" alt="Resumo do instalador mostrando exatamente o que muda no disco" width="49%">
-  <br><em>O instalador: escolha os aplicativos (o ponto colorido diz de onde cada um vem) e veja exatamente o que muda no disco antes de qualquer coisa acontecer.</em>
+  <img src="docs/images/pt-BR/installer-disk.jpg" alt="Instalador dividindo o disco entre o Windows e o Wind OS" width="85%">
 </p>
 
-## Windows × Wind OS
+Você também escolhe os aplicativos, um a um, e vê de onde cada um vem: **Debian**, **Flathub** ou **site oficial**. E nada muda no disco antes de você ler o resumo e confirmar.
 
-| | Windows | Wind OS |
+<p align="center">
+  <img src="docs/images/pt-BR/installer-apps.jpg" alt="Lista de aplicativos do instalador, com a origem de cada um" width="49%">
+  <img src="docs/images/pt-BR/installer-summary.jpg" alt="Resumo do instalador com o que muda no disco" width="49%">
+</p>
+
+## Traga seus arquivos
+
+No primeiro início, o **Trazer arquivos** acha o Windows ou o Linux que está no computador e copia seus documentos, fotos, músicas, vídeos e favoritos. O disco do sistema antigo é aberto só para leitura, então nada muda lá, e as senhas nunca são lidas.
+
+## Pronto para jogar
+
+Marque o que você usa e comece a baixar: Steam, Heroic, Lutris, Discord e MangoHud estão na lista do primeiro início.
+
+<p align="center">
+  <img src="docs/images/pt-BR/games.jpg" alt="Tela do primeiro início com Steam, Heroic, Lutris, MangoHud, Discord e LinuxToys" width="85%">
+</p>
+
+- **Desempenho só quando importa.** O GameMode acelera o computador enquanto o jogo pede, e depois tudo volta ao normal.
+- **Memória que rende mais.** Memória comprimida e ajustes de disco do CachyOS, sistema conhecido por jogos.
+- **Placas AMD e Intel prontas para usar.** Os drivers já estão no sistema. O da NVIDIA também existe aqui, ainda experimental.
+
+**Chega na próxima versão:** uma página [Jogos](https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md#cada-jogo-do-seu-jeito) nas Configurações, para escolher a placa de vídeo, o MangoHud e o GameMode de cada jogo.
+
+<p align="center">
+  <img src="docs/images/pt-BR/games-page.jpg" alt="Página Jogos das Configurações, com as opções de um jogo" width="85%">
+  <br><sub>A página como ela é, em uma sessão de teste. As placas de vídeo da lista são exemplos.</sub>
+</p>
+
+## Tem um programa de Windows? Abra
+
+Clique duas vezes no `.exe`. Se houver versão para Linux ou um parecido, o Wind OS mostra. Se não, ele abre o programa pelo Proton, a mesma tecnologia que roda jogos de Windows no Steam Deck, e cada programa só enxerga a pasta dele, a não ser que você permita mais.
+
+<p align="center">
+  <img src="docs/images/pt-BR/windows-apps.jpg" alt="Ao abrir o exe do 7-Zip, o sistema sugere um aplicativo que já está instalado" width="75%">
+</p>
+
+## Atualize quando você quiser
+
+Uma página mostra o que há de novo no ambiente, no sistema e nos seus aplicativos. Você decide quando, e se é tudo ou só um grupo. Não precisa baixar a ISO de novo.
+
+<p align="center">
+  <img src="docs/images/pt-BR/updates.jpg" alt="Página Atualizações, com um grupo do ambiente e outro do sistema" width="85%">
+</p>
+
+## Deu errado? Volte
+
+- **Uma cópia antes de cada mudança.** Antes de instalar, atualizar ou remover pacotes, o sistema se guarda. Se a versão nova der problema, escolha a anterior ao ligar o computador.
+- **Uma recuperação que resolve.** Volte a uma cópia, troque o kernel, libere espaço, ou reinstale só o sistema e fique com seus arquivos, contas e aplicativos.
+- **A proteção continua.** Não é preciso desligar o Secure Boot para instalar.
+
+## Windows e Wind OS, lado a lado
+
+| | Windows 11 | Wind OS |
 |---|---|---|
-| Atualização | Quando ele quer, às vezes no meio do trabalho | Quando **você** pede, numa página só |
-| Conta | Empurrada na instalação | Nenhuma. O computador é seu |
-| Coisas rodando sozinhas | Um monte, escondidas | Nada além do essencial — e dá para ver |
-| Deu ruim numa atualização | Torcer e reinstalar | Voltar à cópia anterior pelo menu de ligar |
-| Seus arquivos do sistema antigo | Problema seu | O instalador traz junto |
-| Visual | O que ele decidiu | O seu: tema, cor, dock, áreas |
-| Preço e dono | Licença, conta, telemetria | Livre (GPL-3.0), sem dono |
+| **Atualizações** | Instalam sozinhas. Dá para pausar por até 35 dias¹ | Só quando você pede |
+| **Conta** | O Home, e o Pro de uso pessoal, pedem uma conta da Microsoft para configurar² | Só um nome e uma senha no seu computador |
+| **Dados de uso** | Envia pelo menos os dados de diagnóstico obrigatórios³ | O sistema não envia nenhum |
+| **Uma atualização deu errado** | Desinstalar a atualização ou usar um ponto de restauração | Escolher a cópia anterior ao ligar o computador |
+| **Programas e jogos de Windows** | Rodam direto | Muitos rodam pelo Proton. Jogos com alguns tipos de anti-cheat e programas que instalam driver próprio podem não funcionar |
+| **Preço** | Licença paga | Gratuito |
 
-## Testar
+<sub>Segundo a Microsoft: ¹ [pausar atualizações](https://support.microsoft.com/en-us/help/4028233), ² [requisitos do Windows 11](https://www.microsoft.com/en-us/windows/windows-11-specifications), ³ [diagnóstico e privacidade](https://support.microsoft.com/en-us/windows/privacy/diagnostics-feedback-and-privacy-in-windows). Conferido em dezembro de 2026. Windows é marca da Microsoft, que não tem ligação com este projeto.</sub>
 
-A ISO fica na [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest): um arquivo só, perto de 1,9 GB. Baixe, confira a soma com o `.sha256` que vai junto e grave num pendrive. Dá para **testar sem instalar** ou **instalar ao lado** do que já existe.
+## Teste em três passos
 
-> [!CAUTION]
-> Sistema novo, instalador mexendo em partição: faça backup antes de instalar e não estreie na sua única máquina de trabalho. Pendrive e máquina virtual primeiro.
+1. **Baixe** a ISO da [versão mais nova](https://github.com/elias001011/Wind-OS/releases/latest). É um arquivo só, de 1,9 GB.
+2. **Grave** em um pendrive de 4 GB ou mais, com o Ventoy, o Rufus ou o balenaEtcher. O pendrive é apagado.
+3. **Ligue o computador** por ele e escolha **Testar**. Nada é gravado no disco. Quando quiser ficar, o instalador está na área de trabalho.
 
-Instalado, ele se atualiza pela página **Atualizações** — não precisa baixar ISO nova. As versões da Wind e do Wind OS chegam separadas, assinadas, das releases dos dois projetos.
+Também instala sem internet, com o essencial ou com o conjunto completo, que inclui o LibreOffice e o Thunderbird. Com internet, dá ainda para escolher o KDE Plasma ou o Cinnamon no lugar da Wind.
 
-Já usa Debian Testing e quer só transformar? Veja [Transformar um Debian Testing em Wind OS](#transformar-um-debian-testing-em-wind-os).
+## Em que pé está
 
-## Por dentro
+O Wind OS está na versão 0.2, e a gente prefere deixar isso claro.
 
-O kernel, os drivers e quase todos os programas são os do Debian, sem recompilar. O Wind OS é um punhado de pacotes por cima:
+- **Testado em máquinas virtuais:** instalar no disco inteiro e ao lado de uma partição do Windows, com e sem Secure Boot, em português e inglês, atualizar, voltar a uma cópia e recuperar o sistema.
+- **Falta gente testando:** computadores e notebooks de verdade, placas de vídeo, Wi-Fi, suspender, jogos, programas grandes de Windows, impressoras, e trazer os arquivos de um Windows em uso.
+- **Ainda não existe:** criptografia do disco no instalador.
 
-| Pacote | O que traz |
-|---|---|
-| `windos-base` | O nome do sistema e a regra de que o apt não procura nem instala nada sozinho |
-| `windos-ajustes` | Memória comprimida, regras de disco, limite de escrita em pendrive, ntsync e o comando `game-performance` |
-| `windos-aplicativos` | O catálogo de aplicativos, com a origem de cada um |
-| `windos-sistema` | Kernel, firmware, vídeo, som, rede e codecs, sem ambiente gráfico |
-| `windos-boas-vindas` | As boas-vindas do primeiro início (visual, dock, automações, clima, jogos e um passeio pela Wind), e `Trazer arquivos`: copia documentos, fotos e favoritos de um Windows ou de outro Linux do mesmo computador, sem escrever nada nele |
-| `windos-wind` | A Wind, a tela de entrada e o que os aplicativos precisam para combinar com ela |
-| `wind-wallpapers-wilma` | As fotos de fundo do Linux Mint 22, com licença própria |
-| `windos-instalador` | As telas do instalador. Só vai no pendrive |
-| `windos-janela` | A moldura das janelas do instalador, com os quatro cantos redondos. Só vai no pendrive |
-| `windos-copia` | Uma cópia do sistema antes de cada atualização, e a volta a ela pelo menu de ligar |
-| `windos-partida` | O GRUB assinado do Debian, para o Secure Boot continuar ligado |
-| `windos-windows` | Abre programas de Windows pelo Proton, e os `.deb`, AppImage e scripts baixados |
-| `windos-kde`, `windos-cinnamon` | Outros ambientes no lugar da Wind. O instalador os baixa quando a pessoa escolhe |
-| `windos-jogos` | Opcional: vídeo em 32 bits, MangoHud e gamescope |
+## Venha junto
 
-## Transformar um Debian Testing em Wind OS
+Estamos reunindo desenvolvedores e testers para construir este sistema. Teste naquele computador que está sobrando, conte [o que funcionou e o que quebrou](https://github.com/elias001011/Wind-OS/issues) e ajude a decidir o que vem depois.
 
-Ponha em `dist/` o pacote da Wind (`wind_*_amd64.deb`) e rode:
-
-```sh
-./empacotar.sh
-sudo ./instalar.sh
-```
-
-`--sem calculadora` deixa um aplicativo de fora, `--com steam` ou `--com steam:flathub` soma um, `--jogos` instala o `windos-jogos`, e `--sem-aplicativos` instala só o sistema e a Wind.
-
-## Aplicativos e de onde vêm
-
-`windos-aplicativos listar` mostra um selo para cada um: **Debian**, **Flathub** ou **Site oficial** (o repositório do próprio fabricante, ou a página de versões do projeto). O selo, a versão e o tamanho não são escritos à mão: `windos-aplicativos conferir` lê o que cada repositório assina, e falha se um pacote aparecer vindo de outro lugar. O que é escolha nossa fica em `pacotes/windos-aplicativos/raiz/usr/share/windos/catalogo/aplicativos.toml`.
-
-Quem vem da página do próprio projeto, como o Zenify e o LinuxToys, entra pelo `.deb` da última versão estável, conferido com a soma que a página publica. Esses se atualizam por conta própria e não passam pela página Atualizações.
-
-Os aplicativos são instalados um a um, e não por um pacote que os amarra. Dá para desinstalar qualquer um sem levar o resto.
-
-## Ajustes
-
-`windos-ajustes` mostra cada ajuste e como está. `sudo windos-ajustes desligar zram` e `ligar` mudam um por vez, o que serve também para medir se ele ajuda. `paginas` e `split-lock` vêm desligados porque o efeito muda de jogo para jogo.
-
-Na Steam, em Opções de inicialização, `game-performance %command%` põe o computador em modo desempenho só enquanto o jogo estiver aberto.
-
-O que ficou de fora de propósito: `ananicy-cpp` e `sched-ext` (rodam o tempo todo), kernel próprio (perde a assinatura do Debian, que o Secure Boot pede) e pacotes recompilados.
-
-O swap é só a memória comprimida (zram). Quem quiser também um arquivo no disco marca "Reservar swap no disco" no instalador, ou liga depois nas configurações da Wind. Ele fica no subvolume `@swap`, fora das cópias do sistema, e só entra em uso quando a memória comprimida enche.
-
-## Nada em segundo plano
-
-De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.
-
-## Quando algo dá errado
-
-- **Cópias:** antes de instalar, atualizar ou remover pacotes, o sistema guarda uma cópia de si mesmo (Btrfs, sem duplicar os dados). Elas aparecem no menu de ligar e saem sozinhas depois de um tempo. A pasta pessoal não entra nelas.
-- **Kernel anterior:** fica guardado, e o computador volta ao menu se o novo não ligar.
-- **Espaço guardado:** 1 GB fica reservado. Com o disco cheio, ele é solto ao ligar e o sistema abre.
-- **Recuperação:** no menu de ligar e no pendrive. Volta a uma cópia, troca o kernel, libera espaço, conserta os pacotes, abre um terminal ou reinstala só o sistema, mantendo arquivos, contas e aplicativos.
-
-### O que protege a Recuperação
-
-- Ela pede a senha de um administrador do sistema instalado antes de ler ou mudar qualquer coisa, e espera cada vez mais depois de senhas erradas.
-- A tela roda em uma conta sem poder nenhum, sem outros terminais. As ações são uma lista fixa, com os dados conferidos, e o ajudante só atende depois da senha.
-- Editar o menu de ligar pede uma senha que ninguém tem: ela é sorteada na instalação e não fica guardada. Sem isso, dava para virar administrador acrescentando uma palavra.
-- Os kernels vêm só do repositório assinado do Debian, e o Secure Boot continua valendo.
-
-Sem criptografia, quem tem o computador na mão pode ligar por outro pendrive ou tirar o disco e ler os arquivos. Isso nenhuma senha de tela evita, em sistema nenhum.
-
-## Montar a ISO
-
-Em um Ubuntu 24.04 ou mais novo, Linux Mint 22 ou Debian 13, com 12 GB livres e os pacotes já prontos em `dist/`:
-
-```sh
-sudo sh iso/montar-aqui.sh
-```
-
-A mesma ISO também é montada pela ação **ISO** deste repositório, que põe os arquivos na release indicada.
-
-Ele instala as ferramentas que faltarem (`mmdebstrap`, `squashfs-tools`, `xorriso`, `mtools`, `dosfstools`, `attr`, `rsync` e `debian-archive-keyring`), baixa perto de 1,5 GB do Debian, da Brave e do Zenify e deixa a ISO e o SHA-256 na pasta do projeto. Não mexe em disco nem em partição.
-
-Quem faz o trabalho é o `iso/montar.sh`, e o primeiro comentário dele explica as opções. São três camadas: o sistema, a Wind com os aplicativos básicos, e o que só o pendrive usa.
-
-Para fazer também os pacotes, rode `./empacotar.sh` antes, com o pacote da Wind em `dist/`. `windos-boas-vindas` e `windos-windows` são em Rust e precisam de `cargo`, `libgtk-4-dev` e `libgtk4-layer-shell-dev` do Debian Testing: sem eles, vale o pacote que já estiver em `dist/`. O `windos-janela` é em C++ e precisa de `g++` e `qt6-base-dev`.
-
-## Atualizações
-
-Depois de instalado, o Wind OS recebe versões novas pela página Atualizações, das releases deste repositório. Como publicar uma está em [publicar/LEIA-ME.md](publicar/LEIA-ME.md).
-
-## Testes
-
-`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
+- [Manual](docs/manual.pt-BR.md): aplicativos, ajustes, recuperação e como transformar um Debian Testing em Wind OS
+- [Desenvolvimento](docs/development.pt-BR.md): o que há por dentro, e como montar os pacotes e a ISO
+- [Wind](https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md): o ambiente, que também roda por conta própria
 
 ## Licença
 
-GPL-3.0-only, a mesma da Wind. O texto está em [LICENSE](LICENSE). As fotos do pacote `wind-wallpapers-wilma` são do Unsplash e têm licença própria, e cada programa instalado mantém a sua.
+Software livre, sob a [GPL-3.0](LICENSE). Os programas que vêm com ele mantêm as próprias licenças.
