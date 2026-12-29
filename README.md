@@ -35,7 +35,7 @@ It installs next to Windows, it's light from the first minute, and it leaves eve
 ## Why Wind OS
 
 - **Nothing runs behind your back.** No automatic updates, no usage tracking, no store opening by itself.
-- **You can always go back.** The system keeps a copy of itself before every change.
+- **You can go back.** The system keeps a copy of itself before every update and every package you install.
 - **Moving in is easy.** It installs next to Windows and brings your files, photos and bookmarks along.
 - **Ready to play.** Tuned for games, with Steam, Heroic and Lutris one tick away.
 - **Free, and open.** No license to buy and no online account to create.

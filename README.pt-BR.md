@@ -35,7 +35,7 @@ Ele instala ao lado do Windows, é leve desde o primeiro minuto e deixa cada dec
 ## Por que o Wind OS
 
 - **Nada roda pelas suas costas.** Sem atualização automática, sem registro de uso, sem loja abrindo sozinha.
-- **Sempre dá para voltar.** O sistema guarda uma cópia de si mesmo antes de cada mudança.
+- **Dá para voltar.** O sistema guarda uma cópia de si mesmo antes de cada atualização e de cada pacote que você instala.
 - **Mudar é fácil.** Ele instala ao lado do Windows e traz seus arquivos, fotos e favoritos.
 - **Pronto para jogar.** Ajustado para jogos, com Steam, Heroic e Lutris a um clique.
 - **Gratuito e aberto.** Sem licença para comprar e sem conta na internet para criar.
