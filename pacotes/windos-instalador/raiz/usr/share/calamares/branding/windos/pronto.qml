@@ -16,7 +16,7 @@ Pagina {
         width: parent.width
         spacing: 20
         Texto { visible: p.falhou; width: parent.width; text: config.failureDetails; wrapMode: Text.WordWrap; color: Cores.apagado; font.pixelSize: 13; maximumLineCount: 14 }
-        Texto { visible: !p.falhou && !!p.faltou; width: parent.width; text: p.t("Estes não entraram, e dá para instalar depois pela loja: ", "These could not be added; you can get them later from the store: ") + p.faltou; wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
+        Texto { visible: !p.falhou && !!p.faltou; width: parent.width; text: p.t("Estes não entraram, e dá para instalar depois, já no sistema: ", "These could not be added; you can add them later, from the system itself: ") + p.faltou; wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
         Texto { visible: !p.falhou && p.semNovas; width: parent.width; text: p.t("O sistema entrou com as versões do pendrive. Depois é só atualizar, já nele.", "The system was installed with the versions on this drive. You can update later, from the system itself."); wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
         Texto { visible: !p.falhou && p.semSwap; width: parent.width; text: p.t("O swap no disco não foi criado. O sistema funciona sem ele.", "The swap on the disk was not created. The system works without it."); wrapMode: Text.WordWrap; color: Cores.aviso; font.pixelSize: 13 }
         Row {
