@@ -12,35 +12,38 @@ Rectangle {
     property bool en: false
     property string trava: ""
     // Cada trava vale só na tela que a pôs: voltar da conta sem senha não prende a do disco.
-    readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4 || trava === "disco" && passo === 3 && !aMao
+    readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4 || trava === "disco" && passo === 3 && !aMao || trava === "novidade" && passo === 1
     // "Particionar à mão" é a tela do Calamares, e o instalador abre de novo só para mostrá-la: sem as três primeiras
-    // telas, que já foram respondidas. Assim nada do que se mexeu em uma fica valendo na outra.
+    // telas, que já foram respondidas. Assim nada do que se mexeu em uma fica valendo na outra. Quando ele se atualiza,
+    // abre inteiro e volta sozinho para a da Internet: a do idioma, já respondida, é quem faz o Calamares ver a rede.
     property string tela: "inicio"
     readonly property bool aMao: tela === "manual"
-    readonly property int passo: ViewManager.currentStepIndex + (tela === "inicio" ? 0 : 3)
+    readonly property int passo: ViewManager.currentStepIndex + (aMao || tela === "disco" ? 3 : 0)
     function ler() {
         en = Global.value("windos_idioma") === "en"
         trava = Global.value("windos_trava") || ""
     }
     // Depois, e não na hora: o aviso chega com o Global ainda trancado.
     Connections { target: Global; function onChanged() { Qt.callLater(barra.ler) } }
-    readonly property var respostas: ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos", "windos_rede", "windos_atualizar", "windos_nvidia", "windos_ambiente", "windos_online"]
     Component.onCompleted: Ajudante.pedir("/estado", null, function (r) {
         if (!r || !r.tela) return
         tela = r.tela
-        if (tela !== "inicio") respostas.forEach(function (k) { Global.insert(k, r[k]) })
+        if (tela === "internet") passar.start()
+        else if (tela !== "inicio") Ajudante.respostas.forEach(function (k) { if (r[k] !== undefined) Global.insert(k, r[k]) })
     })
-    function reabrir(para) {
-        var e = { tela: para }
-        respostas.forEach(function (k) { e[k] = Global.value(k) })
-        Ajudante.pedir("/reabrir", e, function () {})
+    // O Calamares confere o computador antes de deixar passar da primeira tela.
+    Timer {
+        id: passar
+        interval: 100
+        repeat: true
+        onTriggered: if (ViewManager.currentStepIndex > 0) stop(); else if (ViewManager.nextEnabled && Global.value("windos_idioma")) ViewManager.next()
     }
     function avancar() {
-        if (passo === 3 && !aMao && Global.value("windos_manual")) reabrir("manual")
+        if (passo === 3 && !aMao && Global.value("windos_manual")) Ajudante.reabrir(Global, "manual")
         else ViewManager.next()
     }
     function voltar() {
-        if (passo === 3 && tela !== "inicio") reabrir(aMao ? "disco" : "inicio")
+        if (passo === 3 && (aMao || tela === "disco")) Ajudante.reabrir(Global, aMao ? "disco" : "inicio")
         else ViewManager.back()
     }
     // As páginas ficam 9 px para dentro da janela, e os botões terminam junto com os cartões delas.
@@ -51,7 +54,7 @@ Rectangle {
         Botao {
             text: barra.en ? "Back" : "Voltar"
             visible: ViewManager.backAndNextVisible && barra.passo > 0 && barra.passo < 6
-            enabled: ViewManager.backEnabled || barra.passo === 3
+            enabled: (ViewManager.backEnabled || barra.passo === 3) && !(barra.trava === "novidade" && barra.passo === 1)
             onClicked: barra.voltar()
         }
         Botao {

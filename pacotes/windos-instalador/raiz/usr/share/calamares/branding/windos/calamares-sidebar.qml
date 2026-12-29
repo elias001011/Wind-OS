@@ -10,7 +10,7 @@ Rectangle {
     width: 190
     property bool en: false
     property int pulados: 0
-    Component.onCompleted: Ajudante.pedir("/estado", null, function (r) { if (r && r.tela && r.tela !== "inicio") pulados = 3 })
+    Component.onCompleted: Ajudante.pedir("/estado", null, function (r) { if (r && r.tela) pulados = ["disco", "manual"].indexOf(r.tela) >= 0 ? 3 : 0 })
     readonly property var passos: [["languages", "Idioma", "Language"], ["wifi", "Internet", "Internet"], ["layout-grid", "Aplicativos", "Apps"], ["hard-drive", "Disco", "Disk"],
         ["user", "Conta", "Account"], ["list-checks", "Resumo", "Summary"], ["download", "Instalação", "Installing"], ["circle-check", "Pronto", "Done"]]
     // O aviso de mudança chega com o Global ainda trancado: ler ali dentro travaria tudo.

@@ -7,7 +7,6 @@ import libcalamares
 from libcalamares.utils import debug, target_env_process_output, warning
 
 gs = libcalamares.globalstorage
-PACOTES = Path("/usr/share/windos/instalador/pacotes")
 
 
 def pretty_name():
@@ -17,17 +16,6 @@ def pretty_name():
 def dentro(*comando):
     debug("windos: " + " ".join(comando))
     target_env_process_output(["env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", *comando])
-
-
-def por_pacote(raiz, nome):
-    """O "grub-efi-amd64" e o "grub-pc" não cabem no mesmo sistema: entra só o deste computador, do pendrive."""
-    achado = next(PACOTES.glob(f"{nome}_*.deb"))
-    copia = raiz / "tmp" / achado.name
-    copia.write_bytes(achado.read_bytes())
-    try:
-        dentro("dpkg", "-i", f"/tmp/{achado.name}")
-    finally:
-        copia.unlink()
 
 
 def guardar_recuperacao(raiz):
@@ -57,7 +45,7 @@ def guardar_recuperacao(raiz):
 def run():
     try:
         return partida()
-    except (OSError, StopIteration, subprocess.CalledProcessError) as e:
+    except (OSError, subprocess.CalledProcessError) as e:
         ingles = gs.value("windos_idioma") == "en"
         saida = (getattr(e, "output", None) or str(e)).strip()[-1500:]
         return ("The system was copied, but startup could not be set up" if ingles else "O sistema foi copiado, mas não consegui preparar a partida", saida)
@@ -66,8 +54,8 @@ def run():
 def partida():
     raiz = Path(gs.value("rootMountPoint"))
     Path("/run/windos-instalador/passo").write_text(pretty_name())
+    # Os pacotes do GRUB já entraram pelo windos-sistema, antes de atualizar.
     if gs.value("firmwareType") == "efi":
-        por_pacote(raiz, "grub-efi-amd64")
         pasta = gs.value("efiSystemPartition") or "/boot/efi"
         opcoes = ["--target=x86_64-efi", f"--efi-directory={pasta}", "--bootloader-id=debian", "--recheck"]
         reserva = raiz / pasta.lstrip("/") / "EFI"
@@ -78,12 +66,8 @@ def partida():
         disco = (gs.value("bootLoader") or {}).get("installPath")
         if not disco:
             return ("Falta escolher onde pôr a partida", "Nenhum disco foi escolhido para o GRUB.")
-        selecao = subprocess.run(["chroot", str(raiz), "debconf-set-selections"], input=f"grub-pc grub-pc/install_devices multiselect {disco}\n", text=True)
-        debug(f"windos: debconf {selecao.returncode}")
-        por_pacote(raiz, "grub-pc")
         dentro("grub-install", "--target=i386-pc", "--recheck", disco)
     libcalamares.job.setprogress(0.3)
-    por_pacote(raiz, "windos-partida")
     guardar_recuperacao(raiz)
     libcalamares.job.setprogress(0.8)
     dentro("env", "LC_ALL=" + ("en_US.UTF-8" if gs.value("windos_idioma") == "en" else "pt_BR.UTF-8"), "update-grub")

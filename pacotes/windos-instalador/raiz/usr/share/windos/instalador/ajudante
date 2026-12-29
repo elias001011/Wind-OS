@@ -2,7 +2,8 @@
 """O que as telas do instalador precisam saber do computador: redes, aplicativos, fusos e discos.
 
 Atende só este computador, em uma porta sorteada, e só quem manda a chave que está em /run/windos-instalador/porta.js,
-que é uma pasta do administrador. Não muda nada no disco.
+que é uma pasta do administrador. Não muda nada no disco. A única coisa que instala é a versão nova do próprio instalador,
+no pendrive ligado (novidade.py).
 """
 import json
 import os
@@ -16,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disco  # noqa: E402
+import novidade  # noqa: E402
 import recuperacao  # noqa: E402
 
 PASTA = Path("/run/windos-instalador")
@@ -137,7 +139,7 @@ def estado(_):
 
 def reabrir(d):
     """Fecha o Calamares; o windos-instalador abre de novo, começando por esta tela."""
-    if d.get("tela") not in ("inicio", "disco", "manual"):
+    if d.get("tela") not in ("inicio", "internet", "disco", "manual"):
         return {"certo": False}
     ESTADO.write_text(json.dumps(d))
     (PASTA / "de-novo").write_text(f"{d['tela']} {'en' if d.get('windos_idioma') == 'en' else 'pt'}\n")
@@ -146,15 +148,22 @@ def reabrir(d):
 
 
 def passo(_):
-    """O que o instalador está fazendo agora, para a tela dizer."""
+    """O que o instalador está fazendo agora, para a tela dizer, e se dá para pular."""
     try:
-        return {"texto": (PASTA / "passo").read_text()[:200]}
+        texto, _, pode = (PASTA / "passo").read_text().partition("\n")
     except FileNotFoundError:
-        return {"texto": ""}
+        return {"texto": "", "pular": False}
+    return {"texto": texto[:200], "pular": pode == "pular" and not (PASTA / "pular").exists()}
 
 
-LER = {"/passo": passo, "/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | recuperacao.LER
-MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir} | recuperacao.MANDAR
+def pular(_):
+    """Seguir sem o que falta baixar. Quem instala olha este arquivo."""
+    (PASTA / "pular").touch()
+    return {"certo": True}
+
+
+LER = {"/passo": passo, "/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
+MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR | recuperacao.MANDAR
 
 
 class Atendente(BaseHTTPRequestHandler):

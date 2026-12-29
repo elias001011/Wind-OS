@@ -10,6 +10,8 @@ Rectangle {
     property bool en: Global.value("windos_idioma") === "en"
     property int agora: 0
     property string passo
+    property bool pode: false
+    property bool pulou: false
     // Com outro ambiente no lugar da Wind, as frases que falam das telas dela ficam de fora.
     property bool outro: !!Global.value("windos_ambiente")
     readonly property var frases: todas.filter(function (f) { return !outro || !f[4] })
@@ -21,9 +23,17 @@ Rectangle {
     function onActivate() { p.en = Global.value("windos_idioma") === "en"; p.outro = !!Global.value("windos_ambiente"); tempo.start(); olhar.start() }
     function onLeave() { tempo.stop(); olhar.stop() }
     Timer { id: tempo; interval: 9000; repeat: true; running: true; onTriggered: p.agora = (p.agora + 1) % p.frases.length }
-    Timer { id: olhar; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: Ajudante.pedir("/passo", null, function (r) { if (r) p.passo = r.texto }) }
+    Timer { id: olhar; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: Ajudante.pedir("/passo", null, function (r) { if (!r) return; if (p.passo !== r.texto && !r.pular) p.pulou = false; p.passo = r.texto; p.pode = r.pular }) }
     Texto { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 12 }
         text: p.passo || (p.en ? "Copying the system" : "Copiando o sistema"); color: Cores.apagado; font.weight: Font.Light }
+    // Só enquanto baixa: seguir com o que já está no pendrive.
+    Botao {
+        visible: p.pode && !p.pulou
+        anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 4 }
+        implicitHeight: 36
+        text: p.en ? "Continue without downloading" : "Seguir sem baixar"
+        onClicked: { p.pulou = true; Ajudante.pedir("/pular", { sim: 1 }, function () {}) }
+    }
     Column {
         anchors.centerIn: parent
         width: parent.width - 120

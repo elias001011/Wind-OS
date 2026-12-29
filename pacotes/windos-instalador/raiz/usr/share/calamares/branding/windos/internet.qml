@@ -24,14 +24,51 @@ Pagina {
         Global.insert("windos_nvidia", ligado && nvidia ? "sim" : "")
         Global.insert("windos_ambiente", ligado ? ambiente : "")
     }
-    onLigadoChanged: guardar()
-    Component.onCompleted: Ajudante.pedir("/computador", null, function (r) { if (r) pc = r })
+    onLigadoChanged: { guardar(); novidade() }
+    Component.onCompleted: {
+        Ajudante.pedir("/computador", null, function (r) { if (r) pc = r })
+        // Ao abrir de novo, com o que já estava escolhido.
+        Ajudante.pedir("/estado", null, function (r) {
+            if (!r || !r.windos_idioma) return
+            en = r.windos_idioma === "en"
+            if (r.windos_rede !== "sim") return
+            atualizar = !!r.windos_atualizar
+            nvidia = !!r.windos_nvidia
+            ambiente = r.windos_ambiente || ""
+            guardar()
+        })
+    }
+    // O próprio instalador: com internet, ele procura uma versão nova dele, assinada, e abre de novo com ela. Só aqui,
+    // antes de qualquer disco. Enquanto isso o Continuar espera, e quem não quer esperar pula.
+    property var eu: ({ fase: "" })
+    readonly property bool mexendo: ligado && ["procurando", "baixando", "instalando", "pronta"].indexOf(eu.fase) >= 0
+    onMexendoChanged: { Global.insert("windos_trava", mexendo ? "novidade" : ""); if (mexendo) espia.start(); else espia.stop() }
+    function novidade() {
+        if (ligado && naTela) Ajudante.pedir("/novidade/procurar", { sim: 1 }, ver)
+    }
+    function ver(r) {
+        if (!r || eu.fase === "pronta") return
+        eu = r
+        if (r.fase === "pronta") Ajudante.reabrir(Global, "internet")
+    }
+    Timer { id: espia; interval: 500; repeat: true; onTriggered: Ajudante.pedir("/novidade", null, p.ver) }
+    readonly property string sobreMim: ({
+        "procurando": t("Procurando uma versão mais nova", "Looking for a newer version"),
+        "baixando": t("Baixando a versão ", "Downloading version ") + eu.nova + ", " + Math.ceil((eu.tamanho || 0) / 1000) + " kB",
+        "instalando": t("Trocando pela versão " + eu.nova + ". Ele fecha e abre de novo aqui", "Switching to version " + eu.nova + ". It closes and opens again right here"),
+        "pronta": t("Abrindo de novo na versão ", "Opening again in version ") + eu.nova,
+        "em-dia": eu.antes ? t("Atualizado agora. No pendrive estava a " + eu.antes, "Updated just now. The drive had " + eu.antes) : t("É a versão mais recente", "This is the latest version"),
+        "pulada": t("A procura foi pulada. Esta versão funciona do mesmo jeito", "The search was skipped. This version works just the same"),
+        "velha": t("A versão " + eu.nova + " precisa de uma ISO mais nova. Esta continua funcionando", "Version " + eu.nova + " needs a newer ISO. This one still works"),
+        "sem": t("Não deu para buscar uma versão nova. Esta funciona do mesmo jeito", "Could not get a newer version. This one works just the same")
+    })[eu.fase] || ""
     function procurar() {
         Ajudante.pedir("/redes", null, function (r) { if (r) redes = r })
         Network.checkHasInternet()
     }
-    onAberta: { procurar(); relogio.start() }
-    function onLeave() { relogio.stop(); guardar() }
+    property bool naTela: false
+    onAberta: { naTela = true; procurar(); relogio.start(); novidade() }
+    function onLeave() { naTela = false; relogio.stop(); guardar() }
     Timer { id: relogio; interval: 6000; repeat: true; onTriggered: if (!p.ocupado && !p.aberta_) p.procurar() }
     function conectar(rede, senha) {
         ocupado = true
@@ -92,7 +129,22 @@ Pagina {
                 id: escolhas
                 y: 4
                 width: parent.width
-                Linha { icone: "refresh-cw"; titulo: p.t("Atualizar o sistema agora", "Update the system now"); detalhe: p.t("A instalação demora mais, e você já começa em dia", "Installing takes longer, and you start up to date"); marcado: p.atualizar; onClicado: { p.atualizar = !p.atualizar; p.guardar() } }
+                Linha {
+                    visible: !!p.sobreMim
+                    icone: "download"
+                    titulo: p.t("Este instalador, versão ", "This installer, version ") + p.eu.versao
+                    detalhe: p.sobreMim
+                    marcavel: false
+                    activeFocusOnTab: false
+                    Botao {
+                        visible: p.eu.fase === "procurando" || p.eu.fase === "baixando"
+                        anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
+                        implicitHeight: 36
+                        text: p.t("Pular", "Skip")
+                        onClicked: Ajudante.pedir("/novidade/pular", { sim: 1 }, p.ver)
+                    }
+                }
+                Linha { icone: "refresh-cw"; titulo: p.t("Instalar as versões mais recentes", "Install the latest versions"); detalhe: p.t("Do sistema e dos aplicativos que você escolher. Demora mais", "Of the system and the apps you pick. Takes longer"); marcado: p.atualizar; onClicado: { p.atualizar = !p.atualizar; p.guardar() } }
                 Linha {
                     visible: !!p.pc.nvidia
                     icone: "cpu"
@@ -111,6 +163,7 @@ Pagina {
             icone: "layout-dashboard"
             antes: p.t("Ambiente: ", "Desktop: ")
             model: [""].concat(p.pc.ambientes.map(function (a) { return a.id }))
+            currentIndex: Math.max(0, model.indexOf(p.ambiente))
             nome: function (x) { var a = p.pc.ambientes.filter(function (y) { return y.id === x })[0]; return a ? a.nome + p.t(", baixa ", ", downloads ") + Math.round(a.baixa / 1e6) + " MB" : p.t("Wind, já está no pendrive", "Wind, already on this drive") }
             onActivated: { p.ambiente = currentText; p.guardar() }
         }

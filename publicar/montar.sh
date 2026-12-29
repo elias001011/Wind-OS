@@ -19,6 +19,6 @@ for p in boas-vindas aplicativos-windows; do (cd "$p" && cargo test --locked); d
 . publicar/projeto.sh
 for d in dist/*.deb; do
     n=${d##*/}; n=${n%%_*}
-    case "$n" in wind | windos-instalador | windos-janela) continue ;; esac
+    [ "$n" != wind ] || continue
     case " $pacotes " in *" ${n}_*.deb "*) ;; *) echo "Falta $n em publicar/projeto.sh." >&2; exit 1 ;; esac
 done

@@ -2,8 +2,12 @@
 import json
 import os
 import re
+import selectors
 import shutil
+import signal
+import socket
 import subprocess
+import time
 from pathlib import Path
 
 import libcalamares
@@ -16,9 +20,14 @@ def pretty_name():
     return "Preparando o sistema" if gs.value("windos_idioma") != "en" else "Setting up the system"
 
 
-def dizer(pt, ingles, quanto):
+PASTA = Path("/run/windos-instalador")
+
+
+def dizer(pt, ingles, quanto, pular=False):
     # A tela da instalação lê daqui, pelo ajudante. A frase do Calamares só muda de um módulo para outro.
-    Path("/run/windos-instalador/passo").write_text(ingles if gs.value("windos_idioma") == "en" else pt)
+    novo = PASTA / "passo.novo"
+    novo.write_text((ingles if gs.value("windos_idioma") == "en" else pt) + ("\npular" if pular else ""))
+    novo.replace(PASTA / "passo")
     libcalamares.job.setprogress(quanto)
 
 
@@ -45,6 +54,24 @@ def por_que(erro):
     return (getattr(erro, "output", None) or str(erro))[-1500:]
 
 
+def pacotes_da_partida(raiz):
+    """O GRUB deste computador, do pendrive: o "grub-efi-amd64" e o "grub-pc" não cabem no mesmo sistema. Vem antes de
+    atualizar, porque cada versão só aceita as outras peças do GRUB da mesma: depois, o do pendrive já não entraria."""
+    pc = gs.value("firmwareType") != "efi"
+    disco = (gs.value("bootLoader") or {}).get("installPath")
+    if pc and disco:
+        subprocess.run(["chroot", str(raiz), "debconf-set-selections"], input=f"grub-pc grub-pc/install_devices multiselect {disco}\n", text=True)
+    pasta = Path("/usr/share/windos/instalador/pacotes")
+    achados = [f for nome in ("grub-pc" if pc else "grub-efi-amd64", "windos-partida") for f in list(pasta.glob(f"{nome}_*.deb"))[:1]]
+    for f in achados:
+        shutil.copy(f, raiz / "tmp" / f.name)
+    try:
+        dentro("dpkg", "-i", *(f"/tmp/{f.name}" for f in achados))
+    finally:
+        for f in achados:
+            (raiz / "tmp" / f.name).unlink()
+
+
 def do_pendrive(raiz, catalogo):
     """O que foi marcado a mais, dos pacotes do pendrive. Não derruba a instalação: devolve o que não entrou."""
     mais = [n for n in (gs.value("windos_mais") or "").split() if n in catalogo]
@@ -65,24 +92,156 @@ def do_pendrive(raiz, catalogo):
         subprocess.run(["umount", str(pasta)])
 
 
-# Com internet. Cada parte tenta sozinha: se a conexão cair no meio, o sistema do pendrive continua inteiro.
+# Com internet. Cada parte tenta sozinha, e primeiro baixa tudo para só depois instalar: se a conexão cair ou a pessoa
+# pular no meio, o sistema do pendrive continua inteiro.
 
 AMBIENTES = {"kde": ("KDE Plasma", "sddm"), "cinnamon": ("Cinnamon", "lightdm")}
-APT = ["apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Acquire::Retries=3"]
+APT = ["apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Acquire::Retries=2", "-o", "Acquire::http::Timeout=20", "-o", "Acquire::https::Timeout=20"]
+# Sem conexão por este tempo, em segundos, a instalação segue sem ela.
+CAIU = 40
+
+
+class SemRede(Exception):
+    """A conexão caiu, ou a pessoa quis seguir sem baixar. O resto do que viria da internet nem tenta."""
+
+
+def ha_rede():
+    try:
+        socket.create_connection(("deb.debian.org", 443), 8).close()
+        return True
+    except OSError:
+        return False
+
+
+def so_baixa(sessao):
+    """Se o que roda agora ainda está baixando. O que já instala nunca é interrompido."""
+    nomes = set()
+    for f in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            nome, _, resto = f.read_text().partition("(")[2].rpartition(")")
+        except OSError:
+            continue
+        if int(resto.split()[3]) == sessao:
+            nomes.add(nome)
+    return bool(nomes & {"http", "https", "flatpak"}) or not nomes & {"apt-get", "dpkg"}
+
+
+def da_rede(raiz, pt, ingles, de, ate, *comando):
+    """Roda no sistema novo algo que baixa, dizendo quanto falta. A pessoa pode pular, e uma conexão que caiu não prende nada."""
+    if (PASTA / "pular").exists():
+        raise SemRede
+    dizer(pt, ingles, de, pular=True)
+    p = subprocess.Popen(["chroot", str(raiz), "env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", *comando],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    os.set_blocking(p.stdout.fileno(), False)
+    olho = selectors.DefaultSelector()
+    olho.register(p.stdout, selectors.EVENT_READ)
+    saida, resto, total, ultimo = [], b"", "", ""
+    andou = boa = time.monotonic()
+    parar = False
+    while True:
+        if olho.select(0.5):
+            pedaco = p.stdout.read()
+            if pedaco == b"":
+                break
+            *linhas, resto = (resto + (pedaco or b"")).split(b"\n")
+            for linha in (l.decode(errors="replace") for l in linhas):
+                if m := re.match(r"dlstatus:\d+:([\d.]+):", linha):
+                    if m[1] != ultimo:
+                        ultimo, andou = m[1], time.monotonic()
+                        parte = min(float(m[1]), 100)
+                        dizer(f"{pt}, {parte:.0f}%" + (f" de {total}" if total else ""), f"{ingles}, {parte:.0f}%" + (f" of {total}" if total else ""),
+                              de + (ate - de) * parte / 100, pular=True)
+                    continue
+                saida.append(linha)
+                if m := re.match(r"Need to get (?:[\d.,]+ \S+/)?([\d.,]+ \S+) of archives", linha):
+                    total = m[1].replace(",", "")
+        if not parar:
+            # Só pergunta pela rede quando nada anda há um tempo.
+            if time.monotonic() - andou > 10:
+                andou = time.monotonic()
+                if ha_rede():
+                    boa = time.monotonic()
+            else:
+                boa = max(boa, andou)
+            parar = (PASTA / "pular").exists() or time.monotonic() - boa > CAIU
+        if parar and so_baixa(p.pid):
+            warning(f"windos: parei de baixar: {pt}")
+            os.killpg(p.pid, signal.SIGTERM)
+            break
+    olho.close()
+    p.stdout.close()
+    r = p.wait()
+    dizer(pt, ingles, de)
+    texto = "\n".join(saida)
+    debug(f"windos: {' '.join(comando[-3:])}: {r}: {texto[-600:]}")
+    if r:
+        if parar or not ha_rede():
+            raise SemRede
+        raise subprocess.CalledProcessError(r, comando, texto)
+
+
+def do_apt(raiz, baixando, instalando, de, ate, *pedido):
+    """Baixa tudo e só então instala, já sem precisar da rede."""
+    meio = de + (ate - de) * 0.6
+    da_rede(raiz, *baixando, de, meio, *APT, "--download-only", "-o", "APT::Status-Fd=1", *pedido)
+    dizer(*instalando, meio)
+    dentro(*APT, "--no-download", *pedido)
+
+
+def ler_fontes(raiz):
+    pt, ingles = "Procurando as versões mais recentes", "Looking for the latest versions"
+    comando = ["apt-get", "-q", *APT[5:], "update"]
+
+    def ler():
+        da_rede(raiz, pt, ingles, 0.4, 0.42, *comando)
+        # O apt chama de sucesso até o que não conseguiu ler. O pendrive não traz as listas: se a do Debian não está aqui, não veio.
+        if not list((raiz / "var/lib/apt/lists").glob("*_debian_dists_testing_*Release")):
+            raise SemRede
+    try:
+        return ler()
+    except subprocess.CalledProcessError as e:
+        warning(f"windos: as fontes: {por_que(e)}")
+    # As versões novas da Wind e do Wind OS vêm de outro lugar. Se só ele falhou, o resto não precisa esperar.
+    fora = raiz / "tmp/fontes-nossas"
+    fora.mkdir(exist_ok=True)
+    nossas = [f for f in (raiz / "etc/apt/sources.list.d").glob("wind*.sources") if f.name in ("wind.sources", "windos.sources")]
+    for f in nossas:
+        shutil.move(f, fora / f.name)
+    try:
+        ler()
+    finally:
+        for f in nossas:
+            shutil.move(fora / f.name, f)
 
 
 def da_internet(raiz, catalogo):
-    faltou = []
-
-    def tentar(nome, *comandos):
-        try:
-            for c in comandos:
-                dentro(*c)
-            return True
-        except subprocess.CalledProcessError as e:
-            warning(f"windos: {nome}: {por_que(e)}")
-            faltou.append(nome)
-            return False
+    """Devolve o que não entrou. Cada passo é um nome, para dizer no fim se faltar, e o que fazer."""
+    passos, faltou = [], []
+    NOVAS = "as versões mais recentes"
+    if gs.value("windos_atualizar"):
+        passos.append((NOVAS, lambda: do_apt(raiz, ("Baixando as versões mais recentes", "Downloading the latest versions"),
+                                             ("Instalando as versões mais recentes", "Installing the latest versions"), 0.42, 0.55, "full-upgrade")))
+    if gs.value("windos_nvidia"):
+        passos.append(({"pt": "driver da NVIDIA", "en": "NVIDIA driver"},
+                       lambda: do_apt(raiz, ("Baixando o driver da NVIDIA", "Downloading the NVIDIA driver"), ("Instalando o driver da NVIDIA", "Installing the NVIDIA driver"),
+                                      0.55, 0.6, "--no-install-recommends", "install", "linux-headers-amd64", "nvidia-driver")))
+    ambiente = gs.value("windos_ambiente")
+    if ambiente in AMBIENTES:
+        passos.append((AMBIENTES[ambiente][0], lambda: trocar_ambiente(raiz, ambiente)))
+    pedidos = [p for p in (gs.value("windos_online") or "").split() if re.fullmatch(r"[a-z0-9-]+:(debian|site|flathub)", p)]
+    for i, pedido in enumerate(pedidos):
+        nome, de = pedido.split(":")[0], 0.68 + 0.18 * i / len(pedidos)
+        if nome == "proton":
+            passos.append(("Proton", lambda de=de: da_rede(raiz, "Baixando o Proton", "Downloading Proton", de, de, *como_a_pessoa("windos-windows", "baixar", "cachyos"))))
+        elif nome in catalogo:
+            passos.append((catalogo[nome]["nome"], lambda nome=nome, pedido=pedido, de=de: aplicativo(raiz, catalogo[nome]["nome"], nome, pedido, de)))
+    # Quem vem da página do próprio projeto já entrou pelo pendrive. Aqui troca pela última versão, se der.
+    for nome in (gs.value("windos_mais") or "").split():
+        if gs.value("windos_atualizar") and any(o.get("projeto") for o in catalogo.get(nome, {}).get("origens", [])):
+            passos.append(("", lambda nome=nome: aplicativo(raiz, catalogo[nome]["nome"], nome, nome, 0.86)))
+    if not passos:
+        return []
 
     # Os nomes da internet se acham com o que o pendrive já usa.
     nomes, criado = raiz / "etc/resolv.conf", False
@@ -91,58 +250,43 @@ def da_internet(raiz, catalogo):
         nomes.touch()
         criado = True
     subprocess.run(["mount", "--bind", "/etc/resolv.conf", str(nomes)], check=False)
+    rede = True
     try:
-        if not tentar({"pt": "o que viria da internet", "en": "everything from the internet"}, ["apt-get", "-q", "-o", "Acquire::Retries=3", "update"]):
-            # As versões novas da Wind e do Wind OS vêm de outro lugar. Se só ele falhou, o resto não precisa esperar.
-            nossas = [f for f in (raiz / "etc/apt/sources.list.d").glob("wind*.sources") if f.name in ("wind.sources", "windos.sources")]
-            fora = raiz / "tmp/fontes-nossas"
-            fora.mkdir(exist_ok=True)
-            for f in nossas:
-                shutil.move(f, fora / f.name)
+        try:
+            ler_fontes(raiz)
+        except (SemRede, subprocess.CalledProcessError) as e:
+            warning(f"windos: sem a internet: {por_que(e)}")
+            rede = False
+        for titulo, fazer in passos:
             try:
-                if not nossas or not tentar(faltou.pop(), ["apt-get", "-q", "-o", "Acquire::Retries=3", "update"]):
-                    return faltou
-            finally:
-                for f in nossas:
-                    shutil.move(fora / f.name, f)
-        if gs.value("windos_atualizar"):
-            dizer("Atualizando o sistema", "Updating the system", 0.42)
-            tentar({"pt": "atualizações", "en": "updates"}, [*APT, "full-upgrade"])
-        if gs.value("windos_nvidia"):
-            dizer("Instalando o driver da NVIDIA", "Installing the NVIDIA driver", 0.5)
-            tentar({"pt": "driver da NVIDIA", "en": "NVIDIA driver"}, [*APT, "--no-install-recommends", "install", "linux-headers-amd64", "nvidia-driver"])
-        if gs.value("windos_ambiente") in AMBIENTES:
-            trocar_ambiente(raiz, gs.value("windos_ambiente"), tentar)
-        pedidos = [p for p in (gs.value("windos_online") or "").split() if re.fullmatch(r"[a-z0-9-]+:(debian|site|flathub)", p)]
-        for i, pedido in enumerate(pedidos):
-            nome = pedido.split(":")[0]
-            if nome == "proton":
-                dizer("Baixando o Proton", "Downloading Proton", 0.7)
-                tentar("Proton", como_a_pessoa("windos-windows", "baixar", "cachyos"))
-            elif nome in catalogo:
-                titulo = catalogo[nome]["nome"]
-                escrito = titulo if isinstance(titulo, str) else titulo["pt"]
-                dizer(f"Instalando {escrito}", f"Installing {titulo if isinstance(titulo, str) else titulo['en']}", 0.65 + 0.2 * i / len(pedidos))
-                if tentar(titulo, ["windos-aplicativos", "instalar", pedido]) and nome == "heroic" and (raiz / "usr/bin/windos-windows").exists():
-                    try:
-                        # Um Proton só no computador: o Heroic usa o mesmo do sistema.
-                        dentro(*como_a_pessoa("windos-windows", "preparar", "heroic"))
-                    except subprocess.CalledProcessError as e:
-                        warning(f"windos: heroic: {por_que(e)}")
-        # Quem vem da página do próprio projeto já entrou pelo pendrive. Aqui troca pela última versão, se der.
-        for nome in (gs.value("windos_mais") or "").split():
-            if any(o.get("projeto") for o in catalogo.get(nome, {}).get("origens", [])):
-                try:
-                    dizer(f"Instalando {catalogo[nome]['nome']}", f"Installing {catalogo[nome]['nome']}", 0.86)
-                    dentro("windos-aplicativos", "instalar", nome)
-                except subprocess.CalledProcessError as e:
-                    warning(f"windos: {nome}: {por_que(e)}")
+                if not rede:
+                    raise SemRede
+                fazer()
+            except SemRede:
+                rede = False
+                faltou.append(titulo)
+            except subprocess.CalledProcessError as e:
+                warning(f"windos: {titulo}: {por_que(e)}")
+                faltou.append(titulo)
         dentro("apt-get", "-q", "clean")
     finally:
         subprocess.run(["umount", str(nomes)], check=False)
         if criado:
             nomes.unlink(missing_ok=True)
-    return faltou
+    if NOVAS in faltou:
+        gs.insert("windos_sem_novas", True)
+    return [f for f in faltou if f and f != NOVAS]
+
+
+def aplicativo(raiz, titulo, nome, pedido, de):
+    pt, ingles = (titulo, titulo) if isinstance(titulo, str) else (titulo["pt"], titulo["en"])
+    da_rede(raiz, f"Baixando e instalando {pt}", f"Downloading and installing {ingles}", de, de, "windos-aplicativos", "instalar", pedido)
+    if nome == "heroic" and (raiz / "usr/bin/windos-windows").exists():
+        try:
+            # Um Proton só no computador: o Heroic usa o mesmo do sistema.
+            dentro(*como_a_pessoa("windos-windows", "preparar", "heroic"))
+        except subprocess.CalledProcessError as e:
+            warning(f"windos: heroic: {por_que(e)}")
 
 
 def como_a_pessoa(*comando):
@@ -150,14 +294,15 @@ def como_a_pessoa(*comando):
     return ["runuser", "-u", conta, "--", "env", f"HOME=/home/{conta}", "XDG_RUNTIME_DIR=", *comando]
 
 
-def trocar_ambiente(raiz, qual, tentar):
+def trocar_ambiente(raiz, qual):
     """Põe o outro ambiente e, só se ele entrou inteiro, tira a Wind."""
     nome, entrada = AMBIENTES[qual]
-    dizer(f"Instalando o {nome}", f"Installing {nome}", 0.55)
     achado = next(Path("/usr/share/windos/instalador/pacotes").glob(f"windos-{qual}_*.deb"))
     (raiz / "tmp" / achado.name).write_bytes(achado.read_bytes())
-    if not tentar(nome, [*APT, "--no-install-recommends", "install", f"/tmp/{achado.name}"]):
-        return
+    # O do pendrive serve, mas se o repositório tiver o pacote, vem a versão de lá.
+    la = subprocess.run(["chroot", str(raiz), "apt-cache", "show", f"windos-{qual}"], capture_output=True).returncode == 0
+    do_apt(raiz, (f"Baixando o {nome}", f"Downloading {nome}"), (f"Instalando o {nome}", f"Installing {nome}"), 0.6, 0.68,
+           "--no-install-recommends", "install", f"windos-{qual}" if la else f"/tmp/{achado.name}")
     # A Wind pergunta antes de sair, para ninguém ficar sem ambiente. Aqui o outro já está no lugar.
     aviso = raiz / "etc/wind/sem-aviso"
     aviso.parent.mkdir(parents=True, exist_ok=True)
@@ -259,6 +404,7 @@ def sistema():
         (raiz / f"etc/apt/sources.list.d/{arquivo}.sources").unlink(missing_ok=True)
     libcalamares.job.setprogress(0.2)
 
+    pacotes_da_partida(raiz)
     faltou = do_pendrive(raiz, catalogo)
     libcalamares.job.setprogress(0.4)
     if gs.value("windos_rede"):

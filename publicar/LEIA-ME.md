@@ -17,10 +17,11 @@ O pacote `windos-base` instala o endereço (`windos.sources`) e a chave pública
 
 A ação "Publicar" compila no Debian Testing, roda os testes, assina e cria a release. Se algo falhar, nada fica público. Com "-" na versão, como `v0.3.0-beta.1`, sai um pré-lançamento, que não chega a quem só atualiza. Para só conferir se compila: Actions, Publicar, Run workflow.
 
-A ISO não precisa ser refeita: quem já instalou recebe tudo pela página Atualizações.
+A ISO não precisa ser refeita: quem já instalou recebe tudo pela página Atualizações, e o instalador do pendrive se atualiza sozinho na tela da Internet, antes de mexer em qualquer disco.
 
 ## Detalhes
 
 - A pasta é a mesma da Wind. Só mudam `projeto.sh`, `montar.sh` e `windos.sources`: o que mudar nos outros arquivos, mude nos dois projetos.
 - Um pacote novo tem de entrar na lista de `projeto.sh`. O `montar.sh` para e avisa se faltar.
+- O instalador novo pode abrir em uma ISO antiga: o que vai para o disco ainda é o sistema dela, e a chave e o endereço também. Se ele passar a precisar de algo que só a ISO nova tem, ponha no `Depends` de `pacotes/windos-instalador/control` com a versão, como `windos-aplicativos (>= 0.4.0)`. O que estiver neste repositório vem junto; se não der, o pendrive fica com o instalador que já tem e avisa.
 - A release leva também a versão anterior de cada pacote, para quem leu a lista logo antes da troca.

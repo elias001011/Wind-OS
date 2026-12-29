@@ -17,20 +17,32 @@ i=0
 while [ ! -e "$XDG_RUNTIME_DIR/porta.js" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
 # A tela não apaga e o computador não dorme no meio. Sem o serviço que faz isso, instala do mesmo jeito.
 acordado() { systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Wind OS" --why="Instalando o Wind OS" "$@"; }
-# As janelas de aviso são do Qt, fora das nossas telas, e só pegam as cores por aqui.
-set -- -stylesheet /usr/share/calamares/branding/windos/stylesheet.qss "$@"
 acordado true 2>/dev/null || acordado() { "$@"; }
 tela=inicio
-while :; do
-    # A tela do disco é a nossa. Quem pede "Particionar à mão" vê a do Calamares, e ele abre de novo com ela.
-    if [ $tela = manual ]; then ver=partition fazer=partition; else ver=notesqml@disco fazer=windos-disco; fi
-    [ $tela = inicio ] && inicio= || inicio='/@INICIO@/d;'
-    sed "$inicio s/ *#@INICIO@//; s/@VER_DISCO@/$ver/; s/@FAZER_DISCO@/$fazer/" /usr/share/windos/instalador/settings.conf > /etc/calamares/settings.conf
-    r=0
-    acordado calamares "$@" || r=$?
-    [ -e "$XDG_RUNTIME_DIR/de-novo" ] || exit $r
+# Quem pede para abrir de novo diz em que tela e em que idioma. Pode ter sido a versão de antes desta.
+pedido() {
+    [ -e "$XDG_RUNTIME_DIR/de-novo" ] || return 1
     read -r tela idioma < "$XDG_RUNTIME_DIR/de-novo"
     rm "$XDG_RUNTIME_DIR/de-novo"
     [ "$idioma" = en ] && LANG=en_US.UTF-8 || LANG=pt_BR.UTF-8
     export LANG
+}
+pedido || true
+while :; do
+    # A tela do disco é a nossa. Quem pede "Particionar à mão" vê a do Calamares, e ele abre de novo com ela.
+    if [ $tela = manual ]; then ver=partition fazer=partition; else ver=notesqml@disco fazer=windos-disco; fi
+    # Para a tela do disco, as que já foram respondidas ficam de fora.
+    case $tela in disco | manual) fora='/@INICIO@/d;' ;; *) fora= ;; esac
+    sed "$fora s/ *#@INICIO@//; s/@VER_DISCO@/$ver/; s/@FAZER_DISCO@/$fazer/" /usr/share/windos/instalador/settings.conf > /etc/calamares/settings.conf
+    r=0
+    # As janelas de aviso são do Qt, fora das nossas telas, e só pegam as cores por aqui.
+    acordado calamares -stylesheet /usr/share/calamares/branding/windos/stylesheet.qss "$@" || r=$?
+    [ -e "$XDG_RUNTIME_DIR/de-novo" ] || exit $r
+    if [ -e "$XDG_RUNTIME_DIR/trocado" ]; then
+        # O instalador se atualizou: quem continua é a versão nova, deste arquivo ao ajudante.
+        kill $ajudante; wait $ajudante || true
+        rm -f "$XDG_RUNTIME_DIR/trocado" "$XDG_RUNTIME_DIR/porta.js"
+        exec "$0" "$@"
+    fi
+    pedido
 done

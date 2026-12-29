@@ -1,6 +1,15 @@
 // Conversa com o windos-instalador-ajudante, que só atende este computador e só quem tem a chave.
 .import "file:///run/windos-instalador/porta.js" as Porta
 
+// O que a pessoa já respondeu, para o instalador fechar, abrir de novo em outra tela e continuar de onde estava.
+var respostas = ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos", "windos_rede", "windos_atualizar", "windos_nvidia", "windos_ambiente", "windos_online"]
+
+function reabrir(global, tela) {
+    var e = { tela: tela }
+    respostas.forEach(function (k) { e[k] = global.value(k) })
+    pedir("/reabrir", e, function () {})
+}
+
 function pedir(caminho, dados, pronto) {
     var x = new XMLHttpRequest()
     x.onreadystatechange = function () {

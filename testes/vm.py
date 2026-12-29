@@ -8,6 +8,7 @@
   vm.py clicar PASTA X Y [LARGURA ALTURA]   com VEZES=2, dois cliques seguidos
   vm.py rolar PASTA 5                       a rodinha do mouse, para baixo (ou -5, para cima), onde o ponteiro estiver
   vm.py rodar PASTA "comando" [segundos]    pela porta serial, com a conta de teste do pendrive (ou CONTA=nome:senha)
+  vm.py rede PASTA on|off                   tira ou devolve o cabo de rede, com a máquina ligada
   vm.py desligar PASTA
 
 A pasta guarda os soquetes, a memória da UEFI e o texto da porta serial. Com --seguro, o Secure Boot vem ligado com as
@@ -177,6 +178,9 @@ def main():
         for d in (True, False) * int(os.environ.get("VEZES", 1)):
             q("input-send-event", events=[{"type": "btn", "data": {"down": d, "button": "left"}}])
             time.sleep(0.1)
+    elif acao == "rede":
+        nome = re.search(r"^(\S+?): .*type=nic", q("human-monitor-command", **{"command-line": "info network"}), re.M)[1]
+        q("set_link", name=nome, up=args[0] == "on")
     elif acao == "desligar":
         q("quit")
     else:

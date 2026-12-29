@@ -38,7 +38,11 @@ for p in "$@"; do
         echo "Licença: GPL-3.0-only. O texto está em /usr/share/common-licenses/GPL-3. O que tiver outra licença está dito abaixo."
         [ ! -f "pacotes/$p/copyright" ] || { echo; cat "pacotes/$p/copyright"; }
     } > "$r/usr/share/doc/$p/copyright"
-    awk -v v="$versao" -v kb="$(du -sk --exclude=DEBIAN "$r" | cut -f1)" '
+    # O Qt recusa uma peça feita para um mais novo que ele. Com a versão no pacote, um pendrive antigo fica com a que já tem.
+    qt=
+    [ "$p" != windos-janela ] || qt=$(pkg-config --modversion Qt6Widgets | cut -d. -f1,2)
+    awk -v v="$versao" -v qt="$qt" -v kb="$(du -sk --exclude=DEBIAN "$r" | cut -f1)" '
+        qt { sub(/libqt6widgets6/, "libqt6widgets6 (>= " qt ")") }
         { print }
         /^Package:/ { print "Version: " v; print "Maintainer: Wind OS <windos@localhost>"; print "Installed-Size: " kb }
     ' "pacotes/$p/control" > "$r/DEBIAN/control"
