@@ -12,6 +12,7 @@ import secrets
 import subprocess
 import sys
 import threading
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -53,6 +54,15 @@ def redes(_):
         if nome and (nome not in lista or r["usando"] or (not lista[nome]["usando"] and r["sinal"] > lista[nome]["sinal"])):
             lista[nome] = r
     return sorted(lista.values(), key=lambda r: (not r["cabo"], not r["usando"], -r["sinal"]))
+
+
+def internet(_):
+    """Se há mesmo internet, e não só uma rede ligada: a página de entrada de um hotel, por exemplo, não passa por aqui."""
+    try:
+        urllib.request.urlopen(urllib.request.Request("https://deb.debian.org/debian/dists/testing/InRelease", method="HEAD"), timeout=8).close()
+        return {"ligado": True}
+    except (OSError, ValueError):
+        return {"ligado": False}
 
 
 def conectar(d):
@@ -162,7 +172,7 @@ def pular(_):
     return {"certo": True}
 
 
-LER = {"/passo": passo, "/redes": redes, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
+LER = {"/passo": passo, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
 MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR | recuperacao.MANDAR
 
 

@@ -8,7 +8,9 @@ Pagina {
     id: p
     titulo: "Internet"
     detalhe: ligado ? t("Você está conectado.", "You are connected.") : t("Conecte agora para ter a instalação completa.", "Connect now to get the full installation.")
-    property bool ligado: Network.hasInternet
+    property bool ligado: false
+    property bool conferindo: false
+    property int falhas: 0
     property var redes: []
     property string aberta_: ""
     property string erro: ""
@@ -26,6 +28,7 @@ Pagina {
     }
     onLigadoChanged: { guardar(); novidade() }
     Component.onCompleted: {
+        conferir()
         Ajudante.pedir("/computador", null, function (r) { if (r) pc = r })
         // Ao abrir de novo, com o que já estava escolhido.
         Ajudante.pedir("/estado", null, function (r) {
@@ -41,10 +44,11 @@ Pagina {
     // O próprio instalador: com internet, ele procura uma versão nova dele, assinada, e abre de novo com ela. Só aqui,
     // antes de qualquer disco. Enquanto isso o Continuar espera, e quem não quer esperar pula.
     property var eu: ({ fase: "" })
-    readonly property bool mexendo: ligado && ["procurando", "baixando", "instalando", "pronta"].indexOf(eu.fase) >= 0
+    readonly property bool mexendo: ["procurando", "baixando", "instalando", "pronta"].indexOf(eu.fase) >= 0
     onMexendoChanged: { Global.insert("windos_trava", mexendo ? "novidade" : ""); if (mexendo) espia.start(); else espia.stop() }
     function novidade() {
         if (ligado && naTela) Ajudante.pedir("/novidade/procurar", { sim: 1 }, ver)
+        else if (!ligado && mexendo) Ajudante.pedir("/novidade/pular", { caiu: 1 }, ver)
     }
     function ver(r) {
         if (!r || eu.fase === "pronta") return
@@ -64,7 +68,17 @@ Pagina {
     })[eu.fase] || ""
     function procurar() {
         Ajudante.pedir("/redes", null, function (r) { if (r) redes = r })
-        Network.checkHasInternet()
+        conferir()
+    }
+    // Uma falha sozinha não derruba: pode ser só a rede cheia.
+    function conferir() {
+        if (conferindo) return
+        conferindo = true
+        Ajudante.pedir("/internet", null, function (r) {
+            conferindo = false
+            falhas = r && r.ligado ? 0 : falhas + 1
+            ligado = falhas === 0 || ligado && falhas < 2 && redes.some(function (x) { return x.usando })
+        })
     }
     property bool naTela: false
     onAberta: { naTela = true; procurar(); relogio.start(); novidade() }

@@ -11,6 +11,7 @@ Rectangle {
     height: 64
     property bool en: false
     property string trava: ""
+    property bool rede: false
     // Cada trava vale só na tela que a pôs: voltar da conta sem senha não prende a do disco.
     readonly property bool travada: trava === "copia" && passo === 5 || trava === "senha" && passo === 4 || trava === "disco" && passo === 3 && !aMao || trava === "novidade" && passo === 1
     // "Particionar à mão" é a tela do Calamares, e o instalador abre de novo só para mostrá-la: sem as três primeiras
@@ -22,6 +23,7 @@ Rectangle {
     function ler() {
         en = Global.value("windos_idioma") === "en"
         trava = Global.value("windos_trava") || ""
+        rede = Global.value("windos_rede") === "sim"
     }
     // Depois, e não na hora: o aviso chega com o Global ainda trancado.
     Connections { target: Global; function onChanged() { Qt.callLater(barra.ler) } }
@@ -62,7 +64,7 @@ Rectangle {
             visible: ViewManager.backAndNextVisible && barra.passo < 6
             enabled: ViewManager.nextEnabled && !barra.travada
             text: barra.passo === 5 ? (barra.en ? "Install" : "Instalar")
-                : barra.passo === 1 && !Network.hasInternet ? (barra.en ? "Continue without internet" : "Continuar sem internet")
+                : barra.passo === 1 && !barra.rede ? (barra.en ? "Continue without internet" : "Continuar sem internet")
                 : (barra.en ? "Continue" : "Continuar")
             onClicked: barra.avancar()
         }

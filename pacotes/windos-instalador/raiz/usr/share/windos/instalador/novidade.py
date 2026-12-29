@@ -23,6 +23,8 @@ ESPERA = 120
 agora = {"fase": "", "versao": "", "nova": "", "antes": "", "tamanho": 0}
 trava = threading.Lock()
 processo = None
+parar = False
+quem = None
 
 
 class Parou(Exception):
@@ -37,7 +39,7 @@ def rodar(comando, pode_pular=True):
     """Devolve se deu certo e o que ele escreveu. Quem pula interrompe o que só lê ou baixa, nunca o que instala."""
     global processo
     with trava:
-        if agora["fase"] == "pulada":
+        if parar:
             raise Parou
         p = subprocess.Popen(comando, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
                              env=os.environ | {"LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive"})
@@ -49,7 +51,7 @@ def rodar(comando, pode_pular=True):
         saida = p.communicate()[0] + "\ndemorou demais"
     with trava:
         processo = None
-        if agora["fase"] == "pulada":
+        if parar:
             raise Parou
     if p.returncode:
         print(f"novidade: {' '.join(comando[-3:])}: {saida[-1500:]}", flush=True)
@@ -58,7 +60,7 @@ def rodar(comando, pode_pular=True):
 
 def fase(qual, **mais):
     with trava:
-        if agora["fase"] == "pulada":
+        if parar:
             raise Parou
         agora.update(mais, fase=qual)
 
@@ -100,8 +102,9 @@ def trabalhar(pasta):
 
 def procurar(_=None):
     """Chamada quando há internet na tela dela. Só começa se ainda não procurou, ou se da outra vez a rede falhou."""
+    global parar, quem
     with trava:
-        if agora["fase"] not in ("", "sem"):
+        if agora["fase"] not in ("", "sem") or quem and quem.is_alive():
             return dict(agora)
         agora["versao"] = instalada()
         if not FONTE.exists() or not agora["versao"]:
@@ -109,7 +112,7 @@ def procurar(_=None):
         if FEITO.exists():
             agora.update(fase="em-dia", antes=json.loads(FEITO.read_text())["antes"])
             return dict(agora)
-        agora["fase"] = "procurando"
+        agora["fase"], parar = "procurando", False
 
     def tudo():
         pasta = Path(tempfile.mkdtemp(prefix="windos-novidade-", dir="/var/tmp"))
@@ -125,14 +128,17 @@ def procurar(_=None):
                 agora["fase"] = "sem"
         finally:
             shutil.rmtree(pasta, ignore_errors=True)
-    threading.Thread(target=tudo, daemon=True).start()
+    quem = threading.Thread(target=tudo, daemon=True)
+    quem.start()
     return dict(agora)
 
 
-def pular(_=None):
+def pular(d):
+    """A pessoa não quis esperar, ou a tela viu a conexão cair: aí, se ela voltar, procura de novo."""
+    global parar
     with trava:
         if agora["fase"] in ("procurando", "baixando"):
-            agora["fase"] = "pulada"
+            agora["fase"], parar = "sem" if d.get("caiu") else "pulada", True
             if processo and processo.poll() is None:
                 os.killpg(processo.pid, signal.SIGTERM)
         return dict(agora)
