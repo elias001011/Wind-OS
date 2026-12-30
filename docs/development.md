@@ -55,4 +55,4 @@ GPL-3.0-only, same as Wind. The text is in [LICENSE](../LICENSE). The `wind-wall
 
 ## Screenshots
 
-The pictures in the README are real, with no retouching. The installer ones come from the 0.2.0 ISO, running in a virtual machine; the "Windows" on that disk is a test partition. The others come from the same system, in a session with no monitor where the battery, the Wi-Fi and the Bluetooth are simulated. The account is an example one, and the photos on screen ship with the system. The Games page comes from the code of the next version, with simulated graphics cards.
+The pictures in the README are real, with no retouching. The installer ones come from the 0.2.0 ISO, running in a virtual machine; the "Windows" on that disk is a test partition. The others come from the same system, in a session with no monitor where the battery, the Wi-Fi and the Bluetooth are simulated. The account is an example one, and the photos on screen ship with the system. The Games page comes from the Wind 0.11.0 code, with simulated graphics cards.

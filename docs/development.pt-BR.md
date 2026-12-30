@@ -55,4 +55,4 @@ GPL-3.0-only, a mesma da Wind. O texto está em [LICENSE](../LICENSE). As fotos 
 
 ## Capturas de tela
 
-As imagens do README são reais, sem retoque. As do instalador são da ISO 0.2.0, rodando em uma máquina virtual; o "Windows" daquele disco é uma partição de teste. As outras são do mesmo sistema, em uma sessão sem monitor em que a bateria, o Wi-Fi e o Bluetooth são simulados. A conta é de exemplo, e as fotos que aparecem na tela vêm no sistema. A página Jogos é do código da próxima versão, com placas de vídeo simuladas.
+As imagens do README são reais, sem retoque. As do instalador são da ISO 0.2.0, rodando em uma máquina virtual; o "Windows" daquele disco é uma partição de teste. As outras são do mesmo sistema, em uma sessão sem monitor em que a bateria, o Wi-Fi e o Bluetooth são simulados. A conta é de exemplo, e as fotos que aparecem na tela vêm no sistema. A página Jogos é do código da Wind 0.11.0, com placas de vídeo simuladas.

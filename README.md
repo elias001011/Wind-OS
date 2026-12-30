@@ -133,7 +133,7 @@ It installs without internet too, with the essentials or with the full set, whic
 
 ## Where it stands
 
-Wind OS is at version 0.2, and we prefer to be clear about it.
+Wind OS is at version 0.3, and we prefer to be clear about it.
 
 - **Tested in virtual machines:** installing on a whole disk and next to a Windows partition, with and without Secure Boot, in English and Portuguese, updating, going back to a copy and recovering the system.
 - **Still needs people testing:** real computers and laptops, graphics cards, Wi-Fi, suspend, games, large Windows programs, printers, and bringing files from a Windows in daily use.
