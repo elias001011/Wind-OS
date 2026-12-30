@@ -81,7 +81,7 @@ Tick what you use and start downloading: Steam, Heroic, Lutris, Discord and Mang
 - **Memory that goes further.** Compressed memory and disk settings from CachyOS, a system known for games.
 - **AMD and Intel graphics out of the box.** The drivers are already in the system. NVIDIA is there too, still experimental.
 
-**Coming in the next version:** a [Games](https://github.com/elias001011/Wind-DE#every-game-set-up-its-way) page in Settings, to choose the graphics card, MangoHud and GameMode of each game.
+**Every game, set up its way:** a [Games](https://github.com/elias001011/Wind-DE#every-game-set-up-its-way) page in Settings, to choose the graphics card, MangoHud and GameMode of each game.
 
 <p align="center">
   <img src="docs/images/en/games-page.jpg" alt="Games page in Settings, with the options of one game" width="85%">

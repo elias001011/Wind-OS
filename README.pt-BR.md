@@ -81,7 +81,7 @@ Marque o que você usa e comece a baixar: Steam, Heroic, Lutris, Discord e Mango
 - **Memória que rende mais.** Memória comprimida e ajustes de disco do CachyOS, sistema conhecido por jogos.
 - **Placas AMD e Intel prontas para usar.** Os drivers já estão no sistema. O da NVIDIA também existe aqui, ainda experimental.
 
-**Chega na próxima versão:** uma página [Jogos](https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md#cada-jogo-do-seu-jeito) nas Configurações, para escolher a placa de vídeo, o MangoHud e o GameMode de cada jogo.
+**Cada jogo do seu jeito:** uma página [Jogos](https://github.com/elias001011/Wind-DE/blob/main/README.pt-BR.md#cada-jogo-do-seu-jeito) nas Configurações, para escolher a placa de vídeo, o MangoHud e o GameMode de cada jogo.
 
 <p align="center">
   <img src="docs/images/pt-BR/games-page.jpg" alt="Página Jogos das Configurações, com as opções de um jogo" width="85%">
