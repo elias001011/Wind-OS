@@ -47,7 +47,7 @@ Once installed, Wind OS receives new versions through the Updates page, from thi
 
 ## Tests
 
-`testes/pacotes.sh` checks the packages inside a disposable Debian Testing, after `instalar.sh`. It removes and reinstalls packages, so don't run it on your computer. `testes/vm.py` boots the ISO or a disk in a virtual machine and drives it.
+`testes/pacotes.sh` checks the packages inside a disposable Debian Testing, after `instalar.sh`. It removes and reinstalls packages, so do not run it on your computer. In a disposable VM, explicitly set `WINDOS_TESTE_DESCARTAVEL=1`. The VM driver accepts regular disk image files only and requires a new empty or previously marked test folder. `testes/vm.py` boots the ISO or a disk in a virtual machine and drives it.
 
 ## License
 

@@ -18,6 +18,8 @@ instalado escreveu na UEFI, e não pela ordem dos discos. A porta serial só tem
 import json
 import os
 import re
+import secrets
+import stat
 import shutil
 import socket
 import subprocess
@@ -26,9 +28,53 @@ import time
 from pathlib import Path
 
 
+MARCADOR = ".windos-test-vm"
+
+
+def caminho_qemu(path):
+    path = Path(path).absolute()
+    if any(c in str(path) for c in ",\n\r"):
+        raise ValueError("Caminho incompatível com os parâmetros do QEMU")
+    return path
+
+
+def imagem(path):
+    path = caminho_qemu(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Use apenas imagens de disco em arquivos regulares, nunca um disco físico")
+    return caminho_qemu(path.resolve())
+
+
+def pasta_teste(pasta, criar=False):
+    pasta = caminho_qemu(pasta)
+    if pasta.is_symlink() or pasta.resolve() == Path("/"):
+        raise ValueError("Pasta de teste inválida")
+    if criar and not pasta.exists():
+        pasta.mkdir(mode=0o700, parents=True)
+    if not pasta.is_dir() or pasta.stat().st_uid != os.getuid():
+        raise ValueError("A pasta de teste deve pertencer à conta local")
+    marcador = pasta / MARCADOR
+    if criar and not any(pasta.iterdir()):
+        marcador.write_text("Wind OS test VM\n")
+    if marcador.is_symlink() or not marcador.is_file() or marcador.read_text() != "Wind OS test VM\n":
+        raise ValueError("Use uma pasta vazia ou criada anteriormente pelo vm.py")
+    if pasta.stat().st_mode & 0o022 or any(p.is_symlink() for p in pasta.iterdir()):
+        raise ValueError("Pasta de teste compartilhada ou com links simbólicos")
+    for nome in ("uefi", "som.wav", "serial.txt", "pid"):
+        alvo = pasta / nome
+        if alvo.exists() and not alvo.is_file():
+            raise ValueError("Arquivo de estado inválido: " + nome)
+    for nome in ("qmp", "serial"):
+        alvo = pasta / nome
+        if alvo.exists() and not stat.S_ISSOCK(alvo.stat().st_mode):
+            raise ValueError("Soquete inválido: " + nome)
+    return pasta
+
+
 class Qmp:
     def __init__(self, pasta):
         self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(10)
         self.s.connect(str(pasta / "qmp"))
         self.f = self.s.makefile("rw")
         self.f.readline()
@@ -46,18 +92,22 @@ class Qmp:
 
 
 def ligar(pasta, args):
-    pasta.mkdir(parents=True, exist_ok=True)
+    pasta = pasta_teste(pasta, criar=True)
+    if (pasta / "qmp").exists() or (pasta / "serial").exists():
+        raise ValueError("A máquina já pode estar ligada; use outra pasta ou desligue-a")
     op = {"--mem": "4096"}
     discos, i = [], 0
     while i < len(args):
         if args[i] in ("--bios", "--seguro", "--sem-rede", "--hora-local", "--ordem-da-placa"):
             op[args[i]] = True
             i += 1
-        else:
+        elif args[i] in ("--disco", "--iso", "--mem") and i + 1 < len(args):
             if args[i] == "--disco":
-                discos.append(args[i + 1])
-            op[args[i]] = args[i + 1]
+                discos.append(str(imagem(args[i + 1])))
+            op[args[i]] = str(imagem(args[i + 1])) if args[i] == "--iso" else args[i + 1]
             i += 2
+        else:
+            raise ValueError("Opção inválida: " + args[i])
     kvm = os.access("/dev/kvm", os.W_OK)
     c = ["qemu-system-x86_64", "-machine", "q35,smm=on" if op.get("--seguro") else "q35", "-smp", str(min(4, os.cpu_count())),
          "-m", op["--mem"], *(["-enable-kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", os.environ.get("CPU", "Nehalem")]),
@@ -85,7 +135,7 @@ def ligar(pasta, args):
               "-device", "usb-storage,drive=iso,bootindex=0,removable=on"]
     for n, d in enumerate(discos):
         formato = "qcow2" if d.endswith(".qcow2") else "raw"
-        c += ["-drive", f"if=none,id=d{n},format={formato},file={d},cache=unsafe,discard=unmap", "-device", f"nvme,drive=d{n},serial=disco{n}" + ("" if op.get("--ordem-da-placa") else f",bootindex={n + 1}")]
+        c += ["-drive", f"if=none,id=d{n},format={formato},file={d},cache=writeback,discard=unmap", "-device", f"nvme,drive=d{n},serial=disco{n}" + ("" if op.get("--ordem-da-placa") else f",bootindex={n + 1}")]
     subprocess.run(c, check=True)
     print("ligada", "com KVM" if kvm else "sem KVM (bem mais lenta)")
 
@@ -110,8 +160,8 @@ def digitar(q, texto):
 
 def rodar(pasta, comando, limite):
     s = socket.socket(socket.AF_UNIX)
-    s.connect(str(pasta / "serial"))
     s.settimeout(1)
+    s.connect(str(pasta / "serial"))
     lido = ""
 
     def ate(padrao, limite):
@@ -122,24 +172,31 @@ def rodar(pasta, comando, limite):
             if m:
                 return m
             try:
-                lido += s.recv(65536).decode(errors="replace")
+                bloco = s.recv(65536)
+                if not bloco:
+                    raise ConnectionError("A porta serial foi fechada")
+                lido += bloco.decode(errors="replace")
             except TimeoutError:
                 pass
         return None
 
     s.sendall(b"\n")
     m = ate(r"login: $|[$#] $", 20)
-    if m and "login" in m[0]:
+    if not m:
+        sys.exit("Nenhum prompt da VM foi encontrado")
+    if "login" in m[0]:
         conta, _, senha = os.environ.get("CONTA", "windos:").partition(":")
         s.sendall(conta.encode() + b"\n")
         lido = ""
         if senha and ate(r"(?i)(password|senha): *$", 20):
             s.sendall(senha.encode() + b"\n")
             lido = ""
-        ate(r"[$#] $", 60)
+        if not ate(r"[$#] $", 60):
+            sys.exit("A VM não confirmou o login")
     lido = ""
-    s.sendall(f" stty -echo cols 250; PS1='$ '; {{ {comando}\n }} 2>&1; echo \"fim:$?:\"\n".encode())
-    m = ate(r"(?s)(.*)fim:(\d+):", limite)
+    marcador = "wind-fim-" + secrets.token_hex(12)
+    s.sendall(f" stty -echo cols 250; PS1='$ '; {{ {comando}\n }} 2>&1; echo \"{marcador}:$?:\"\n".encode())
+    m = ate(r"(?s)(.*)" + marcador + r":(\d+):", limite)
     if not m:
         print(lido)
         sys.exit("não terminou a tempo")
@@ -154,6 +211,7 @@ def main():
     acao, pasta, args = sys.argv[1], Path(sys.argv[2]), sys.argv[3:]
     if acao == "ligar":
         return ligar(pasta, args)
+    pasta = pasta_teste(pasta)
     if acao == "rodar":
         sys.exit(rodar(pasta, args[0], float(args[1]) if len(args) > 1 else 60))
     q = Qmp(pasta)

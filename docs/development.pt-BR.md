@@ -47,7 +47,7 @@ Depois de instalado, o Wind OS recebe versões novas pela página Atualizações
 
 ## Testes
 
-`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
+`testes/pacotes.sh` confere os pacotes dentro de um Debian Testing descartável, depois do `instalar.sh`. Ele remove e reinstala pacotes, então não rode no seu computador. Na VM descartável, defina explicitamente `WINDOS_TESTE_DESCARTAVEL=1`. O controlador de VM aceita apenas arquivos de imagem de disco regulares e exige uma pasta de teste vazia ou já marcada. `testes/vm.py` liga a ISO ou um disco em uma máquina virtual e manda nela.
 
 ## Licença
 
