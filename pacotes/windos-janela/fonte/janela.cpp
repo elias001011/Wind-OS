@@ -200,9 +200,12 @@ public:
         auto *j = qobject_cast<QWidget *>(o);
         if (!j || !j->isWindow())
             return false;
+        // Só a janela principal usa a moldura própria. As caixas nativas do Calamares
+        // têm layouts e tamanhos fixos; acrescentar margens e barra nelas corta os controles.
+        // Deixe o compositor decorar esses diálogos e preserve o tamanho calculado pelo Qt.
         // O nome chega antes de a janela existir: é a hora de pedir que ela venha sem moldura e com transparência.
         if (e->type() == QEvent::WindowTitleChange && !j->property(Nossa).isValid() && !j->testAttribute(Qt::WA_WState_Created)
-            && (j->inherits("CalamaresWindow") || j->inherits("QDialog"))) {
+            && j->inherits("CalamaresWindow") && !qobject_cast<QDialog *>(j)) {
             j->setProperty(Nossa, false);
             j->setWindowFlag(Qt::FramelessWindowHint);
             j->setAttribute(Qt::WA_TranslucentBackground);
