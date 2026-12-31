@@ -13,6 +13,16 @@ if [ "$1" = configure ] && [ -z "$2" ]; then
     # O fwupd só abre quando a página de atualizações pergunta; não procura firmware sozinho.
     systemctl mask --quiet fwupd-refresh.timer 2>/dev/null || true
 fi
+# O BlueZ não guarda a escolha do adaptador entre partidas e, sem esta opção,
+# liga todo rádio que encontrar. Aplica só uma vez, inclusive na atualização
+# de uma versão antiga da Wind. Uma escolha explícita do administrador fica.
+if [ "$1" = configure ] && [ -f /etc/bluetooth/main.conf ] && [ ! -e /var/lib/windos/bluetooth-default ]; then
+    if ! grep -Eq '^[[:space:]]*AutoEnable[[:space:]]*=' /etc/bluetooth/main.conf; then
+        sed -i 's/^[[:space:]]*#[[:space:]]*AutoEnable[[:space:]]*=[[:space:]]*true[[:space:]]*$/AutoEnable=false/' /etc/bluetooth/main.conf
+    fi
+    install -d /var/lib/windos
+    touch /var/lib/windos/bluetooth-default
+fi
 # A tela de ligar. Quem trocar por outra continua com ela.
 if [ "$1" = configure ] && [ -z "$2" ]; then plymouth-set-default-theme windos; fi
 [ "$1" != configure ] || update-initramfs -u || true
