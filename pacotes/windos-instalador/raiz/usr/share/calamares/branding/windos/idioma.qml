@@ -71,8 +71,8 @@ Pagina {
                 id: l1
                 y: 4
                 width: parent.width
-                Linha { icone: "languages"; titulo: "Português (Brasil)"; um: true; marcado: !p.en; onClicado: p.idioma("pt"); focus: true }
-                Linha { icone: "languages"; titulo: "English"; um: true; marcado: p.en; onClicado: p.idioma("en") }
+                Linha { icone: "languages"; titulo: "English"; um: true; marcado: p.en; onClicado: p.idioma("en"); focus: true }
+                Linha { icone: "languages"; titulo: "Português (Brasil)"; um: true; marcado: !p.en; onClicado: p.idioma("pt") }
             }
         }
         Texto { text: p.t("Teclado", "Keyboard"); color: Cores.apagado; forte: true }

@@ -8,24 +8,33 @@ import "ajudante.js" as Ajudante
 Rectangle {
     id: p
     color: Cores.fundo
-    property bool en: Global.value("windos_idioma") === "en"
+    property bool en: Global.value("windos_idioma") !== "pt"
     property int agora: 0
     property string passo
     property bool pode: false
     property bool pulou: false
     property bool comandos: false
     property string registro: ""
-    // Com outro ambiente no lugar da Wind, as frases que falam das telas dela ficam de fora.
+    // Mostra as telas da Wind apenas quando ela foi escolhida. Inglês é a primeira versão,
+    // português acompanha a escolha do instalador. Só duas imagens da página atual são carregadas.
     property bool outro: !!Global.value("windos_ambiente")
-    readonly property var frases: todas.filter(function (f) { return !outro || !f[4] })
-    readonly property var todas: [["Nada roda sem você pedir", "Sem procura de atualização, sem registro de uso e sem aviso em segundo plano.", "Nothing runs unless you ask", "No update checks, no usage tracking, no background nagging."],
-        ["Um lugar para atualizar", "Configurações, Atualizações: o sistema, a Wind e os aplicativos na mesma lista.", "One place to update", "Settings, Updates: the system, Wind and your apps in one list.", "wind"],
-        ["Feito para jogos", "O computador dá o máximo só enquanto um jogo pede, e volta ao normal depois.", "Made for games", "The computer gives its best only while a game asks for it, then goes back to normal."],
-        ["Super abre o menu", "Digite para procurar. Super + Tab mostra as áreas de trabalho.", "Super opens the menu", "Type to search. Super + Tab shows your workspaces.", "wind"],
-        ["Uma cópia antes de mudar", "O sistema guarda uma antes de cada atualização. Ela aparece no menu de ligar.", "A copy before changes", "The system keeps one before each update. It shows up in the startup menu."]]
-    function onActivate() { p.en = Global.value("windos_idioma") === "en"; p.outro = !!Global.value("windos_ambiente"); tempo.start(); olhar.start(); comandos = false; registro = "" }
+    readonly property var todas: [
+        ["Your space, your way", "Dock, menu and system controls in one place.", "Seu espaço, do seu jeito", "Dock, menu e controles do sistema em um só lugar.", "desktop.jpg", "panel.jpg"],
+        ["Ready to play", "Choose the graphics card and features for each game.", "Pronto para jogar", "Escolha a placa de vídeo e os recursos de cada jogo.", "games-page.jpg", "games.jpg"],
+        ["You choose when to change", "Updates only when you ask, all in one list.", "Você escolhe quando mudar", "Atualizações só quando você pedir, tudo na mesma lista.", "updates.jpg", "desktop.jpg"]
+    ]
+    readonly property var outras: [
+        ["Your system, your choice", "Install the desktop and applications you choose.", "Seu sistema, sua escolha", "Instale o ambiente e os aplicativos que você escolher.", "", ""],
+        ["A copy before changes", "System copies are available from the startup menu. They do not include personal files.", "Uma cópia antes de mudar", "As cópias do sistema ficam no menu de ligar. Elas não incluem arquivos pessoais.", "", ""]
+    ]
+    readonly property var frases: outro ? outras : todas
+    readonly property var atual: frases[Math.min(agora, frases.length - 1)]
+    function foto(nome) {
+        return nome && !p.comandos ? Qt.resolvedUrl("destaques/" + (p.en ? "en" : "pt-BR") + "/" + nome) : ""
+    }
+    function onActivate() { p.en = Global.value("windos_idioma") !== "pt"; p.outro = !!Global.value("windos_ambiente"); p.agora = 0; tempo.start(); olhar.start(); comandos = false; registro = "" }
     function onLeave() { tempo.stop(); olhar.stop(); comandos = false }
-    Timer { id: tempo; interval: 9000; repeat: true; running: true; onTriggered: p.agora = (p.agora + 1) % p.frases.length }
+    Timer { id: tempo; interval: 9000; repeat: true; onTriggered: if (!p.comandos) p.agora = (p.agora + 1) % p.frases.length }
     Timer { id: olhar; interval: 1000; repeat: true; triggeredOnStart: true; onTriggered: Ajudante.pedir("/passo", null, function (r) { if (!r) return; if (p.passo !== r.texto && !r.pular) p.pulou = false; p.passo = r.texto; p.pode = r.pular }) }
     Texto { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 12 }
         text: p.passo || (p.en ? "Copying the system" : "Copiando o sistema"); color: Cores.apagado; font.weight: Font.Light }
@@ -77,13 +86,60 @@ Rectangle {
             Accessible.name: p.en ? "Installation commands" : "Comandos de instalação"
         }
     }
-    Column {
+    // A montagem segue o visual aprovado: título curto, uma captura principal e outra de detalhe.
+    // Em telas muito baixas o texto e o progresso têm prioridade sobre as imagens.
+    Item {
+        id: destaque
         visible: !p.comandos
-        anchors.centerIn: parent
-        width: parent.width - 120
-        spacing: 14
-        Icone { nome: "download"; width: 44; cor: Cores.apagado; grossura: 1.5; anchors.horizontalCenter: parent.horizontalCenter }
-        Texto { text: p.frases[p.agora][p.en ? 2 : 0]; font.pixelSize: 24; forte: true; width: parent.width; horizontalAlignment: Text.AlignHCenter }
-        Texto { text: p.frases[p.agora][p.en ? 3 : 1]; color: Cores.apagado; width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; lineHeight: 1.35; font.weight: Font.Light }
+        anchors { left: parent.left; right: parent.right; leftMargin: 28; rightMargin: 28; top: alternar.bottom; topMargin: 10; bottom: parent.bottom; bottomMargin: 48 }
+        Column {
+            id: cabecalho
+            width: parent.width
+            spacing: 5
+            Texto { text: "WIND OS"; font.pixelSize: 11; color: Cores.apagado; forte: true }
+            Texto { text: p.atual[p.en ? 0 : 2]; font.pixelSize: destaque.height < 350 ? 19 : 24; forte: true; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+            Texto { text: p.atual[p.en ? 1 : 3]; color: Cores.apagado; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 14 }
+        }
+        Row {
+            id: pontos
+            anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+            spacing: 8
+            Repeater {
+                model: p.frases.length
+                Rectangle { required property int index; width: 7; height: 7; radius: 4; color: index === p.agora ? Cores.texto : Cores.contorno }
+            }
+        }
+        Row {
+            id: fotos
+            visible: !!p.atual[4] && height >= 90
+            anchors { top: cabecalho.bottom; topMargin: 12; bottom: pontos.top; bottomMargin: 12; left: parent.left; right: parent.right }
+            spacing: 12
+            Repeater {
+                model: [p.atual[4], p.atual[5]]
+                Item {
+                    required property string modelData
+                    required property int index
+                    width: (fotos.width - fotos.spacing) * (index === 0 ? 0.65 : 0.35)
+                    height: fotos.height
+                    Image {
+                        id: captura
+                        anchors.fill: parent
+                        source: fotos.visible ? p.foto(modelData) : ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: false
+                        sourceSize.width: Math.min(1100, Math.max(300, Math.ceil(width * 1.5)))
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: p.en ? "Wind OS screenshot" : "Captura do Wind OS"
+                    }
+                    Rectangle {
+                        visible: captura.status === Image.Ready
+                        anchors.centerIn: captura
+                        width: captura.paintedWidth; height: captura.paintedHeight
+                        color: "transparent"; radius: 7; border.color: Cores.contorno; border.width: 1
+                    }
+                }
+            }
+        }
     }
 }
