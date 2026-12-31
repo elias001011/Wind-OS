@@ -4,7 +4,7 @@
 //! compressão. Vários discos juntos ficam de fora. Tudo o que vem do disco é conferido antes de usar.
 
 use super::volume::{Content, Disk, Entry, Id, Result, Trouble, Type, Volume, bytes, u16_at, u32_at, u64_at};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 const SUPER: u64 = 64 * 1024;
@@ -112,7 +112,7 @@ impl Btrfs {
             let place = c.at.get(copy).ok_or(Trouble::Damaged)?.checked_add(inner).ok_or(Trouble::Damaged)?;
             let (now, rest) = out.split_at_mut(n);
             self.disk.read_at(place, now)?;
-            (out, at) = (rest, at + n as u64);
+            (out, at) = (rest, at.checked_add(n as u64).ok_or(Trouble::Damaged)?);
         }
         Ok(())
     }
@@ -143,7 +143,12 @@ impl Btrfs {
 
     /// Passa por cada item do índice entre as duas chaves, na ordem.
     fn each(&self, (at, level): (u64, u8), from: Key, to: Key, f: &mut dyn FnMut(Key, &[u8]) -> Result<()>) -> Result<()> {
-        if level > 8 {
+        self.each_once((at, level), from, to, f, &mut HashSet::new())
+    }
+
+    fn each_once(&self, (at, level): (u64, u8), from: Key, to: Key,
+        f: &mut dyn FnMut(Key, &[u8]) -> Result<()>, seen: &mut HashSet<u64>) -> Result<()> {
+        if level > 8 || seen.len() >= 1_000_000 || !seen.insert(at) {
             return Err(Trouble::Damaged);
         }
         let b = self.load(at, level)?;
@@ -171,7 +176,7 @@ impl Btrfs {
                 let (start, len) = (u32_at(&b, line + 17)? as usize, u32_at(&b, line + 21)? as usize);
                 f(key, bytes(&b, 101 + start, len)?)?;
             } else {
-                self.each((u64_at(&b, line + 17)?, level - 1), from, to, f)?;
+                self.each_once((u64_at(&b, line + 17)?, level - 1), from, to, f, seen)?;
             }
         }
         Ok(())

@@ -25,8 +25,8 @@ impl Disk for Pieces {
             let inner = at - start;
             let n = (len - inner).min(out.len() as u64) as usize;
             let (now, rest) = out.split_at_mut(n);
-            self.disk.read_at(place + inner, now)?;
-            (out, at) = (rest, at + n as u64);
+            self.disk.read_at(place.checked_add(inner).ok_or(Trouble::Damaged)?, now)?;
+            (out, at) = (rest, at.checked_add(n as u64).ok_or(Trouble::Damaged)?);
         }
         Ok(())
     }
@@ -88,8 +88,8 @@ fn map(disk: &dyn Disk, start: u64, size: u64) -> Result<String> {
     }
     let mut b = vec![0; len as usize];
     let first = (size - at).min(len) as usize;
-    disk.read_at(start + at, &mut b[..first])?;
-    disk.read_at(start + SECTOR, &mut b[first..])?;
+    disk.read_at(start.checked_add(at).ok_or(Trouble::Damaged)?, &mut b[..first])?;
+    disk.read_at(start.checked_add(SECTOR).ok_or(Trouble::Damaged)?, &mut b[first..])?;
     Ok(String::from_utf8_lossy(&b).into_owned())
 }
 

@@ -270,7 +270,9 @@ impl Ntfs {
         if let Some(blocks) = part(INDEX_ALLOCATION) {
             let used = part(BITMAP).map(|b| self.all(b)).transpose()?.unwrap_or_default();
             let mut b = vec![0; self.index];
-            for i in 0..blocks.size / self.index as u64 {
+            let count = blocks.size / self.index as u64;
+            if count > (used.len() as u64).saturating_mul(8) { return Err(Trouble::Damaged); }
+            for i in 0..count {
                 let on = used.get((i / 8) as usize).is_some_and(|b| b >> (i % 8) & 1 == 1);
                 if !on {
                     continue;
@@ -320,9 +322,11 @@ impl Ntfs {
             if done == out.len() {
                 break;
             }
-            let size = r.clusters * self.cluster;
-            let now = at + done as u64;
-            if now < start + size {
+            let size = r.clusters.checked_mul(self.cluster).ok_or(Trouble::Damaged)?;
+            let now = at.checked_add(done as u64).ok_or(Trouble::Damaged)?;
+            let end = start.checked_add(size).ok_or(Trouble::Damaged)?;
+            if now < end {
+                if now < start { return Err(Trouble::Damaged); }
                 let inner = now - start;
                 let n = (size - inner).min((out.len() - done) as u64) as usize;
                 let piece = &mut out[done..done + n];
@@ -331,26 +335,26 @@ impl Ntfs {
                         if c.checked_add(r.clusters).is_none_or(|end| end > self.clusters) {
                             return Err(Trouble::Damaged);
                         }
-                        self.disk.read_exact_at(piece, c * self.cluster + inner)?
+                        self.disk.read_exact_at(piece, c.checked_mul(self.cluster).and_then(|v| v.checked_add(inner)).ok_or(Trouble::Damaged)?)?
                     }
                     None => piece.fill(0),
                 }
                 done += n;
             }
-            start += size;
+            start = end;
         }
         if done == out.len() { Ok(()) } else { Err(Trouble::Damaged) }
     }
 
     /// Conteúdo comprimido pelo NTFS (LZNT1), em blocos que se abrem um a um.
     fn read_packed(&self, runs: &[Run], unit: u64, at: u64, out: &mut [u8]) -> Result<()> {
-        let block = unit * self.cluster;
+        let block = unit.checked_mul(self.cluster).filter(|n| (1..=16 * 1024 * 1024).contains(n)).ok_or(Trouble::Damaged)?;
         let mut done = 0;
         while done < out.len() {
-            let now = at + done as u64;
+            let now = at.checked_add(done as u64).ok_or(Trouble::Damaged)?;
             let (n, inner) = (now / block, (now % block) as usize);
-            let plain = self.unpack_block(runs, n * unit, unit)?;
-            let take = (plain.len() - inner).min(out.len() - done);
+            let plain = self.unpack_block(runs, n.checked_mul(unit).ok_or(Trouble::Damaged)?, unit)?;
+            let take = plain.len().checked_sub(inner).filter(|n| *n > 0).ok_or(Trouble::Damaged)?.min(out.len() - done);
             out[done..done + take].copy_from_slice(&plain[inner..inner + take]);
             done += take;
         }
@@ -359,20 +363,21 @@ impl Ntfs {
 
     fn unpack_block(&self, runs: &[Run], first: u64, unit: u64) -> Result<Vec<u8>> {
         // Quantos clusters do bloco existem mesmo: nenhum são zeros, todos é sem compressão.
-        let (mut start, mut stored) = (0, 0);
+        let (mut start, mut stored) = (0u64, 0u64);
         for r in runs {
-            let (from, to) = (first.max(start), (first + unit).min(start + r.clusters));
+            let end = start.checked_add(r.clusters).ok_or(Trouble::Damaged)?;
+            let (from, to) = (first.max(start), first.checked_add(unit).ok_or(Trouble::Damaged)?.min(end));
             if to > from && r.at.is_some() {
                 stored += to - from;
             }
-            start += r.clusters;
+            start = end;
         }
         let size = (unit * self.cluster) as usize;
         if stored == 0 {
             return Ok(vec![0; size]);
         }
         let mut raw = vec![0; (stored * self.cluster) as usize];
-        self.read_runs(runs, first * self.cluster, &mut raw)?;
+        self.read_runs(runs, first.checked_mul(self.cluster).ok_or(Trouble::Damaged)?, &mut raw)?;
         if stored == unit { Ok(raw) } else { unpack(&raw, size) }
     }
 }
@@ -490,7 +495,7 @@ fn pieces(b: &[u8]) -> Result<Vec<Piece>> {
             let runs = runs(a.get(start..).ok_or(Trouble::Damaged)?)?;
             // Os tamanhos só valem no primeiro pedaço.
             let (size, filled) = if first == 0 { (u64_at(a, 48)?, u64_at(a, 56)?) } else { (0, 0) };
-            let unit = match (state & 0xff, a[34]) {
+            let unit = match (state & 0xff, bytes(a, 34, 1)?[0]) {
                 (0, _) => 0,
                 (1, n @ 1..=8) => 1 << n,
                 _ => return Err(Trouble::Unsupported),
@@ -513,7 +518,7 @@ fn join(mut all: Vec<Piece>) -> Result<Vec<Part>> {
             (Some(l), Kind::Runs { runs: more, .. }) => {
                 let Kind::Runs { runs, .. } = &mut l.stream.kind else { return Err(Trouble::Damaged) };
                 // Um pedaço que faltasse deixaria o arquivo trocado sem ninguém perceber.
-                if runs.iter().map(|r| r.clusters).sum::<u64>() != p.first {
+                if runs.iter().try_fold(0u64, |sum, r| sum.checked_add(r.clusters)) != Some(p.first) {
                     return Err(Trouble::Damaged);
                 }
                 runs.extend(more);
