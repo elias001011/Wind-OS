@@ -48,7 +48,12 @@ def rodar(comando, pode_pular=True):
         saida = p.communicate(timeout=ESPERA if pode_pular else None)[0]
     except subprocess.TimeoutExpired:
         os.killpg(p.pid, signal.SIGTERM)
-        saida = p.communicate()[0] + "\ndemorou demais"
+        try:
+            saida = p.communicate(timeout=10)[0]
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            saida = p.communicate()[0]
+        saida += "\ndemorou demais"
     with trava:
         processo = None
         if parar:
@@ -77,7 +82,9 @@ def trabalhar(pasta):
         (pasta / lugar / "partial").mkdir(parents=True)
     if not rodar([*apt, "update"])[0]:
         return fase("sem")
-    _, politica = rodar(["apt-cache", *apt[3:-1], "policy", "windos-instalador"])
+    certo, politica = rodar(["apt-cache", *apt[3:-1], "policy", "windos-instalador"])
+    if not certo:
+        return fase("sem")
     nova = re.search(r"Candidate: (\S+)", politica)
     if not nova or subprocess.run(["dpkg", "--compare-versions", nova[1], "gt", agora["versao"]]).returncode:
         return fase("em-dia")

@@ -120,17 +120,10 @@ def ha_rede():
         return False
 
 
-def so_baixa(sessao):
-    """Se o que roda agora ainda está baixando. O que já instala nunca é interrompido."""
-    nomes = set()
-    for f in Path("/proc").glob("[0-9]*/stat"):
-        try:
-            nome, _, resto = f.read_text().partition("(")[2].rpartition(")")
-        except OSError:
-            continue
-        if int(resto.split()[3]) == sessao:
-            nomes.add(nome)
-    return bool(nomes & {"http", "https", "flatpak"}) or not nomes & {"apt-get", "dpkg"}
+def so_baixa(comando):
+    """Só interrompa comandos cuja própria finalidade garante que não executam dpkg."""
+    return bool(comando and comando[0] == "apt-get" and
+                ("--download-only" in comando or comando[-1] == "update"))
 
 
 def da_rede(raiz, pt, ingles, de, ate, *comando):
@@ -145,7 +138,9 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
     olho = selectors.DefaultSelector()
     olho.register(p.stdout, selectors.EVENT_READ)
     saida, resto, total, ultimo = [], b"", "", ""
-    andou = boa = time.monotonic()
+    andou = boa = sondou = time.monotonic()
+    pode_parar = so_baixa(comando)
+    interrompido = False
     parar = False
     while True:
         if olho.select(0.5):
@@ -157,6 +152,7 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
                 if m := re.match(r"dlstatus:\d+:([\d.]+):", linha):
                     if m[1] != ultimo:
                         ultimo, andou = m[1], time.monotonic()
+                        boa = andou
                         parte = min(float(m[1]), 100)
                         dizer(f"{pt}, {parte:.0f}%" + (f" de {total}" if total else ""), f"{ingles}, {parte:.0f}%" + (f" of {total}" if total else ""),
                               de + (ate - de) * parte / 100, pular=True)
@@ -166,23 +162,32 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
                     total = m[1].replace(",", "")
         if not parar:
             # Só pergunta pela rede quando nada anda há um tempo.
-            if time.monotonic() - andou > 10:
-                andou = time.monotonic()
+            agora = time.monotonic()
+            if agora - max(andou, sondou) > 10:
+                sondou = agora
                 if ha_rede():
                     boa = time.monotonic()
-            else:
-                boa = max(boa, andou)
             parar = (PASTA / "pular").exists() or time.monotonic() - boa > CAIU
-        if parar and so_baixa(p.pid):
+        if parar and pode_parar:
             warning(f"windos: parei de baixar: {pt}")
-            os.killpg(p.pid, signal.SIGTERM)
+            interrompido = True
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
             break
     olho.close()
     p.stdout.close()
-    r = p.wait()
+    try:
+        r = p.wait(timeout=10 if interrompido else None)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        r = p.wait()
     dizer(pt, ingles, de)
     texto = "\n".join(saida)
     debug(f"windos: {' '.join(comando[-3:])}: {r}: {texto[-600:]}")
+    if interrompido:
+        raise SemRede
     if r:
         if parar or not ha_rede():
             raise SemRede
@@ -199,7 +204,7 @@ def do_apt(raiz, baixando, instalando, de, ate, *pedido):
 
 def ler_fontes(raiz):
     pt, ingles = "Procurando as versões mais recentes", "Looking for the latest versions"
-    comando = ["apt-get", "-q", *APT[5:], "update"]
+    comando = ["apt-get", "-q", *APT[3:], "-o", "APT::Update::Error-Mode=any", "update"]
 
     def ler():
         da_rede(raiz, pt, ingles, 0.4, 0.42, *comando)

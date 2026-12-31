@@ -131,7 +131,8 @@ mv "$W/tmp/uic" "$W/etc/initramfs-tools/update-initramfs.conf"
 # quem só testa não carrega nenhum deles.
 passo "Pacotes a mais"
 mkdir -p "$t/iso/pacotes"
-mapfile -t extras < <(dentro "$W" windos-aplicativos pacotes)
+dentro "$W" windos-aplicativos pacotes > "$t/extras"
+mapfile -t extras < "$t/extras"
 mkdir -p "$W/tmp/vazia/partial"
 # Os que vêm da página do próprio projeto, já conferidos com a soma que ela publica.
 mkdir "$W/tmp/soltos"
@@ -242,10 +243,11 @@ printf '1-sistema.squashfs\n2-wind.squashfs\n3-vivo.squashfs\n' > "$t/iso/live/f
 
 passo "ISO"
 saida="$dist/wind-os-$versao-$data-amd64.iso"
-xorriso -as mkisofs -quiet -iso-level 3 -r -J -joliet-long -V WINDOS -o "$saida" \
+xorriso -as mkisofs -quiet -iso-level 3 -r -J -joliet-long -V WINDOS -o "$saida.part" \
     --grub2-mbr "$t/boot_hybrid.img" -partition_offset 16 --mbr-force-bootable \
     -append_partition 2 0xef "$t/efi.img" -appended_part_as_gpt \
     -c boot/boot.cat -b boot/grub/i386-pc/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table --grub2-boot-info \
     -eltorito-alt-boot -e '--interval:appended_partition_2:all::' -no-emul-boot "$t/iso"
+mv -f -- "$saida.part" "$saida"
 passo "Pronto"
 du -h --apparent-size "$t"/iso/live/* "$saida"

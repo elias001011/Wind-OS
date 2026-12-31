@@ -44,7 +44,7 @@ Rectangle {
         anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 4 }
         implicitHeight: 36
         text: p.en ? "Continue without downloading" : "Seguir sem baixar"
-        onClicked: { p.pulou = true; Ajudante.pedir("/pular", { sim: 1 }, function () {}) }
+        onClicked: { p.pulou = true; Ajudante.pedir("/pular", { sim: 1 }, function (r) { if (!r || !r.certo) p.pulou = false }) }
     }
     Botao {
         id: alternar

@@ -38,18 +38,46 @@ def rodar(*comando, limite=30, entrada=None):
 
 def campos(linha):
     """Uma linha do "nmcli -t", que escapa os dois-pontos com barra."""
-    return [re.sub(r"\\(.)", r"\1", c) for c in re.split(r"(?<!\\):", linha)]
+    itens, atual, escape = [], [], False
+    for c in linha:
+        if escape:
+            atual.append(c)
+            escape = False
+        elif c == "\\":
+            escape = True
+        elif c == ":":
+            itens.append("".join(atual))
+            atual = []
+        else:
+            atual.append(c)
+    itens.append("".join(atual))
+    return itens
+
+
+def conexoes():
+    r = rodar("nmcli", "-t", "-f", "UUID,NAME,TYPE", "connection", "show")
+    if r.returncode:
+        return None
+    return {c[0]: c[1] for l in r.stdout.splitlines() if len(c := campos(l)) == 3 and c[2] in ("802-11-wireless", "wifi")}
 
 
 def redes(_):
-    salvas = {campos(l)[0] for l in rodar("nmcli", "-t", "-f", "NAME,TYPE", "connection").stdout.splitlines() if "wireless" in l}
+    salvas = set((conexoes() or {}).values())
     lista = {}
     for l in rodar("nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device").stdout.splitlines():
-        _, tipo, estado = campos(l)[:3]
+        c = campos(l)
+        if len(c) != 3:
+            continue
+        _, tipo, estado = c
         if tipo == "ethernet" and estado == "connected":
             lista[""] = {"nome": "", "cabo": True, "usando": True, "trancada": False, "salva": True, "sinal": 100}
     for l in rodar("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list").stdout.splitlines():
-        usando, nome, sinal, tranca = campos(l)[:4]
+        c = campos(l)
+        if len(c) != 4:
+            continue
+        usando, nome, sinal, tranca = c
+        if sinal and not sinal.isdecimal():
+            continue
         r = {"nome": nome, "cabo": False, "usando": usando == "*", "trancada": tranca not in ("", "--"), "salva": nome in salvas, "sinal": int(sinal or 0)}
         # A mesma rede aparece uma vez por antena: fica a que está em uso ou a mais forte.
         if nome and (nome not in lista or r["usando"] or (not lista[nome]["usando"] and r["sinal"] > lista[nome]["sinal"])):
@@ -68,14 +96,18 @@ def internet(_):
 
 def conectar(d):
     rede, senha = str(d.get("rede", "")), str(d.get("senha", ""))
-    if not rede or rede.startswith("-"):
+    if not rede or rede.startswith("-") or any(c in senha + rede for c in "\0\r\n"):
         return {"certo": False}
     if not senha:
         return {"certo": rodar("nmcli", "device", "wifi", "connect", rede, limite=60).returncode == 0}
     # A senha vai pela entrada, e não na linha de comando, que qualquer programa consegue ler.
+    antes = conexoes()
     r = rodar("nmcli", "--ask", "device", "wifi", "connect", rede, limite=60, entrada=senha + "\n")
-    if r.returncode:
-        rodar("nmcli", "connection", "delete", "id", rede)
+    if r.returncode and antes is not None:
+        # Só remove uma conexão nova criada pela tentativa, nunca o perfil que já existia.
+        for uuid, nome in (conexoes() or {}).items():
+            if uuid not in antes and nome == rede and re.fullmatch(r"[0-9a-fA-F-]{36}", uuid):
+                rodar("nmcli", "connection", "delete", "uuid", uuid)
     return {"certo": r.returncode == 0}
 
 
@@ -178,15 +210,20 @@ MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pul
 
 
 class Atendente(BaseHTTPRequestHandler):
+    timeout = 10
+
+    def autorizado(self, acoes):
+        return self.path in acoes and secrets.compare_digest(self.headers.get("X-Chave", ""), CHAVE)
+
     def responder(self, acoes, dados):
         acao = acoes.get(self.path)
-        if not acao or not secrets.compare_digest(self.headers.get("X-Chave", ""), CHAVE):
+        if not self.autorizado(acoes):
             self.send_error(403)
             return
         try:
             corpo = json.dumps(acao(dados)).encode()
         except Exception as e:  # noqa: BLE001 - a tela trata a falta de resposta; o motivo vai para o diário
-            print(f"{self.path}: {e!r}", flush=True)
+            print(f"{self.path}: {type(e).__name__}" if self.path in ("/conectar", "/rec/entrar") else f"{self.path}: {e!r}", flush=True)
             self.send_error(500)
             return
         self.send_response(200)
@@ -199,8 +236,20 @@ class Atendente(BaseHTTPRequestHandler):
         self.responder(LER, None)
 
     def do_POST(self):
-        n = int(self.headers.get("Content-Length", 0))
-        self.responder(MANDAR, json.loads(self.rfile.read(n)) if 0 < n < 10000 else {})
+        if not self.autorizado(MANDAR):
+            self.send_error(403)
+            return
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if not 0 < n < 10000:
+                raise ValueError("tamanho")
+            dados = json.loads(self.rfile.read(n))
+            if not isinstance(dados, dict):
+                raise ValueError("dados")
+        except (ValueError, OSError):
+            self.send_error(400)
+            return
+        self.responder(MANDAR, dados)
 
     def log_message(self, *_):
         pass

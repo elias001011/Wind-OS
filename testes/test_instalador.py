@@ -44,5 +44,13 @@ class MangoHud(unittest.TestCase):
             self.assertEqual(sistema.conferir_mangohud(Path('/teste'), ['MangoHud', 'Outro']), ['Outro'])
 
 
+class Rede(unittest.TestCase):
+    def test_interrompe_apenas_comandos_de_download(self):
+        self.assertTrue(sistema.so_baixa(["apt-get", "--download-only", "install", "foo"]))
+        self.assertTrue(sistema.so_baixa(["apt-get", "update"]))
+        self.assertFalse(sistema.so_baixa(["apt-get", "install", "foo"]))
+        self.assertFalse(sistema.so_baixa(["windos-aplicativos", "instalar", "foo"]))
+
+
 if __name__ == '__main__':
     unittest.main()
