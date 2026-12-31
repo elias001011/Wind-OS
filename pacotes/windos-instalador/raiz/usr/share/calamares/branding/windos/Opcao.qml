@@ -17,7 +17,15 @@ Cartao {
     height: cabeca + (temMais ? extra.height + 18 : 0)
     opacity: pode ? 1 : 0.6
     activeFocusOnTab: pode
-    Keys.onSpacePressed: escolher()
+    Accessible.role: Accessible.RadioButton
+    Accessible.name: titulo
+    Accessible.description: texto
+    Accessible.checkable: true
+    Accessible.checked: escolhido
+    Accessible.onPressAction: if (pode) escolher()
+    Keys.onSpacePressed: if (pode) escolher()
+    Keys.onReturnPressed: if (pode) escolher()
+    Keys.onEnterPressed: if (pode) escolher()
     border.width: escolhido || activeFocus ? 2 : 0
     border.color: escolhido ? Cores.claro : Cores.apagado
     MouseArea { anchors.fill: parent; enabled: o.pode; cursorShape: Qt.PointingHandCursor; onClicked: o.escolher() }

@@ -103,6 +103,8 @@ Pagina {
                         visible: !!p.disco
                         activeFocusOnTab: true
                         Keys.onSpacePressed: p.aberto = !p.aberto
+                        Keys.onReturnPressed: p.aberto = !p.aberto
+                        Keys.onEnterPressed: p.aberto = !p.aberto
                         Texto { id: det; x: 56; text: p.t("Detalhes técnicos", "Technical details"); color: parent.activeFocus ? Cores.texto : Cores.apagado; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                         Icone { nome: "chevron-down"; rotation: p.aberto ? 180 : 0; width: 16; cor: Cores.apagado; anchors { left: det.right; leftMargin: 6; verticalCenter: parent.verticalCenter } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.aberto = !p.aberto }

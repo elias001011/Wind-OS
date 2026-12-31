@@ -13,8 +13,16 @@ Item {
     signal clicado
     height: detalhe ? 62 : 54
     width: parent ? parent.width : 0
-    activeFocusOnTab: true
-    Keys.onSpacePressed: clicado()
+    activeFocusOnTab: enabled
+    Accessible.role: !marcavel ? Accessible.Button : um ? Accessible.RadioButton : Accessible.CheckBox
+    Accessible.name: titulo
+    Accessible.description: detalhe
+    Accessible.checkable: marcavel
+    Accessible.checked: marcavel && marcado
+    Accessible.onPressAction: if (enabled) clicado()
+    Keys.onSpacePressed: if (enabled) clicado()
+    Keys.onReturnPressed: if (enabled) clicado()
+    Keys.onEnterPressed: if (enabled) clicado()
     Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 14; color: Cores.alto; opacity: area.containsMouse ? 0.6 : 0 }
     Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 14; color: "transparent"; border.width: l.activeFocus ? 2 : 0; border.color: Cores.apagado }
     Icone { id: ic; nome: l.icone; visible: l.icone; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 20; cor: Cores.apagado }

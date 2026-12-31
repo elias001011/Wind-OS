@@ -64,6 +64,8 @@ Pagina {
         escolhido: p.perfil === (completa ? "completa" : "essencial")
         activeFocusOnTab: true
         Keys.onSpacePressed: p.usar(completa)
+        Keys.onReturnPressed: p.usar(completa)
+        Keys.onEnterPressed: p.usar(completa)
         Column {
             x: 20
             anchors.verticalCenter: parent.verticalCenter
@@ -83,6 +85,8 @@ Pagina {
         height: 60
         activeFocusOnTab: true
         Keys.onSpacePressed: p.trocar(modelData.id)
+        Keys.onReturnPressed: p.trocar(modelData.id)
+        Keys.onEnterPressed: p.trocar(modelData.id)
         onActiveFocusChanged: if (activeFocus) rolo.mostrar(this)
         border.width: activeFocus ? 2 : 0
         border.color: Cores.apagado
