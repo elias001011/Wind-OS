@@ -109,7 +109,7 @@ pub struct Found {
 impl Found {
     fn new(mut accounts: Vec<Account>, sleeping: bool) -> Result<Found, Problem> {
         accounts.retain(|a| !a.folders.is_empty() || !a.browsers.is_empty());
-        accounts.sort_by_key(|a| std::cmp::Reverse(a.folders.iter().map(|f| f.total.bytes).sum::<u64>()));
+        accounts.sort_by_key(|a| std::cmp::Reverse(a.folders.iter().map(|f| f.total.bytes).fold(0u64, u64::saturating_add)));
         if accounts.is_empty() { Err(Problem::Nobody) } else { Ok(Found { accounts, sleeping }) }
     }
 

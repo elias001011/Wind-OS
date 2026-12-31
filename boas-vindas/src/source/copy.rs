@@ -184,6 +184,7 @@ fn wallpaper(v: &dyn Volume, file: &Id, pictures: &Path) -> Option<PathBuf> {
         _ => return None,
     };
     directory(pictures).ok()?;
+    if room(pictures) < b.len() as u64 { return None; }
     let name = pictures.join(format!("{}.{end}", wind_ui::i18n::tr("Papel de parede do Windows")));
     let (part, mut out) = temporary(pictures).ok()?;
     let result = (|| {
@@ -276,7 +277,7 @@ impl Work<'_> {
             to = other_name(&name, self.system, i);
         }
         let (part, out) = temporary(dir).map_err(|_| Why::Write)?;
-        let done = self.write(&mut *content, out, time, &e.name).and_then(|_| publish(&part, &to).map_err(|_| Why::Write));
+        let done = self.write(&mut *content, out, dir, time, &e.name).and_then(|_| publish(&part, &to).map_err(|_| Why::Write));
         let _ = fs::remove_file(&part);
         done.map(|_| self.report.files += 1)
     }
@@ -300,7 +301,7 @@ impl Work<'_> {
         Ok(true)
     }
 
-    fn write(&mut self, content: &mut dyn Content, mut out: File, time: SystemTime, name: &str) -> Result<(), Why> {
+    fn write(&mut self, content: &mut dyn Content, mut out: File, dir: &Path, time: SystemTime, name: &str) -> Result<(), Why> {
         let before = self.report.bytes;
         let (mut at, size) = (0, content.size());
         while at < size {
@@ -310,6 +311,11 @@ impl Work<'_> {
             }
             let read = content.read(at, &mut self.buffer).and_then(|n| if n == 0 { Err(Trouble::Damaged) } else { Ok(n) });
             let n = read.inspect_err(|_| self.report.bytes = before)?;
+            if self.buffer[..n].iter().any(|b| *b != 0) && room(dir) < n as u64 {
+                self.report.full = true;
+                self.report.bytes = before;
+                return Err(Why::Write);
+            }
             if let Err(e) = write_sparse(&mut out, &self.buffer[..n]) {
                 self.report.full = e.kind() == std::io::ErrorKind::StorageFull || e.raw_os_error() == Some(libc::EDQUOT);
                 self.report.bytes = before;
@@ -408,8 +414,15 @@ pub fn remember(partition: &str, choices: &[Choice]) {
     };
     let all = json!({"disco": partition, "escolhas": choices.iter().map(one).collect::<Vec<_>>()});
     let file = state_file();
-    let _ = file.parent().map(fs::create_dir_all);
-    let _ = fs::write(file, all.to_string());
+    if let Some(parent) = file.parent()
+        && directory(parent).is_ok()
+        && let Ok((part, mut out)) = temporary(parent)
+    {
+        if out.write_all(all.to_string().as_bytes()).and_then(|_| out.sync_all()).is_ok() {
+            let _ = fs::rename(&part, &file);
+        }
+        let _ = fs::remove_file(part);
+    }
 }
 
 pub fn forget() {

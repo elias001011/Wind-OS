@@ -649,3 +649,6 @@ msgstr "Skip the welcome setup"
 
 msgid "As cópias do sistema não incluem os seus arquivos pessoais. Guarde os arquivos importantes também em outro disco."
 msgstr "System snapshots do not include your personal files. Keep important files on another drive too."
+
+msgid "Cópia interrompida"
+msgstr "Copy interrupted"

@@ -244,7 +244,8 @@ fn bring(app: &Rc<App>, card: &Card, extra: &gtk::Box, b: Bring, ended: Rc<impl 
             }
         }
         if let (Some(j), Some(m)) = (saving, marks) {
-            save_favorites(&j, m);
+            if stop.load(Ordering::Relaxed) { j.end(tr("Cópia interrompida"), false); }
+            else { save_favorites(&j, m); }
         }
         ended();
     });

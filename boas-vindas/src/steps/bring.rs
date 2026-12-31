@@ -291,7 +291,11 @@ fn read(app: &Rc<App>, s: Source, asked: Option<(gtk::PasswordEntry, gtk::Label)
     let app = app.clone();
     glib::spawn_future_local(async move {
         let password = asked.as_ref().map(|(f, _)| f.text());
-        let disks = match disk::open(&s, password.as_deref()).await {
+        let opened = disk::open(&s, password.as_deref()).await;
+        // A análise dos arquivos demora; não deixa a senha no campo nem retém a cópia enquanto isso.
+        drop(password);
+        if let Some((field, _)) = &asked { field.set_text(""); }
+        let disks = match opened {
             Ok(d) => d,
             // Fechou o pedido de senha: continua onde estava, sem reclamar.
             Err(Refused::Password) => return app.allow_next(true),
