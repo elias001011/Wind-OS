@@ -164,7 +164,7 @@ pub fn remove(p: &Program) -> io::Result<()> {
     if p.id.is_empty() || p.folder().parent() != Some(&library::root().join("programas")) {
         return Err(io::Error::other("pasta inesperada"));
     }
-    fs::remove_dir_all(p.folder())
+    library::remove_tree(&p.folder())
 }
 
 #[cfg(test)]

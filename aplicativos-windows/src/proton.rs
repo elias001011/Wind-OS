@@ -286,7 +286,7 @@ fn unpack(file: &Path, to: &Path, finish: impl Fn(&Path) -> std::io::Result<()>)
     let result = if !done.success() {
         Err(tr("Não consegui abrir o que baixei. Confira se há espaço livre no disco.").into())
     } else if let [only] = &inner[..] && std::fs::symlink_metadata(only).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink()) {
-        finish(only).and_then(|_| if to.exists() { std::fs::remove_dir_all(to) } else { Ok(()) }).and_then(|_| std::fs::rename(only, to)).map_err(failed)
+        finish(only).and_then(|_| if to.exists() { library::remove_tree(to) } else { Ok(()) }).and_then(|_| std::fs::rename(only, to)).map_err(failed)
     } else {
         Err(tr("O pacote não é o que eu esperava.").into())
     };
@@ -424,7 +424,7 @@ pub fn discard(old: &Installed) -> Result<(), Failure> {
     if !crate::run::is_free(old) {
         return Err(tr("Um programa aberto está usando esta versão. Feche-o e tente de novo.").into());
     }
-    std::fs::remove_dir_all(&old.path).map_err(|e| e.to_string())?;
+    library::remove_tree(&old.path).map_err(|e| e.to_string())?;
     Settings::change(|s| {
         if s.pinned.get(&old.family) == Some(&old.version) {
             s.pinned.remove(&old.family);
@@ -440,7 +440,7 @@ pub fn clean(settings: &Settings) {
         for old in installed(f).into_iter().skip(1) {
             let ours = old.path.join(OURS).exists() && settings.pinned.get(&f) != Some(&old.version);
             if ours && crate::run::is_free(&old) && share::users(&old).is_empty() {
-                let _ = std::fs::remove_dir_all(&old.path);
+                let _ = library::remove_tree(&old.path);
             }
         }
     }

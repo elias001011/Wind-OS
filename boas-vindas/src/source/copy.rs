@@ -141,7 +141,7 @@ pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop
             if several {
                 dir.push(safe_name(&account.name));
             }
-            w.folder(id, &dir, &label(account, f, several), &f.skip);
+            w.folder(id, &dir, &label(account, f, several), &f.skip, 0);
         }
         if c.wallpaper && !w.over() && w.report.wallpaper.is_none() {
             w.report.wallpaper = account.wallpaper.as_ref().and_then(|i| wallpaper(volume, i, &to(Kind::Pictures)));
@@ -204,7 +204,8 @@ impl Work<'_> {
         self.report.missed.push(Missed { path, why });
     }
 
-    fn folder(&mut self, dir: &Id, to: &Path, label: &str, skip: &[Id]) {
+    fn folder(&mut self, dir: &Id, to: &Path, label: &str, skip: &[Id], depth: u16) {
+        if depth > 128 { return self.miss(format!("{label}/"), Why::Read); }
         if !self.seen.insert(dir.clone()) {
             return;
         }
@@ -236,7 +237,7 @@ impl Work<'_> {
                 }
             }
             if e.is_dir() {
-                self.folder(&e.id, &to.join(safe_name(&e.name)), &path, skip);
+                self.folder(&e.id, &to.join(safe_name(&e.name)), &path, skip, depth + 1);
             } else if let Err(why) = self.file(&e, to) {
                 // Parar no meio não é defeito do arquivo.
                 if !self.over() {

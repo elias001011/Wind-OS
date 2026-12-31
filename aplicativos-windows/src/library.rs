@@ -135,17 +135,57 @@ pub fn all() -> Vec<Program> {
     out
 }
 
+/// Remove só uma árvore não montada. Um bind mount pode estar no mesmo filesystem
+/// e ainda apontar para arquivos fora da pasta do programa.
+pub fn remove_tree(path: &Path) -> io::Result<()> {
+    if path.is_symlink() { return Err(io::Error::other("pasta inesperada")); }
+    let real = path.canonicalize()?;
+    let mounts = fs::read_to_string("/proc/self/mountinfo")?;
+    if mounted_within(&mounts, &real) != Some(false) {
+        return Err(io::Error::other("pasta contém um ponto de montagem ou não foi possível conferi-lo"));
+    }
+    fs::remove_dir_all(path)
+}
+
+fn mounted_within(mounts: &str, path: &Path) -> Option<bool> {
+    use std::os::unix::ffi::OsStringExt;
+    let mut found = false;
+    let mut any = false;
+    for line in mounts.lines() {
+        let (left, _) = line.split_once(" - ")?;
+        let raw = left.split_ascii_whitespace().nth(4)?.as_bytes();
+        let mut decoded = Vec::new();
+        let mut i = 0;
+        while i < raw.len() {
+            if raw[i] == b'\\' {
+                let n = raw.get(i + 1..i + 4)?;
+                if n.iter().any(|b| !(b'0'..=b'7').contains(b)) { return None; }
+                let value = (n[0]-b'0') as u16 * 64 + (n[1]-b'0') as u16 * 8 + (n[2]-b'0') as u16;
+                if value == 0 || value > 255 { return None; }
+                decoded.push(value as u8);
+                i += 4;
+            } else { decoded.push(raw[i]); i += 1; }
+        }
+        let target = PathBuf::from(std::ffi::OsString::from_vec(decoded));
+        if !target.is_absolute() { return None; }
+        any = true;
+        found |= target.starts_with(path);
+    }
+    any.then_some(found)
+}
+
 /// Apaga o que sobrou de uma instalação que parou no meio, como quando o computador desliga. Espera uma semana.
 pub fn tidy() {
     for d in fs::read_dir(root().join("programas")).into_iter().flatten().flatten() {
         let folder = d.path();
         let old = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|t| t.as_secs() > 7 * 24 * 3600);
         // O registro do Windows muda sempre que alguma coisa roda ali.
-        if !folder.join("programa.json").exists() && old(&folder) && {
+        if d.file_type().is_ok_and(|t| t.is_dir()) && folder.join(".windos-installing").is_file()
+            && !folder.join("programa.json").exists() && old(&folder) && {
             let registry = folder.join("prefixo/system.reg");
             !registry.exists() || old(&registry)
         } {
-            let _ = fs::remove_dir_all(&folder);
+            let _ = remove_tree(&folder);
         }
     }
 }
@@ -170,4 +210,18 @@ pub fn new_id(name: &str) -> String {
         n += 1;
     }
     id
+}
+
+#[cfg(test)]
+mod removal_tests {
+    use super::*;
+    #[test]
+    fn nested_bind_mounts_protect_other_files() {
+        let p = Path::new("/tmp/program folder");
+        let root = "1 0 8:1 / / rw - ext4 /dev/a rw";
+        let bind = "2 1 8:1 /source /tmp/program\\040folder/files rw - ext4 /dev/a rw";
+        assert_eq!(mounted_within(root, p), Some(false));
+        assert_eq!(mounted_within(&format!("{root}\n{bind}"), p), Some(true));
+        assert_eq!(mounted_within("broken", p), None);
+    }
 }

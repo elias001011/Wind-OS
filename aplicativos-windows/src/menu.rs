@@ -59,7 +59,7 @@ impl Shortcut {
         if let Some(i) = self.icon() {
             let _ = fs::remove_file(i);
         }
-        if valid_mark(&self.mark) { let _ = fs::remove_dir_all(opened(&self.mark)); }
+        if valid_mark(&self.mark) { let _ = library::remove_tree(&opened(&self.mark)); }
         fs::remove_file(self.path())
     }
 }
@@ -111,7 +111,7 @@ fn unplugged(file: &Path) -> bool {
 pub fn tidy() {
     for d in fs::read_dir(glib::user_cache_dir().join("windos-windows")).into_iter().flatten().flatten() {
         if d.file_name().to_str().and_then(|n| n.strip_prefix("ver-")).is_some_and(|pid| !Path::new("/proc").join(pid).exists()) {
-            let _ = fs::remove_dir_all(d.path());
+            let _ = library::remove_tree(&d.path());
         }
     }
     // O TryExec já o esconde na hora. O atalho espera um mês antes de ser apagado, para voltar se o arquivo só mudou de lugar.

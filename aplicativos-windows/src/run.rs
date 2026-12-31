@@ -251,6 +251,11 @@ pub fn wait(p: &Program, target: &str, args: &[OsString]) -> Result<ExitStatus, 
     let settings = Settings::load();
     let family = p.proton.unwrap_or(settings.proton);
     let proton = proton::current(family, &settings).or_else(|| proton::current(settings.proton, &settings)).ok_or(Trouble::NoProton)?;
+    if !p.folder().exists() {
+        fs::create_dir_all(p.folder().parent().ok_or_else(|| Trouble::Start(io::Error::other("pasta inesperada")))?).map_err(Trouble::Start)?;
+        fs::create_dir(p.folder()).map_err(Trouble::Start)?;
+        File::create(p.folder().join(".windos-installing")).map_err(Trouble::Start)?;
+    }
     fs::create_dir_all(p.prefix()).map_err(Trouble::Start)?;
     fs::create_dir_all(share::umu().join("var")).map_err(Trouble::Start)?;
     let _using = hold(&proton).map_err(Trouble::Start)?;
