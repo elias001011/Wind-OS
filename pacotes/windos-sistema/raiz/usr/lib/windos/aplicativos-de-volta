@@ -46,14 +46,18 @@ def main():
     for nome in list(faltam):
         # Os de fabricante precisam da fonte e da chave dele, que o catálogo sabe pôr.
         app = next((f"{n}:{o['tipo']}" for n, a in catalogo.items() for o in a["origens"] if o["tipo"] == "site" and nome in o.get("pacotes", [])), None)
+        ausente = False
         if app:
             deu = certo("/usr/bin/windos-aplicativos", "instalar", app)
         elif not subprocess.run(["apt-cache", "madison", "--", nome], capture_output=True, env=AMBIENTE).stdout:
             deu = False
+            ausente = True
             nao_ha.append(nome)
         else:
             deu = certo(*APT, "install", nome)
-        if deu or nome in nao_ha:
+        if deu:
+            nao_ha = [n for n in nao_ha if n != nome]
+        if deu or ausente:
             faltam.remove(nome)
             guardar(LISTA, faltam)
     guardar(FALTARAM, sorted(set(nao_ha)))

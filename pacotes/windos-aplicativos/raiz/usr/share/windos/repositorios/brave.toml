@@ -1,6 +1,8 @@
 # O repositório da própria Brave: https://brave.com/origin/linux/
 site = "brave.com"
 origem = "Brave Software"
+host = "brave-browser-apt-release.s3.brave.com"
+pacotes = ["brave-origin", "brave-keyring"]
 # Os nomes que o pacote brave-keyring espera encontrar. A chave é a de
 # https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg, igual à que ele traz.
 arquivo = "brave-browser-release"

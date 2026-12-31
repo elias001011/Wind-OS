@@ -18,8 +18,16 @@ jobs:
     timeout-minutes: 300
     steps:
       # Sem ações de terceiros: só o que já vem na máquina do GitHub e o contêiner do Debian.
-      - name: Baixar o código
-        run: git clone --branch main "https://github.com/$GITHUB_REPOSITORY" .
+      - name: Baixar o código da release escolhida
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          case "$RELEASE" in v[0-9]*) ;; *) echo "Informe uma tag de versão." >&2; exit 1 ;; esac
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git fetch --depth 1 origin "refs/tags/$RELEASE"
+          git checkout --detach FETCH_HEAD
+          test "$RELEASE" = "v$(cat VERSAO)"
       - name: Abrir espaço no disco
         run: |
           df -h /

@@ -41,17 +41,23 @@ mostrar() {
 }
 
 mudar() { # <ligar|desligar> <nome>
-    linha=$(lista | grep "^$2|" || true)
+    linha=$(lista | awk -F "|" -v nome="$2" '$1 == nome {print; exit}')
     [ -n "$linha" ] || { echo "Não existe o ajuste \"$2\". Os nomes:" >&2; mostrar >&2; exit 2; }
     [ -n "$raiz" ] || [ "$(id -u)" = 0 ] || { echo "Rode com sudo: sudo windos-ajustes $1 $2" >&2; exit 1; }
     resto="${linha#*|}"; vem="${resto%%|*}"; resto="${resto#*|}"
+    # Confere todos antes de mudar o primeiro, inclusive atalhos do administrador.
     for a in ${resto%%|*}; do
         destino="$raiz/etc/$a"
-        # Um arquivo de verdade aqui foi a pessoa que escreveu: não é nosso para apagar.
-        if [ -e "$destino" ] && [ ! -L "$destino" ]; then
+        if [ -L "$destino" ]; then
+            alvo=$(readlink "$destino")
+            case "$alvo" in /dev/null | "$guardados/$(basename "$a")") ;; *) echo "$destino não foi criado pela Wind." >&2; exit 1 ;; esac
+        elif [ -e "$destino" ]; then
             echo "$destino foi escrito por você. Tire-o de lá para usar este comando." >&2
             exit 1
         fi
+    done
+    for a in ${resto%%|*}; do
+        destino="$raiz/etc/$a"
         mkdir -p "$(dirname "$destino")"
         case "$1:$vem" in
         ligar:ligado | desligar:desligado) rm -f "$destino" ;;

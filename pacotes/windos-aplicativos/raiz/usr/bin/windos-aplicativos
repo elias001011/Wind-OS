@@ -63,20 +63,33 @@ def do_idioma(texto, idioma):
 # De onde vem de verdade.
 
 
+def origem_apt(app, cache):
+    """Confere cada pacote pedido, não apenas o primeiro da lista."""
+    esperada = ler_repositorio(app["repositorio"]) if "repositorio" in app else None
+    certa = esperada["origem"] if esperada else "Debian"
+    for p in app["apt"]:
+        if p not in cache or not cache[p].candidate:
+            return f"não encontrado: {p}"
+        origens = [o for o in cache[p].candidate.origins if o.archive != "now"]
+        if not origens:
+            return f"nenhum repositório oferece {p}"
+        # A mesma versão também pode existir numa fonte de outro fabricante.
+        # O apt pode escolher essa fonte: não a apresente como se fosse a oficial.
+        if any(o.origin != certa or not o.trusted or
+               (esperada and esperada.get("host") and o.site != esperada["host"])
+               for o in origens):
+            achadas = ", ".join(sorted({o.origin or "(sem origem)" for o in origens}))
+            raise Erro(f"{p}: devia vir somente de {certa}, mas vem de {achadas}")
+    return None
+
+
 def do_apt(app, cache):
     """A origem, a versão e o tamanho do pacote principal, pelo que o repositório dele assina."""
     esperada = ler_repositorio(app["repositorio"]) if "repositorio" in app else None
     selo = {"tipo": "site", "selo": "Site oficial", "site": esperada["site"], "arquivo": esperada["arquivo"]} if esperada else {"tipo": "debian", "selo": "Debian"}
-    faltam = [p for p in app["apt"] if p not in cache or not cache[p].candidate]
-    if faltam:
-        return selo | {"disponivel": False, "motivo": "não encontrado: " + ", ".join(faltam)}
+    if motivo := origem_apt(app, cache):
+        return selo | {"disponivel": False, "motivo": motivo}
     versao = cache[app["apt"][0]].candidate
-    origens = {o.origin for o in versao.origins if o.origin and o.archive != "now"}
-    if not origens:
-        return selo | {"disponivel": False, "motivo": "nenhum repositório oferece"}
-    certa = esperada["origem"] if esperada else "Debian"
-    if certa not in origens:
-        raise Erro(f"{app['apt'][0]}: devia vir de {certa}, mas vem de {', '.join(sorted(origens))}")
     # O tamanho de verdade: com tudo o que ele traz junto e ainda não está no sistema.
     cache.clear()
     for p in app["apt"]:
@@ -154,6 +167,8 @@ def icone(nome, app):
 
 def do_flathub():
     """Todos os aplicativos do Flathub de uma vez: nome, versão e tamanhos."""
+    if not shutil.which("flatpak"):
+        return None
     r = subprocess.run(
         ["flatpak", "remote-ls", "--system", "--app", "--columns=application,version,download-size,installed-size", "flathub"],
         capture_output=True, text=True, env=os.environ | {"LC_ALL": "C.UTF-8"})
@@ -393,6 +408,10 @@ def acertar(arquivo, linhas):
 def instalar(escolhas, catalogo, pendrive=None, usuario=None):
     apt = ["apt-get", "-q"]
     if pendrive:
+        if any(o == "flathub" or not catalogo[n].get("offline") for n, o in escolhas.items()):
+            raise Erro("Só os aplicativos disponíveis no pendrive podem ser instalados sem internet.")
+        if not re.fullmatch(r"/[A-Za-z0-9_./-]+", pendrive) or not Path(pendrive).is_dir():
+            raise Erro("Pasta de pacotes inválida.")
         # Só para esta vez: a lista de fontes do sistema não muda.
         lista = Path("/run/windos-pendrive.list")
         lista.write_text(f"deb [trusted=yes] file:{pendrive} ./\n")
@@ -432,13 +451,16 @@ def instalar(escolhas, catalogo, pendrive=None, usuario=None):
             if pendrive:
                 raise
     if not pendrive:
-        externos = [a for a in escolhidos_apt.values() if "repositorio" in a and ler_repositorio(a["repositorio"]).get("host")]
-        if externos:
+        diretos = [a for a in escolhidos_apt.values() if "github" not in a]
+        if diretos:
             import apt as apt_module
             cache = apt_module.Cache()
-            for a in externos:
-                if not do_apt(a, cache)["disponivel"]:
-                    raise Erro(f"{a['nome']}: fonte oficial indisponível")
+            if any(origem_apt(a, cache) for a in diretos):
+                rodar(*apt, "update")
+                cache = apt_module.Cache()
+            for a in diretos:
+                if motivo := origem_apt(a, cache):
+                    raise Erro(f"{a['nome']}: {motivo}")
         # Do projeto, sem repositório: o arquivo baixado e conferido entra pelo apt, com o que ele precisa.
         for nome in [n for n, a in escolhidos_apt.items() if "github" in a]:
             app = escolhidos_apt.pop(nome)
