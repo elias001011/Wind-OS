@@ -10,6 +10,15 @@ pub fn weather() -> (bool, String) {
     (!style.is_empty() && style != "nao", config::text("clima", "cidade").unwrap_or_default())
 }
 
+/// Na primeira escolha de cidade fica compacto; quem já escolheu o quadro
+/// não perde o estilo ao trocar de cidade.
+pub fn weather_style() -> &'static str {
+    match config::text("clima", "estilo").as_deref() {
+        Some("quadro") => "quadro",
+        _ => "compacto",
+    }
+}
+
 /// Grava e pede à Wind que leia de novo.
 pub fn save(all: &[(&str, &str, &str)]) {
     all.iter().for_each(|(group, key, value)| config::save(group, key, value));

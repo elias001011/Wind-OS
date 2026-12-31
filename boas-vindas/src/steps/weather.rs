@@ -92,7 +92,7 @@ fn list(app: &Rc<App>, results: &gtk::Box, all: Option<Vec<City>>) {
         b.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else { return };
             app.save(&[
-                ("clima", "estilo", "quadro"),
+                ("clima", "estilo", prefs::weather_style()),
                 ("clima", "cidade", &c.name),
                 ("clima", "latitude", &c.lat.to_string()),
                 ("clima", "longitude", &c.lon.to_string()),
