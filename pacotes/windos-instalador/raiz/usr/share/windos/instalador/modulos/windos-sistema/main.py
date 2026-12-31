@@ -284,6 +284,27 @@ def da_internet(raiz, catalogo):
     return [f for f in faltou if f and f != NOVAS]
 
 
+def conferir_mangohud(raiz, faltou):
+    """O retorno da instalação não é a confirmação de que os dois pacotes entraram."""
+    if "mangohud:debian" not in (gs.value("windos_online") or "").split():
+        return faltou
+
+    def instalado(pacote):
+        r = subprocess.run(["dpkg-query", f"--admindir={raiz}/var/lib/dpkg", "-W",
+                            "-f", "${db:Status-Status}", pacote], capture_output=True, text=True)
+        return r.returncode == 0 and r.stdout.strip() == "installed"
+
+    # O de 64 bits pode funcionar mesmo se faltar o das aplicações de 32 bits.
+    faltou = [n for n in faltou if n != "MangoHud"]
+    if not instalado("mangohud:amd64"):
+        warning("windos: MangoHud selecionado, mas o pacote amd64 não está instalado")
+        faltou.append("MangoHud")
+    elif not instalado("mangohud:i386"):
+        warning("windos: MangoHud selecionado, mas o suporte i386 não está instalado")
+        faltou.append({"pt": "MangoHud (suporte a 32 bits)", "en": "MangoHud (32-bit support)"})
+    return faltou
+
+
 def aplicativo(raiz, titulo, nome, pedido, de):
     pt, ingles = (titulo, titulo) if isinstance(titulo, str) else (titulo["pt"], titulo["en"])
     da_rede(raiz, f"Baixando e instalando {pt}", f"Downloading and installing {ingles}", de, de, "windos-aplicativos", "instalar", pedido)
@@ -419,6 +440,7 @@ def sistema():
 
     if gs.value("windos_rede"):
         faltou += da_internet(raiz, catalogo)
+    faltou = conferir_mangohud(raiz, faltou)
     # A tela do fim diz o que não entrou.
     gs.insert("windos_faltou", ", ".join(x if isinstance(x, str) else x["en" if ingles else "pt"] for x in faltou))
     dizer("Terminando", "Finishing", 0.9)
