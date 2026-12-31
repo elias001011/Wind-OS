@@ -776,7 +776,7 @@ checksum = "0d4a1f349e2ec5ca1ec3dcaa1baae4dac542a45b9d7ea1778f88ab1ed96e48c9"
 [[package]]
 name = "wind-ui"
 version = "0.1.0"
-source = "git+https://github.com/elias001011/Wind-DE?rev=c1785795661cb7df0e3466d4adbfbe0264271ccc#c1785795661cb7df0e3466d4adbfbe0264271ccc"
+source = "git+https://github.com/elias001011/Wind-DE?rev=0cd83dee9d4429a5836149f6b6ea7ab1168ce573#0cd83dee9d4429a5836149f6b6ea7ab1168ce573"
 dependencies = [
  "async-channel",
  "gtk4",
