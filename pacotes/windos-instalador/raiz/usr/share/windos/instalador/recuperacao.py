@@ -36,6 +36,11 @@ aberto = {}       # o sistema em que a pessoa já entrou com a senha
 erradas = []      # quando foram as últimas senhas erradas
 tarefa = {"andando": False, "oque": "", "passo": "", "feito": 0, "linhas": [], "erro": "", "pronto": ""}
 trava = threading.RLock()
+terminal_proc = None
+
+
+def terminal_aberto():
+    return terminal_proc is not None and terminal_proc.poll() is None
 
 
 def rodar(*comando, entrada=None):
@@ -183,7 +188,7 @@ def entrar(d):
     """A senha de quem administra o sistema instalado. Errando muito, espera cada vez mais."""
     uuid, senha = str(d.get("sistema", "")), str(d.get("senha", ""))
     with trava:
-        if tarefa["andando"]:
+        if tarefa["andando"] or terminal_aberto():
             return {"certo": False}
         if aberto:
             aberto.clear()
@@ -224,7 +229,7 @@ def entrar(d):
 
 def sair(_=None):
     with trava:
-        if tarefa["andando"]:
+        if tarefa["andando"] or terminal_aberto():
             return {"certo": False}
         aberto.clear()
         soltar()
@@ -267,12 +272,38 @@ def ler(caminho):
         return ""
 
 
+def cache_pessoal(relativo):
+    """Não deixe os atalhos de uma pessoa escolherem o usuário/arquivo a apagar."""
+    home = ALVO / "home"
+    if home.is_symlink():
+        return []
+    pastas = []
+    for pessoa in home.glob("*"):
+        try:
+            if pessoa.is_symlink() or not pessoa.is_dir():
+                continue
+            dono = pessoa.stat()
+            if dono.st_uid < 1000 or dono.st_uid == 65534:
+                continue
+            p = pessoa
+            for parte in Path(relativo).parts:
+                p = p / parte
+                if p.is_symlink() or not p.is_dir():
+                    break
+            else:
+                if p.stat().st_uid == dono.st_uid:
+                    pastas.append(p)
+        except OSError:
+            continue
+    return pastas
+
+
 def lixeiras():
-    return [p for p in (ALVO / "home").glob("*/.local/share/Trash") if p.is_dir() and not p.is_symlink()]
+    return cache_pessoal(".local/share/Trash")
 
 
 def miniaturas():
-    return [p for p in (ALVO / "home").glob("*/.cache/thumbnails") if p.is_dir() and not p.is_symlink()]
+    return cache_pessoal(".cache/thumbnails")
 
 
 def kernels_velhos():
@@ -352,7 +383,7 @@ def menu_de_ligar():
 
 def comecar(funcao, *dados, oque=""):
     with trava:
-        if tarefa["andando"]:
+        if tarefa["andando"] or terminal_aberto():
             return {"certo": False}
         tarefa.update(andando=True, oque=oque, passo="", feito=0, linhas=[], erro="", pronto="")
 
@@ -442,7 +473,9 @@ def limpar(d):
         for quais, pastas in (("lixeira", lixeiras()), ("miniaturas", miniaturas())):
             for pasta in pastas if quais in itens else []:
                 # Como o dono da pasta, e não como administrador: um atalho posto ali não leva a apagar o que não é dele.
-                dono = pasta.stat()
+                dono = (ALVO / "home" / pasta.relative_to(ALVO / "home").parts[0]).stat()
+                if dono.st_uid < 1000 or dono.st_uid == 65534:
+                    continue
                 subprocess.run(["chroot", f"--userspec={dono.st_uid}:{dono.st_gid}", str(ALVO), "find", "/" + str(pasta.relative_to(ALVO)), "-xdev", "-mindepth", "1", "-delete"],
                                capture_output=True, env=AMBIENTE)
         if "copias" in itens:
@@ -576,13 +609,14 @@ def reinstalar_sistema(_):
 
 def terminal(_):
     """Um terminal de administrador já dentro do sistema instalado."""
-    if tarefa["andando"]:
+    if tarefa["andando"] or terminal_aberto():
         return {"certo": False}
     preparar()
     tela = Path("/run/windos-instalador/tela").read_text().strip()
     ingles = os.environ.get("LANG", "").startswith("en")
     frase = "This is the installed system, as administrator. Type exit to go back." if ingles else "Este é o sistema instalado, como administrador. Digite exit para voltar."
-    subprocess.Popen(["foot", "--fullscreen", "--title=Terminal", "--font=monospace:size=12", "--override=pad=16x12", "chroot", str(ALVO), "/bin/bash", "-c", 'echo "$1"; echo; exec bash -l', "-", frase],
+    global terminal_proc
+    terminal_proc = subprocess.Popen(["foot", "--fullscreen", "--title=Terminal", "--font=monospace:size=12", "--override=pad=16x12", "chroot", str(ALVO), "/bin/bash", "-c", 'echo "$1"; echo; exec bash -l', "-", frase],
                      env=AMBIENTE | {"WAYLAND_DISPLAY": tela, "XDG_RUNTIME_DIR": "/run/windos-instalador", "TERM": "foot", "LC_ALL": "", "LANG": "en_US.UTF-8" if ingles else "pt_BR.UTF-8"})
     return {"certo": True}
 

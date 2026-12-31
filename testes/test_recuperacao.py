@@ -52,6 +52,22 @@ class Recuperacao(unittest.TestCase):
             self.assertEqual(recuperacao.entrar({'sistema':self.uuid, 'senha':'certa'}), {'certo': True})
             montar.assert_called_once_with(self.uuid)
 
+    def test_cache_nao_segue_atalho_intermediario(self):
+        home = self.raiz / "home/pessoa"
+        home.mkdir(parents=True)
+        elsewhere = self.raiz / "outro/share/Trash"
+        elsewhere.mkdir(parents=True)
+        (home / ".local").symlink_to(self.raiz / "outro", target_is_directory=True)
+        with patch.object(recuperacao, 'ALVO', self.raiz):
+            self.assertEqual(recuperacao.lixeiras(), [])
+
+    def test_terminal_aberto_bloqueia_troca(self):
+        with patch.object(recuperacao, 'terminal_aberto', return_value=True), patch.object(recuperacao, 'soltar') as soltar:
+            self.assertFalse(recuperacao.sair()['certo'])
+            self.assertFalse(recuperacao.entrar({'sistema':self.uuid, 'senha':'certa'})['certo'])
+            self.assertFalse(recuperacao.comecar(lambda: None)['certo'])
+            soltar.assert_not_called()
+
     def test_nao_desmonta_durante_operacao(self):
         recuperacao.tarefa['andando'] = True
         with patch.object(recuperacao, 'soltar') as soltar:

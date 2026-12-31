@@ -69,6 +69,17 @@ class DiscoProtegido(unittest.TestCase):
         with self.assertRaises(disco.Erro):
             self.verificar(self.bloco('part'))
 
+    def test_nao_formata_particao_com_geometria_antiga(self):
+        p = {"dev": "/dev/teste1", "inicio": 1024, "tamanho": 8192}
+        with patch.object(disco, 'rodar'), patch.object(disco, 'tabela', return_value={"partes": [p]}), patch.object(disco.Path, 'exists', return_value=True), patch.object(disco, 'geometria', return_value=(1024, 4096)):
+            with self.assertRaises(disco.Erro):
+                disco.parte_em('/dev/teste', 1024)
+
+    def test_soltar_falha_se_lsblk_falhar(self):
+        with patch.object(disco, 'rodar', return_value=subprocess.CompletedProcess([], 1, '', '')):
+            with self.assertRaises(disco.Erro):
+                disco.soltar('/dev/teste')
+
     def test_swapoff_precisa_ter_sucesso(self):
         b = self.bloco(filhos=[self.bloco('part', '/dev/teste1', '[SWAP]')])
         with patch.object(disco, 'rodar', return_value=subprocess.CompletedProcess([], 0, json.dumps({'blockdevices': [b]}), '')), \

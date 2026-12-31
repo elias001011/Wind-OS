@@ -3,6 +3,7 @@ import "."
 
 Text {
     property bool forte: false
+    textFormat: Text.PlainText
     color: Cores.texto
     font.family: Cores.letra
     font.pixelSize: 14

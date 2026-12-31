@@ -39,7 +39,7 @@ Pagina {
     function trocar(i) {
         qual = i
         lugar = null
-        escolher(d.lado.pode ? "lado" : d.vazio && d.cabe ? "apagar" : "")
+        escolher(d.lado.pode ? "lado" : "")
     }
     function escolher(m) {
         modo = m
@@ -280,11 +280,11 @@ Pagina {
             escolhido: p.modo === "apagar"
             titulo: p.d && p.d.vazio ? p.t("Usar o disco inteiro", "Use the whole disk") : p.t("Apagar tudo e instalar", "Erase everything and install")
             texto: !p.d ? "" : !p.d.cabe ? p.t("O Wind OS precisa de um disco de pelo menos 25 GB.", "Wind OS needs a disk of at least 25 GB.")
-                : p.d.vazio ? p.t("Nada é perdido: este disco está vazio.", "Nothing is lost: this disk is empty.")
+                : p.d.vazio ? p.t("Nenhuma partição reconhecida. Apaga todo o conteúdo deste disco.", "No recognized partition. Erases all contents of this disk.")
                 : p.d.windows ? p.t("Apaga o Windows e todos os arquivos deste disco.", "Erases Windows and every file on this disk.") : p.t("Apaga todos os arquivos deste disco.", "Erases every file on this disk.")
             onEscolher: p.escolher("apagar")
             Row {
-                visible: !!p.d && p.d.cabe && !p.d.vazio
+                visible: !!p.d && p.d.cabe
                 width: parent.width
                 spacing: 16
                 Icone { nome: "triangle-alert"; width: 20; cor: Cores.aviso }

@@ -270,7 +270,7 @@ def olhar():
             "dev": b["name"], "modelo": (b.get("model") or "").strip(), "tamanho": b["size"], "removivel": bool(b["rm"]) or b.get("tran") == "usb",
             "windows": any(p.get("windows") or p["bitlocker"] for p in partes),
             "linux": any(p["fs"] in ("ext4", "btrfs", "xfs", "crypto_luks") for p in partes),
-            "vazio": not partes and not b.get("fstype"), "cabe": b["size"] >= MINIMO,
+            "vazio": not partes and not filhos and not b.get("fstype"), "cabe": b["size"] >= MINIMO,
             "lado": ao_lado(t, partes, onde), "lugares": onde, "impede": impede(t), "efi": onde[0]["efi"] if onde else "",
             "bitlocker": any(p["bitlocker"] for p in partes), "marca": marca(b["name"], b["size"], t),
         })
@@ -315,7 +315,14 @@ def validar_alvo(disco):
 
 
 def soltar(disco):
-    linhas = json.loads(rodar("lsblk", "--json", "--paths", "--output", "NAME,MOUNTPOINTS", disco).stdout or '{"blockdevices": []}')
+    r = rodar("lsblk", "--json", "--paths", "--output", "NAME,MOUNTPOINTS", disco)
+    try:
+        linhas = json.loads(r.stdout)
+        b, = linhas["blockdevices"]
+        if r.returncode or b["name"] != disco:
+            raise ValueError(disco)
+    except (ValueError, KeyError, TypeError):
+        raise Erro("Não consegui conferir se o disco está em uso.", "Could not check whether the disk is in use.", disco)
     for b in linhas["blockdevices"]:
         for x in reversed(list(arvore(b))):
             for m in x.get("mountpoints") or []:
@@ -325,10 +332,19 @@ def soltar(disco):
                     exigir("Um programa ainda usa este disco. Feche tudo e tente de novo.", "A program is still using this disk. Close everything and try again.", "umount", m)
 
 
+def geometria(p):
+    # sysfs sempre expressa os setores em 512 bytes, mesmo em discos 4Kn.
+    sys = Path("/sys/class/block") / Path(p["dev"]).name
+    try:
+        return (int((sys / "start").read_text()) * 512, int((sys / "size").read_text()) * 512)
+    except (OSError, ValueError):
+        return None
+
+
 def parte_em(disco, inicio):
     rodar("udevadm", "settle", "--timeout=30")
-    for p in tabela(disco)["partes"]:
-        if p["inicio"] == inicio and Path(p["dev"]).exists():
+    for p in (tabela(disco) or {"partes": []})["partes"]:
+        if p["inicio"] == inicio and Path(p["dev"]).exists() and geometria(p) == (p["inicio"], p["tamanho"]):
             return p
     raise Erro("A partição nova não apareceu no disco.", "The new partition did not show up on the disk.", disco)
 
@@ -378,6 +394,7 @@ def diminuir(disco, particao, novo, avisar):
            "sfdisk", "--no-reread", "--wipe", "never", "--partno", numero(particao), disco, entrada=f",{novo // setor}\n")
     conferir_tabela(disco, antes, tamanhos={particao: novo})
     rodar("partprobe", disco)
+    parte_em(disco, p["inicio"])
     return p["inicio"] + novo
 
 
@@ -427,6 +444,8 @@ def abrir_lugar(disco, escolha, avisar):
 def preparar(escolha, avisar=lambda passo: None):
     """Faz o que a pessoa escolheu e devolve as partições no formato que os próximos passos do Calamares leem."""
     disco = escolha["disco"]
+    if escolha["modo"] not in ("apagar", "lugar", "lado"):
+        raise Erro("Modo de instalação inválido.", "Invalid installation mode.")
     avisar("conferir")
     validar_alvo(disco)
     conferir(disco, escolha["marca"])

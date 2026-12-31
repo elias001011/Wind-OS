@@ -16,7 +16,7 @@ Pagina {
     property string ambiente: "Wind"
     property string rede: ""
     property int swapManual: 0
-    readonly property bool perde: !!disco && (disco.modo === "apagar" ? !disco.vazio : !!disco.apaga)
+    readonly property bool perde: !!disco && (disco.modo === "apagar" || !!disco.apaga)
     function onLeave() { Global.insert("windos_trava", "") }
     // O módulo do Calamares não avisa a página ao abrir e não lê configuração (por isso o nome
     // deste arquivo é o do módulo). Quem avisa é a lista de mudanças, refeita a cada entrada.
