@@ -21,13 +21,13 @@ for m in /run/live/medium /run/shutdown/mounts/*; do
 done
 [ "${midia:-}" = sim ] || exit 0
 case " $(cat /proc/cmdline) " in
-    *" windos.idioma=en "*) aviso='Remove the USB drive, then press Enter to restart.' ;;
-    *) aviso='Retire o pendrive e pressione Enter para reiniciar.' ;;
+    *" windos.idioma=en "*) aviso='Remove the USB drive, then press a key to restart.' ;;
+    *) aviso='Retire o pendrive e pressione uma tecla para reiniciar.' ;;
 esac
 if command -v plymouth >/dev/null && plymouth --ping; then
-    plymouth message --text="$aviso"
+    plymouth display-message --text="$aviso"
     # O Plymouth já está na tela de desligamento. Não abra outra janela.
-    plymouth watch-keystroke --keys=0x0d >/dev/null
+    plymouth watch-keystroke >/dev/null
 else
     printf '\n\n%s\n' "$aviso" > /dev/console
     read -r _ < /dev/console
