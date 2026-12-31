@@ -205,7 +205,7 @@ def pular(_):
     return {"certo": True}
 
 
-LER = {"/passo": passo, "/comandos": lambda _: {"texto": registro.ler()}, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER
+LER = {"/passo": passo, "/comandos": lambda _: {"texto": registro.ler_comandos()}, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER
 MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR
 
 

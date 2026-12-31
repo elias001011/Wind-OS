@@ -50,6 +50,21 @@ class Registro(unittest.TestCase):
             registro.comando('apt-get', 'update')
         self.assertEqual(segredo.read_text(), 'secreto')
 
+    def test_native_command_headers_are_bounded_and_never_show_arguments(self):
+        log = """2026-12-31 - 03:48:34 [6]:     .. Running QList("rsync", "--secret", "private")
+2026-12-31 - 03:48:34 [6]:     .. Running QList("chpasswd", "fake-password")
+2026-12-31 - 03:48:35 [6]:     .. Running QList("mount", "private-path")
+raw log fake-password
+"""
+        visible = registro.comandos_nativos(log)
+        self.assertIn("Calamares: $ rsync", visible)
+        self.assertIn("Calamares: $ mount", visible)
+        self.assertNotIn("private", visible)
+        self.assertNotIn("fake-password", visible)
+        self.assertNotIn("chpasswd", visible)
+        many = "\n".join(f"2026-12-31 - 03:48:{i%60:02d} [6]:     .. Running QList(\"rsync\", \"arg\")" for i in range(200))
+        self.assertLessEqual(len(registro.comandos_nativos(many).splitlines()), 100)
+
 
 if __name__ == '__main__':
     unittest.main()
