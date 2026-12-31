@@ -69,19 +69,24 @@ pub fn opened(mark: &str) -> PathBuf {
     glib::user_cache_dir().join("windos-windows/abertos").join(mark)
 }
 
-/// Tamanho e começo do arquivo: basta para saber que é o mesmo depois de mudar de lugar.
+/// Tamanho e SHA-256 do arquivo inteiro: uma parte igual não prova que o programa é o mesmo.
 pub fn mark(file: &Path) -> io::Result<String> {
-    let f = fs::File::open(file)?;
+    let mut f = fs::File::open(file)?;
     let size = f.metadata()?.len();
-    let mut start = Vec::new();
-    f.take(1 << 20).read_to_end(&mut start)?;
-    let sum = glib::compute_checksum_for_data(glib::ChecksumType::Sha256, &start).unwrap_or_default();
-    Ok(format!("{size}-{}", &sum[..sum.len().min(32)]))
+    let mut sum = glib::Checksum::new(glib::ChecksumType::Sha256).ok_or_else(|| io::Error::other("SHA-256 indisponível"))?;
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buffer)?;
+        if n == 0 { break; }
+        sum.update(&buffer[..n]);
+    }
+    Ok(format!("{size}-{}", sum.string().ok_or_else(|| io::Error::other("SHA-256 indisponível"))?))
+
 }
 
 fn valid_mark(mark: &str) -> bool {
     mark.split_once('-').is_some_and(|(size, hash)| !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit())
-        && hash.len() == 32 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+        && matches!(hash.len(), 32 | 64) && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 pub fn all() -> Vec<Shortcut> {

@@ -36,16 +36,28 @@ fn c(text: &OsStr) -> CString {
 
 /// Como abrir um arquivo que a pessoa já liberou: "janela", "terminal" ou "aberto", quando ele já ficou aberto uma vez.
 pub fn allowed(file: &Path) -> Option<String> {
-    let mut d = [0u8; 16];
-    // Seguro: os textos terminam em zero e o tamanho é o do espaço.
+    let mut d = [0u8; 128];
     let n = unsafe { libc::getxattr(c(file.as_os_str()).as_ptr(), c(MARK.as_ref()).as_ptr(), d.as_mut_ptr().cast(), d.len()) };
-    (n > 0).then(|| String::from_utf8_lossy(&d[..n as usize]).into_owned())
+    if n <= 0 { return None; }
+    let text = String::from_utf8_lossy(&d[..n as usize]);
+    let (mode, digest) = text.split_once(':').unwrap_or((&text, ""));
+    if !matches!(mode, "janela" | "terminal" | "aberto") { return None; }
+    if elf::read(file).is_some_and(|i| i.kind == Kind::Script)
+        && menu::mark(file).ok().as_deref() != Some(digest) { return None; }
+    Some(mode.into())
 }
 
 fn remember(file: &Path, v: &str) {
-    // Um disco que não guarda isto só faz a pergunta voltar.
-    unsafe { libc::setxattr(c(file.as_os_str()).as_ptr(), c(MARK.as_ref()).as_ptr(), v.as_ptr().cast(), v.len(), 0) };
+    // Scripts alterados pedem autorização novamente. Um disco que não guarda isto só faz a pergunta voltar.
+    let value = if elf::read(file).is_some_and(|i| i.kind == Kind::Script) {
+        let Ok(mark) = menu::mark(file) else { return };
+        // Não aproveita a execução de uma versão antiga para autorizar uma nova.
+        if v == "aberto" && allowed(file).is_none() { return; }
+        format!("{v}:{mark}")
+    } else { v.into() };
+    unsafe { libc::setxattr(c(file.as_os_str()).as_ptr(), c(MARK.as_ref()).as_ptr(), value.as_ptr().cast(), value.len(), 0) };
 }
+
 
 pub fn executable(file: &Path) -> bool {
     unsafe { libc::access(c(file.as_os_str()).as_ptr(), libc::X_OK) == 0 }
@@ -218,7 +230,7 @@ fn unpacked(file: &Path, info: &Info) -> Result<PathBuf, String> {
         return Ok(to);
     }
     let new = to.with_extension("novo");
-    let _ = fs::remove_dir_all(&new);
+    let _ = crate::library::remove_tree(&new);
     fs::create_dir_all(to.parent().unwrap_or(&to)).map_err(|e| e.to_string())?;
     let done = Command::new("unsquashfs")
         .args(["-quiet", "-no-progress", "-no-xattrs", "-offset", &info.offset.to_string(), "-dest"])
@@ -227,7 +239,7 @@ fn unpacked(file: &Path, info: &Info) -> Result<PathBuf, String> {
         .stdout(Stdio::null())
         .status();
     if !done.is_ok_and(|s| s.success()) || !new.join("AppRun").exists() {
-        let _ = fs::remove_dir_all(&new);
+        let _ = crate::library::remove_tree(&new);
         return Err(tr("Este AppImage é antigo e não consegui abri-lo. Veja se há uma versão mais nova, ou na loja.").into());
     }
     fs::rename(&new, &to).map_err(|e| e.to_string())?;
