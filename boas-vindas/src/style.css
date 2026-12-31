@@ -5,7 +5,6 @@
 .set-note { margin: 10px 0 0; }
 .set-note.flat { margin: 0; }
 .warn { color: var(--w-alert); }
-.set-buttons { margin: 18px 18px 0; }
 
 /* Linhas mais juntas que as das Configurações: aqui tudo tem que caber sem rolar. */
 .set-row { min-height: 40px; padding: 8px 18px 8px 20px; }
