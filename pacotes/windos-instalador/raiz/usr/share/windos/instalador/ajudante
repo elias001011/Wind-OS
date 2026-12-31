@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import disco  # noqa: E402
 import novidade  # noqa: E402
 import recuperacao  # noqa: E402
+import registro  # noqa: E402
 
 PASTA = Path("/run/windos-instalador")
 ESTADO = PASTA / "estado.json"
@@ -172,7 +173,7 @@ def pular(_):
     return {"certo": True}
 
 
-LER = {"/passo": passo, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
+LER = {"/passo": passo, "/comandos": lambda _: {"texto": registro.ler()}, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
 MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR | recuperacao.MANDAR
 
 

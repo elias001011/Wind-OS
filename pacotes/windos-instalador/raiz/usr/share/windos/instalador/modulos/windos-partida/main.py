@@ -1,7 +1,11 @@
 """O GRUB. Com UEFI, a versão assinada, que liga com Secure Boot. Nunca troca o arquivo de partida de outro sistema."""
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import registro
 
 import libcalamares
 from libcalamares.utils import debug, target_env_process_output, warning
@@ -14,6 +18,7 @@ def pretty_name():
 
 
 def dentro(*comando):
+    registro.comando(*comando)
     debug("windos: " + " ".join(comando))
     target_env_process_output(["env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", *comando])
 

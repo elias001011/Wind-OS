@@ -7,8 +7,12 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import registro
 
 import libcalamares
 from libcalamares.utils import debug, target_env_process_output, warning
@@ -33,6 +37,7 @@ def dizer(pt, ingles, quanto, pular=False):
 
 def dentro(*comando):
     """Roda no sistema novo, sem perguntas."""
+    registro.comando(*comando)
     debug("windos: " + " ".join(comando))
     target_env_process_output(["env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", *comando])
 
@@ -131,6 +136,7 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
     if (PASTA / "pular").exists():
         raise SemRede
     dizer(pt, ingles, de, pular=True)
+    registro.comando(*comando)
     p = subprocess.Popen(["chroot", str(raiz), "env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", *comando],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     os.set_blocking(p.stdout.fileno(), False)

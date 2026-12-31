@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import registro
+
 MIB = 1 << 20
 GB = 10**9
 MINIMO = 25 * GB  # para o Wind OS
@@ -278,6 +280,7 @@ def conferir(disco, marca_vista):
 
 
 def exigir(pt, en, *comando, entrada=None, limite=600):
+    registro.comando(*comando)
     r = rodar(*comando, entrada=entrada, limite=limite)
     if r.returncode:
         raise Erro(pt, en, f"{' '.join(comando)}\n{(r.stdout + r.stderr).strip()[-1200:]}")
