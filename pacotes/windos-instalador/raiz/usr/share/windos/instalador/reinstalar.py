@@ -116,19 +116,66 @@ def contas(antigo, novo):
     nomes = {c[0] for c in pessoas}
     if not nomes:
         raise ValueError("não encontrei nenhuma conta no sistema antigo")
-    gravar("passwd", [c for c in ler(novo, "passwd") if c[0] not in nomes] + pessoas)
-    # A senha do administrador "root" também continua como estava (trancada, de fábrica).
-    antigas = {c[0]: c for c in ler(antigo, "shadow")}
-    gravar("shadow", [antigas.get(c[0], c) if c[0] == "root" else c for c in ler(novo, "shadow") if c[0] not in nomes] + [antigas[n] for n in antigas if n in nomes])
+    # Validate all account/group relationships before touching the staged root.
+    # A name from the old installation must never replace a new system account.
+    def indices(linhas, coluna, total):
+        por_nome, por_id = {}, {}
+        for c in linhas:
+            if len(c) != total or not c[coluna].isdecimal() or c[0] in por_nome or int(c[coluna]) in por_id:
+                raise ValueError("cadastro de contas ou grupos inválido")
+            por_nome[c[0]] = c
+            por_id[int(c[coluna])] = c[0]
+        return por_nome, por_id
+
+    pn, pi = indices(pessoas, 2, 7)
+    atuais, ids = indices(ler(novo, "passwd"), 2, 7)
+    for n, c in pn.items():
+        if n in atuais and (not gente(atuais[n][2]) or atuais[n][2] != c[2]):
+            raise ValueError("conflito de conta: " + n)
+        if int(c[2]) in ids and ids[int(c[2])] != n:
+            raise ValueError("conflito de UID: " + n)
+    vg, vi = indices(ler(antigo, "group"), 2, 4)
+    ng, ni = indices(ler(novo, "group"), 2, 4)
+    for n, c in pn.items():
+        if not c[3].isdecimal() or int(c[3]) not in vi:
+            raise ValueError("grupo principal ausente: " + n)
+        g = vi[int(c[3])]
+        if int(c[3]) in ni and ni[int(c[3])] != g:
+            raise ValueError("conflito de GID: " + g)
+        if g in ng and ng[g][2] != c[3]:
+            raise ValueError("grupo principal incompatível: " + g)
+        if g not in ng and not gente(c[3]):
+            raise ValueError("grupo principal de sistema ausente: " + g)
+    for g, c in vg.items():
+        if gente(c[2]) and ((g in ng and ng[g][2] != c[2]) or (int(c[2]) in ni and ni[int(c[2])] != g)):
+            raise ValueError("conflito de grupo: " + g)
+    antigas = {}
+    for c in ler(antigo, "shadow"):
+        if len(c) != 9 or c[0] in antigas:
+            raise ValueError("cadastro de senhas inválido")
+        antigas[c[0]] = c
+    if not nomes <= antigas.keys():
+        raise ValueError("conta sem registro de senha")
+    sombras = ler(novo, "shadow")
+    if any(len(c) != 9 for c in sombras):
+        raise ValueError("cadastro de senhas novo inválido")
+    grupos = {}
     for nome in ("group", "gshadow"):
         velhos, novos = ler(antigo, nome), ler(novo, nome)
-        dela = {c[0] for c in ler(antigo, "group") if gente(c[2])}
+        if any(len(c) != 4 for c in velhos + novos):
+            raise ValueError("cadastro de grupos inválido")
+        dela = {g for g, c in vg.items() if gente(c[2])}
         ja = {c[0] for c in novos}
-        dentro = {c[0]: [p for p in c[3].split(",") if p in nomes] for c in velhos if len(c) == 4}
+        dentro = {c[0]: [p for p in c[3].split(",") if p in nomes] for c in velhos}
         for c in novos:
             membros = [p for p in c[3].split(",") if p]
             c[3] = ",".join(membros + [p for p in dentro.get(c[0], []) if p not in membros])
-        gravar(nome, novos + [c for c in velhos if c[0] in dela and c[0] not in ja])
+        grupos[nome] = novos + [c for c in velhos if c[0] in dela and c[0] not in ja]
+    gravar("passwd", [c for c in atuais.values() if c[0] not in nomes] + pessoas)
+    # A senha do administrador "root" também continua como estava (trancada, de fábrica).
+    gravar("shadow", [antigas.get(c[0], c) if c[0] == "root" else c for c in sombras if c[0] not in nomes] + [antigas[n] for n in antigas if n in nomes])
+    for nome, linhas in grupos.items():
+        gravar(nome, linhas)
     for nome in ("subuid", "subgid"):
         if (novo / "etc" / nome).exists():
             gravar(nome, [c for c in ler(novo, nome) if c[0] not in nomes] + [c for c in ler(antigo, nome) if c[0] in nomes])
