@@ -12,6 +12,8 @@ Apps that come from the project's own page, like Zenify and LinuxToys, arrive as
 
 Applications are installed one by one, not tied together by a metapackage. You can uninstall any of them without taking the rest along.
 
+In Nemo, right-click a folder for **Open project in VS Code** and **Open project in terminal**. They use only installed programs and remember the folders explicitly opened in Wind’s Recent projects list. Nothing is searched for or downloaded automatically.
+
 ## Nothing in the background
 
 Out of the box, nothing searches, downloads or installs on its own: the apt, `fwupd`, `man-db` and `e2scrub` timers ship stopped, and the store ships with automatic updates off. `unattended-upgrades` and `snapd` don't come at all. All that remains is the weekly SSD trim (`fstrim`), the daily package-list copy and clock sync.

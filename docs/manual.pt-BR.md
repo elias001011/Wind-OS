@@ -12,6 +12,8 @@ Quem vem da página do próprio projeto, como o Zenify e o LinuxToys, entra pelo
 
 Os aplicativos são instalados um a um, e não por um pacote que os amarra. Dá para desinstalar qualquer um sem levar o resto.
 
+No Nemo, o botão direito de uma pasta tem **Abrir projeto no VS Code** e **Abrir projeto no terminal**. Eles usam apenas os programas instalados e guardam as últimas pastas abertas na lista Projetos recentes da Wind. Nada é procurado ou baixado automaticamente.
+
 ## Nada em segundo plano
 
 De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.
