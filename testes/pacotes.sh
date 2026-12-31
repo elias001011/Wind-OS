@@ -1,11 +1,16 @@
 #!/bin/bash
 # Confere os pacotes depois do instalar.sh. Roda como administrador dentro de um Debian Testing descartável:
 # ele remove e reinstala pacotes.
+[ "${WINDOS_TESTE_DESCARTAVEL:-}" = 1 ] && [ "$(id -u)" = 0 ] && systemd-detect-virt --quiet || {
+    echo "Este teste remove pacotes: use uma VM/contêiner descartável como root, com WINDOS_TESTE_DESCARTAVEL=1." >&2; exit 2
+}
 cd "$(dirname "$0")/.." || exit 1
+saida=$(mktemp)
+trap 'rm -f "$saida"' EXIT
 falhas=0
 certo() { # <o que> <comando...>
     local o="$1"; shift
-    if "$@" >/tmp/saida 2>&1; then echo "ok    $o"; else echo "FALHA $o"; sed 's/^/      /' /tmp/saida | head -5; falhas=$((falhas + 1)); fi
+    if "$@" >"$saida" 2>&1; then echo "ok    $o"; else echo "FALHA $o"; sed 's/^/      /' "$saida" | head -5; falhas=$((falhas + 1)); fi
 }
 errado() { local o="$1"; shift; certo "$o" bash -c '! "$@"' _ "$@"; }
 nome() { (. /etc/os-release; [ "$ID/$ID_LIKE/$PRETTY_NAME" = "$1" ]); }
