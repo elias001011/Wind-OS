@@ -10,20 +10,20 @@ terminal-border: "0"
 
 + image {
     left = 50%-32
-    top = 18%
+    top = 12%
     width = 64
     height = 64
     file = "logo.png"
 }
 + boot_menu {
     left = 50%-280
-    top = 36%
+    top = 30%
     width = 560
-    height = 48%
+    height = 56%
     item_color = "#a8a8a8"
     selected_item_color = "#000000"
-    item_height = 44
-    item_padding = 16
+    item_height = 38
+    item_padding = 12
     item_spacing = 4
     item_icon_space = 0
     icon_width = 0
