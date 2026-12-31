@@ -285,7 +285,7 @@ fn unpack(file: &Path, to: &Path, finish: impl Fn(&Path) -> std::io::Result<()>)
     let inner: Vec<PathBuf> = std::fs::read_dir(&new).map_err(failed)?.flatten().map(|d| d.path()).collect();
     let result = if !done.success() {
         Err(tr("Não consegui abrir o que baixei. Confira se há espaço livre no disco.").into())
-    } else if let [only] = &inner[..] {
+    } else if let [only] = &inner[..] && std::fs::symlink_metadata(only).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink()) {
         finish(only).and_then(|_| if to.exists() { std::fs::remove_dir_all(to) } else { Ok(()) }).and_then(|_| std::fs::rename(only, to)).map_err(failed)
     } else {
         Err(tr("O pacote não é o que eu esperava.").into())
@@ -316,7 +316,7 @@ fn runtime(name: &'static str, short: &str) -> Result<Runtime, Failure> {
     let base = format!("{}/{name}/images", place("WINDOS_VALVE", "https://repo.steampowered.com"));
     let clean = |d: Vec<u8>| String::from_utf8_lossy(&d).trim().to_string();
     let version = clean(text(&format!("{base}/latest-public-beta.txt"))?);
-    if version.is_empty() || !version.chars().all(|c| c.is_ascii_digit() || c == '.') {
+    if !version.starts_with(|c: char| c.is_ascii_digit()) || !version.chars().all(|c| c.is_ascii_digit() || c == '.') {
         return Err(explain(None));
     }
     let file = format!("SteamLinuxRuntime_{short}.tar.xz");
@@ -337,6 +337,10 @@ const SHIM: &str = "#!/bin/sh\nexec \"$@\"\n";
 
 /// Baixa e instala um Proton e o que ele pede. Retoma o que tiver ficado pela metade.
 pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), Failure> {
+    if !release.version.starts_with(|c: char| c.is_ascii_digit()) || !release.version.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c))
+        || release.sha256.len() != 64 || !release.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(tr("O pacote não é o que eu esperava.").into());
+    }
     let failed = |e: std::io::Error| e.to_string();
     let store = library::root().join("baixados");
     let umu = share::umu();
@@ -350,7 +354,7 @@ pub fn install(family: Family, release: &Release, tell: Progress) -> Result<(), 
     }
     // O nome da pasta é o do pacote, o mesmo que a pessoa teria baixando por conta própria.
     let name = release.url.rsplit('/').next().unwrap_or_default().split(".tar").next().unwrap_or_default();
-    if name.is_empty() || name.starts_with('.') {
+    if name.is_empty() || name.starts_with('.') || !name.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) {
         return Err(tr("O pacote não é o que eu esperava.").into());
     }
     let to = installed(family).into_iter().find(|i| i.version == release.version).map_or(share::folder().join(name), |i| i.path);

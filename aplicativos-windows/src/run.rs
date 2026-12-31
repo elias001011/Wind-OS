@@ -108,7 +108,7 @@ fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> 
     if p.files {
         // Sem o que é oculto: ali ficam senhas do navegador e chaves, que não são "meus arquivos".
         for d in fs::read_dir(&home).into_iter().flatten().flatten() {
-            if !d.file_name().to_string_lossy().starts_with('.') {
+            if !d.file_name().to_string_lossy().starts_with('.') && d.file_type().is_ok_and(|t| !t.is_symlink()) {
                 b.write(d.path());
             }
         }
@@ -125,8 +125,7 @@ fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> 
     b.read(&proton.path);
     b.add(&[&"--ro-bind", &umu(), &"/opt/umu"]);
     // O msiexec recebe o arquivo como "Z:\...".
-    let named = args.iter().filter_map(|a| a.to_str()?.strip_prefix("Z:")).map(|a| PathBuf::from(a.replace('\\', "/")));
-    named.for_each(|f| b.read(f));
+    if let Some(file) = msi_source(target, args) { b.read(file); }
     let host = Path::new(target);
     if host.is_absolute() && !p.folders.iter().any(|f| host.starts_with(f)) {
         beside(host).iter().for_each(|f| b.read(f));
@@ -164,6 +163,14 @@ fn command(p: &Program, proton: &Installed, target: &str, args: &[OsString]) -> 
     let mut c = Command::new("bwrap");
     c.args(b.0);
     c
+}
+
+/// Só o instalador MSI que a pessoa abriu pode apontar para Z:. Um atalho criado
+/// dentro do Windows não pode usar argumentos para pedir a montagem de arquivos do host.
+fn msi_source(target: &str, args: &[OsString]) -> Option<PathBuf> {
+    if target != "msiexec" || args.len() != 2 || args[0] != "/i" { return None; }
+    let file = PathBuf::from(args[1].to_str()?.strip_prefix("Z:")?.replace('\\', "/"));
+    (file.is_absolute() && file.extension().is_some_and(|e| e.eq_ignore_ascii_case("msi"))).then_some(file)
 }
 
 /// O arquivo e os que fazem parte dele: um instalador pode vir em pedaços, "setup.exe" e "setup-1.bin".
@@ -204,7 +211,7 @@ fn is_mount(dir: &Path) -> bool {
 fn hold(proton: &Installed) -> io::Result<File> {
     let f = File::open(proton.path.join("toolmanifest.vdf"))?;
     // Seguro: o descritor é válido enquanto `f` existir.
-    unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB) };
+    if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB) } != 0 { return Err(io::Error::last_os_error()); }
     Ok(f)
 }
 
@@ -276,6 +283,14 @@ mod tests {
         let got: Vec<PathBuf> = beside(&dir.join("setup_jogo.exe"));
         assert_eq!(got, [dir.join("setup_jogo.exe"), dir.join("setup_jogo-1.bin")]);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_explicit_msi_can_bind_host_argument() {
+        let args = [OsString::from("/i"), OsString::from("Z:\\home\\ana\\file.msi")];
+        assert!(msi_source("msiexec", &args).is_some());
+        assert!(msi_source("C:\\app.exe", &args).is_none());
+        assert!(msi_source("msiexec", &[OsString::from("/i"), OsString::from("Z:\\etc\\passwd")]).is_none());
     }
 
     #[test]

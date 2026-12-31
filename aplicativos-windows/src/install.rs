@@ -26,7 +26,10 @@ fn files(dir: &Path, end: &str, depth: u8, out: &mut Vec<PathBuf>) {
 /// O arquivo de um caminho do Windows dentro do prefixo. O Windows não diferencia maiúsculas, e o Linux sim.
 pub fn inside(prefix: &Path, target: &str) -> Option<PathBuf> {
     let rest = target.get(3..).filter(|_| target.get(..3).is_some_and(|d| d.eq_ignore_ascii_case("c:\\")))?;
-    let mut at = prefix.join("drive_c");
+    let prefix = prefix.canonicalize().ok()?;
+    let root = prefix.join("drive_c").canonicalize().ok()?;
+    if !root.starts_with(&prefix) { return None; }
+    let mut at = root.clone();
     for part in rest.split('\\').filter(|p| !p.is_empty()) {
         if part == ".." || part.contains('/') {
             return None;
@@ -37,8 +40,10 @@ pub fn inside(prefix: &Path, target: &str) -> Option<PathBuf> {
         } else {
             fs::read_dir(&at).ok()?.flatten().find(|d| d.file_name().to_string_lossy().to_lowercase() == part.to_lowercase())?.path()
         };
+        at = at.canonicalize().ok()?;
+        if !at.starts_with(&root) { return None; }
     }
-    Some(at)
+    at.is_file().then_some(at)
 }
 
 /// Atalho que não é o programa: desinstalar, ajuda, página na internet.
@@ -82,7 +87,7 @@ pub fn guess(prefix: &Path) -> Vec<Entry> {
     let mut all = Vec::new();
     for base in ["Program Files", "Program Files (x86)", "Games", "GOG Games"] {
         for d in fs::read_dir(c.join(base)).into_iter().flatten().flatten() {
-            if d.path().is_dir() && !own.contains(&d.file_name().to_string_lossy().to_lowercase().as_str()) {
+            if d.file_type().is_ok_and(|t| t.is_dir()) && !own.contains(&d.file_name().to_string_lossy().to_lowercase().as_str()) {
                 files(&d.path(), ".exe", 3, &mut all);
             }
         }
@@ -180,6 +185,8 @@ mod tests {
         assert!(inside(&dir, "C:\\program files\\app\\APP.EXE").is_some());
         assert_eq!(inside(&dir, "C:\\..\\..\\etc\\passwd"), None);
         assert_eq!(inside(&dir, "D:\\x.exe"), None);
+        std::os::unix::fs::symlink("/etc", dir.join("drive_c/outside")).unwrap();
+        assert_eq!(inside(&dir, "C:\\outside\\passwd"), None);
         fs::remove_dir_all(dir).unwrap();
     }
 }

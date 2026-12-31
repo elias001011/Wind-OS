@@ -59,7 +59,7 @@ impl Shortcut {
         if let Some(i) = self.icon() {
             let _ = fs::remove_file(i);
         }
-        let _ = fs::remove_dir_all(opened(&self.mark));
+        if valid_mark(&self.mark) { let _ = fs::remove_dir_all(opened(&self.mark)); }
         fs::remove_file(self.path())
     }
 }
@@ -79,13 +79,20 @@ pub fn mark(file: &Path) -> io::Result<String> {
     Ok(format!("{size}-{}", &sum[..sum.len().min(32)]))
 }
 
+fn valid_mark(mark: &str) -> bool {
+    mark.split_once('-').is_some_and(|(size, hash)| !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit())
+        && hash.len() == 32 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 pub fn all() -> Vec<Shortcut> {
     let one = |d: fs::DirEntry| {
         let id = d.file_name().to_str()?.strip_prefix(START)?.strip_suffix(".desktop")?.to_string();
         let k = glib::KeyFile::new();
         k.load_from_file(d.path(), glib::KeyFileFlags::NONE).ok()?;
         let text = |key| k.string(GROUP, key).ok().map(|v| v.to_string());
-        Some(Shortcut { id, name: text("Name")?, file: text("X-Wind-Arquivo")?.into(), mark: text("X-Wind-Marca").unwrap_or_default() })
+        let mark = text("X-Wind-Marca")?;
+        if !valid_mark(&mark) || id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') { return None; }
+        Some(Shortcut { id, name: text("Name")?, file: text("X-Wind-Arquivo")?.into(), mark })
     };
     fs::read_dir(applications()).into_iter().flatten().flatten().filter_map(one).collect()
 }
