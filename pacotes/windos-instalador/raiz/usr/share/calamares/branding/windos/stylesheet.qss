@@ -58,3 +58,18 @@ QAbstractItemView:focus { border: 2px solid #a3a4ad; }
 QScrollBar:horizontal { height: 8px; background: transparent; }
 QScrollBar::handle:horizontal { background: #55565e; border-radius: 4px; min-width: 22px; }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+
+/* O particionador do Calamares já tem listas de formato e pontos de montagem, e um controle de tamanho.
+   Os indicadores nativos escuros se perdem no fundo: desenhá-los explicitamente deixa as escolhas visíveis. */
+QComboBox { padding-right: 36px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 28px; background: #303038; border-radius: 8px; }
+QComboBox::down-arrow, QAbstractSpinBox::down-arrow {
+    image: url(/usr/share/calamares/branding/windos/seta-baixo.svg);
+    width: 12px; height: 12px;
+}
+QAbstractSpinBox { padding-right: 32px; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { subcontrol-origin: padding; width: 26px; background: #303038; }
+QAbstractSpinBox::up-button { subcontrol-position: top right; border-top-right-radius: 8px; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; border-bottom-right-radius: 8px; }
+QAbstractSpinBox::up-arrow { image: url(/usr/share/calamares/branding/windos/seta-cima.svg); width: 12px; height: 12px; }
+QComboBox::drop-down:disabled, QAbstractSpinBox::up-button:disabled, QAbstractSpinBox::down-button:disabled { background: #242428; }
