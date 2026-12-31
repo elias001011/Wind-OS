@@ -1,0 +1,11 @@
+[Nemo Action]
+Name=Open project in VS Code
+Name[pt]=Abrir projeto no VS Code
+Name[pt_BR]=Abrir projeto no VS Code
+Comment=Open the selected local folder as a project
+Comment[pt]=Abre a pasta local selecionada como projeto
+Exec=wind-projeto codigo %U
+Icon-Name=applications-development-symbolic
+Selection=s
+Mimetypes=inode/directory;
+Dependencies=wind-projeto;

@@ -1,0 +1,11 @@
+[Nemo Action]
+Name=Open project in terminal
+Name[pt]=Abrir projeto no terminal
+Name[pt_BR]=Abrir projeto no terminal
+Comment=Open a terminal in the selected local folder
+Comment[pt]=Abre um terminal na pasta local selecionada
+Exec=wind-projeto terminal %U
+Icon-Name=utilities-terminal-symbolic
+Selection=s
+Mimetypes=inode/directory;
+Dependencies=wind-projeto;
