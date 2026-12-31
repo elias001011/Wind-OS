@@ -9,7 +9,7 @@ flock -n 9 || { echo "O instalador ou a recuperação já está aberta." >&2; ex
 export XDG_RUNTIME_DIR=/run/windos-instalador QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software QML_DISABLE_DISK_CACHE=1 QML_XHR_ALLOW_FILE_READ=0
 install -d -m 700 "$XDG_RUNTIME_DIR"
 echo "$WAYLAND_DISPLAY" > "$XDG_RUNTIME_DIR/tela"
-/usr/share/windos/instalador/ajudante &
+/usr/share/windos/instalador/ajudante --recuperacao &
 ajudante=$!
 trap 'kill $ajudante 2>/dev/null; umount -Rl /run/windos-alvo /run/windos-topo 2>/dev/null; rm -rf "$XDG_RUNTIME_DIR"' EXIT
 i=0

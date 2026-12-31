@@ -8,9 +8,12 @@ import json
 import os
 import re
 import shutil
+import stat
+import tempfile
 import subprocess
 import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -32,7 +35,7 @@ class Erro(Exception):
 aberto = {}       # o sistema em que a pessoa já entrou com a senha
 erradas = []      # quando foram as últimas senhas erradas
 tarefa = {"andando": False, "oque": "", "passo": "", "feito": 0, "linhas": [], "erro": "", "pronto": ""}
-trava = threading.Lock()
+trava = threading.RLock()
 
 
 def rodar(*comando, entrada=None):
@@ -43,6 +46,45 @@ def rodar(*comando, entrada=None):
 
 
 # Achar e entrar.
+
+
+@contextmanager
+def somente_leitura(disco, subvol):
+    """Uma partição ainda não autorizada nunca é montada para escrita nem reproduz o journal."""
+    pasta = Path(tempfile.mkdtemp(prefix="windos-espia-", dir="/run"))
+    montou = False
+    try:
+        rodar("mount", "-t", "btrfs", "-o", f"ro,rescue=nologreplay,nosuid,nodev,noexec,{subvol}", disco, pasta)
+        montou = True
+        yield pasta
+    finally:
+        if montou:
+            rodar("umount", pasta)
+        pasta.rmdir()
+
+
+def ler_sem_atalhos(raiz, caminho, limite=1 << 20):
+    """Lê um arquivo regular dentro do sistema, sem seguir atalhos para o sistema de recuperação."""
+    partes = Path(caminho).parts
+    if not partes or any(p in ("/", "..", ".") for p in partes):
+        raise ValueError("caminho inválido")
+    diretorio = os.open(raiz, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for nome in partes[:-1]:
+            proximo = os.open(nome, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=diretorio)
+            os.close(diretorio)
+            diretorio = proximo
+        arquivo = os.open(partes[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=diretorio)
+        with os.fdopen(arquivo, "rb") as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > limite:
+                raise ValueError("arquivo inválido")
+            dados = f.read(limite + 1)
+            if len(dados) > limite:
+                raise ValueError("arquivo muito grande")
+            return dados.decode("utf-8")
+    finally:
+        os.close(diretorio)
 
 
 def sistemas(_=None):
@@ -56,24 +98,16 @@ def sistemas(_=None):
             planos.append(d | {"model": m})
             juntar(d.get("children", []), m)
     juntar(dados["blockdevices"], "")
-    TOPO.mkdir(exist_ok=True)
     for d in planos:
         if d["fstype"] != "btrfs" or not d["uuid"] or any(a["uuid"] == d["uuid"] for a in achados):
             continue
-        espia = Path(f"/run/windos-espia-{os.getpid()}")
-        espia.mkdir(exist_ok=True)
         try:
-            rodar("mount", "-t", "btrfs", "-o", "ro,subvolid=5", d["path"], espia)
-        except Erro:
-            continue
-        try:
-            texto = (espia / "@/usr/lib/os-release").read_text()
-            if re.search(r"^ID=windos$", texto, re.M):
-                achados.append({"uuid": d["uuid"], "disco": (d["model"] or "").strip(), "tamanho": d["size"]})
-        except OSError:
+            with somente_leitura(d["path"], "subvolid=5") as espia:
+                texto = ler_sem_atalhos(espia, "@/usr/lib/os-release", 64 * 1024)
+                if re.search(r"^ID=windos$", texto, re.M):
+                    achados.append({"uuid": d["uuid"], "disco": (d["model"] or "").strip(), "tamanho": d["size"]})
+        except (Erro, OSError, ValueError):
             pass
-        finally:
-            subprocess.run(["umount", str(espia)])
     return achados
 
 
@@ -134,10 +168,13 @@ def crypt(senha, marca):
 
 
 def administradores(raiz):
-    grupo = next((l for l in (raiz / "etc/group").read_text().splitlines() if l.startswith("sudo:")), "")
+    grupo = next((l for l in ler_sem_atalhos(raiz, "etc/group").splitlines() if l.startswith("sudo:")), "")
     nomes = set(filter(None, grupo.rpartition(":")[2].split(",")))
-    for linha in (raiz / "etc/shadow").read_text().splitlines():
-        nome, marca = linha.split(":")[:2]
+    for linha in ler_sem_atalhos(raiz, "etc/shadow").splitlines():
+        campos = linha.split(":")
+        if len(campos) < 2:
+            continue
+        nome, marca = campos[:2]
         if nome in nomes and marca.startswith("$"):
             yield nome, marca
 
@@ -145,22 +182,36 @@ def administradores(raiz):
 def entrar(d):
     """A senha de quem administra o sistema instalado. Errando muito, espera cada vez mais."""
     uuid, senha = str(d.get("sistema", "")), str(d.get("senha", ""))
-    if not any(s["uuid"] == uuid for s in sistemas()):
-        return {"certo": False}
     with trava:
+        if tarefa["andando"]:
+            return {"certo": False}
+        if aberto:
+            aberto.clear()
+            soltar()
+        if not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", uuid) or not senha or "\0" in senha or len(senha) > 1024:
+            return {"certo": False}
         agora = time.monotonic()
         erradas[:] = [t for t in erradas if agora - t < 600]
         espera = 0 if len(erradas) < 5 else min(300, 15 * 2 ** (len(erradas) - 5)) - (agora - erradas[-1])
         if espera > 0:
             return {"certo": False, "espera": int(espera) + 1}
         time.sleep(1)
-        montar(uuid)
         import hmac
-        # Confere todos, mesmo depois de achar: o tempo da resposta não diz nada.
-        certas = [nome for nome, marca in administradores(ALVO) if senha and hmac.compare_digest(crypt(senha, marca), marca)]
+        try:
+            if not any(s["uuid"] == uuid for s in sistemas()):
+                return {"certo": False}
+            # Confere a senha sem montar a raiz para escrita.
+            with somente_leitura(f"/dev/disk/by-uuid/{uuid}", "subvol=@") as raiz:
+                certas = [nome for nome, marca in administradores(raiz) if hmac.compare_digest(crypt(senha, marca), marca)]
+        except (Erro, OSError, ValueError):
+            certas = []
         if not certas:
-            soltar()
             erradas.append(time.monotonic())
+            return {"certo": False}
+        try:
+            montar(uuid)
+        except (Erro, OSError):
+            soltar()
             return {"certo": False}
         aberto["uuid"] = uuid
         # A data das cópias é a do fuso do sistema instalado, não a do pendrive.
@@ -172,9 +223,12 @@ def entrar(d):
 
 
 def sair(_=None):
-    aberto.clear()
-    soltar()
-    return {"certo": True}
+    with trava:
+        if tarefa["andando"]:
+            return {"certo": False}
+        aberto.clear()
+        soltar()
+        return {"certo": True}
 
 
 # Olhar.
@@ -518,6 +572,8 @@ def reinstalar_sistema(_):
 
 def terminal(_):
     """Um terminal de administrador já dentro do sistema instalado."""
+    if tarefa["andando"]:
+        return {"certo": False}
     preparar()
     tela = Path("/run/windos-instalador/tela").read_text().strip()
     ingles = os.environ.get("LANG", "").startswith("en")
@@ -528,16 +584,18 @@ def terminal(_):
 
 
 def reiniciar(d):
-    sair()
+    if not sair()["certo"]:
+        return {"certo": False}
     subprocess.Popen(["systemctl", "poweroff" if d.get("desligar") else "reboot"])
     return {"certo": True}
 
 
 def com_senha(funcao):
     def conferir(d):
-        if not aberto:
-            raise PermissionError("falta a senha")
-        return funcao(d)
+        with trava:
+            if not aberto:
+                raise PermissionError("falta a senha")
+            return funcao(d)
     return conferir
 
 

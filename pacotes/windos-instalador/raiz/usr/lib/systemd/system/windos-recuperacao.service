@@ -7,7 +7,7 @@ After=local-fs.target windos-idioma.service systemd-tmpfiles-setup.service
 [Service]
 EnvironmentFile=-/etc/locale.conf
 ExecStartPre=/usr/share/windos/recuperacao/trancar
-ExecStart=/usr/share/windos/instalador/ajudante
+ExecStart=/usr/share/windos/instalador/ajudante --recuperacao
 ExecStopPost=-/usr/bin/umount -Rl /run/windos-alvo /run/windos-topo
 Restart=on-failure
 UMask=0027

@@ -173,8 +173,8 @@ def pular(_):
     return {"certo": True}
 
 
-LER = {"/passo": passo, "/comandos": lambda _: {"texto": registro.ler()}, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER | recuperacao.LER
-MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR | recuperacao.MANDAR
+LER = {"/passo": passo, "/comandos": lambda _: {"texto": registro.ler()}, "/redes": redes, "/internet": internet, "/computador": computador, "/aplicativos": aplicativos, "/fusos": fusos, "/discos": lambda _: disco.olhar(), "/estado": estado} | novidade.LER
+MANDAR = {"/conectar": conectar, "/teclado": teclado, "/reabrir": reabrir, "/pular": pular} | novidade.MANDAR
 
 
 class Atendente(BaseHTTPRequestHandler):
@@ -207,6 +207,11 @@ class Atendente(BaseHTTPRequestHandler):
 
 
 def main():
+    global LER, MANDAR
+    # No menu de recuperação a conta sem privilégios tem a chave do ajudante.
+    # Não deve poder chamar as ações do instalador normal.
+    if "--recuperacao" in sys.argv[1:]:
+        LER, MANDAR = recuperacao.LER, recuperacao.MANDAR
     s = ThreadingHTTPServer(("127.0.0.1", 0), Atendente)
     novo = PASTA / "porta.novo"
     novo.write_text(f'.pragma library\nvar porta = {s.server_port}\nvar chave = "{CHAVE}"\n')
