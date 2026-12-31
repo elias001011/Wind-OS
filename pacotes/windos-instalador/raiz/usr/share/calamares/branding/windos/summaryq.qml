@@ -15,6 +15,7 @@ Pagina {
     property string quantos: ""
     property string ambiente: "Wind"
     property string rede: ""
+    property int swapManual: 0
     readonly property bool perde: !!disco && (disco.modo === "apagar" ? !disco.vazio : !!disco.apaga)
     function onLeave() { Global.insert("windos_trava", "") }
     // O módulo do Calamares não avisa a página ao abrir e não lê configuração (por isso o nome
@@ -28,6 +29,7 @@ Pagina {
         Global.insert("windos_trava", "copia")
         var e = Global.value("windos_disco")
         disco = e ? JSON.parse(e) : null
+        swapManual = !disco ? Number(Global.value("windos_swap_manual") || 0) : 0
         if (disco) {
             tecnico = disco.modo === "apagar" ? t("Nova tabela em ", "New table on ") + disco.disco + t(", partição EFI de 512 MB e Btrfs no resto.", ", 512 MB EFI partition and Btrfs on the rest.")
                 : (disco.novo ? disco.particao + t(" passa de ", " goes from ") + Math.round(disco.antes / 1048576) + t(" para ", " to ") + Math.round(disco.novo / 1048576) + " MiB. " : disco.particao ? disco.particao + t(" sai, e o lugar dela é usado. ", " is removed, and its place is used. ") : "")
@@ -96,6 +98,7 @@ Pagina {
                     Dado { visible: !!p.disco && !!p.disco.novo; icone: "minimize-2"; rotulo: p.disco ? (p.disco.dono || "") + p.t(" fica menor", " gets smaller") : ""; valor: p.disco && p.disco.novo ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
                     Dado { visible: !!p.disco; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
                     Dado { visible: !!p.disco && p.disco.sobra > 0; icone: "shield-check"; rotulo: p.t("Continua livre", "Remains unallocated"); valor: p.disco ? p.gb(p.disco.sobra) : "" }
+                    Dado { visible: p.swapManual > 0; icone: "memory-stick"; rotulo: p.t("Arquivo de swap", "Swap file"); valor: p.swapManual + " GB" }
                     Dado { visible: !!p.disco && p.disco.swap > 0; icone: "memory-stick"; rotulo: p.t("Swap no disco", "Swap on the disk"); valor: p.disco ? p.disco.swap + " GB" : "" }
                     Dado { visible: !!p.disco && !!p.disco.ficam; icone: "shield-check"; rotulo: p.t("Continua como está", "Stays as it is"); valor: p.disco ? p.disco.ficam || "" : "" }
                     Item {

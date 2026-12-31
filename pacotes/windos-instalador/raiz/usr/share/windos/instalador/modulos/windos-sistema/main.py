@@ -323,7 +323,10 @@ def trocar_ambiente(raiz, qual):
 def reservar_swap(raiz):
     """O arquivo é feito pela Wind, a mesma que muda ou tira ele depois nas configurações. Devolve se deu certo."""
     try:
-        quanto = int(json.loads(gs.value("windos_disco") or "{}").get("swap") or 0)
+        escolha = gs.value("windos_disco")
+        quanto = int(json.loads(escolha).get("swap") or 0) if escolha else int(gs.value("windos_swap_manual") or 0)
+        if quanto not in (0, 2, 4, 8, 16, 32):
+            return False
         if quanto:
             dentro("/usr/lib/wind/wind-sistema", "swap", str(quanto), "sem-ligar")
         return True

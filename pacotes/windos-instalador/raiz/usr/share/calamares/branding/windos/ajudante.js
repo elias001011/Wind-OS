@@ -2,7 +2,7 @@
 .import "file:///run/windos-instalador/porta.js" as Porta
 
 // O que a pessoa já respondeu, para o instalador fechar, abrir de novo em outra tela e continuar de onde estava.
-var respostas = ["windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos", "windos_rede", "windos_atualizar", "windos_nvidia", "windos_ambiente", "windos_online"]
+var respostas = ["windos_swap_manual", "windos_idioma", "windos_teclado", "windos_teclado_qual", "windos_fuso", "windos_fora", "windos_mais", "windos_quantos", "windos_rede", "windos_atualizar", "windos_nvidia", "windos_ambiente", "windos_online"]
 
 function reabrir(global, tela) {
     var e = { tela: tela }

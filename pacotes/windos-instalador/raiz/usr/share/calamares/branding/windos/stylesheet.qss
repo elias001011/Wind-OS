@@ -35,3 +35,26 @@ QScrollBar:horizontal { background: transparent; height: 0; }
    outra; no lugar dela, a nossa tela diz o que está sendo feito, em cima da barra. */
 #exec-progress { margin: 0 56px; }
 #exec-message { margin: 0; min-height: 34px; max-height: 34px; color: transparent; }
+
+/* A tabela e os editores nativos da partição precisam de cores explícitas também nas seleções e nos menus. */
+QAbstractItemView, QTreeView::item, QTableView::item, QListView::item {
+    color: #f1f1f4;
+    selection-color: #ffffff;
+    selection-background-color: #34343c;
+}
+QAbstractItemView::item:selected, QComboBox QAbstractItemView::item:selected { color: #ffffff; background: #34343c; }
+QAbstractItemView::item:disabled, QComboBox:disabled, QLineEdit:disabled { color: #a3a4ad; }
+QMenu { color: #f1f1f4; background: #1b1b1e; border: 1px solid #55565e; padding: 4px; }
+QMenu::item:selected { color: #ffffff; background: #34343c; }
+QLineEdit, QComboBox, QSpinBox, QAbstractSpinBox, QTextEdit, QPlainTextEdit {
+    color: #f1f1f4;
+    selection-color: #111111;
+    selection-background-color: #f1f1f4;
+}
+QPushButton:focus, QToolButton:focus, QRadioButton:focus, QCheckBox:focus { border: 2px solid #a3a4ad; }
+QPushButton:default:focus { border-color: #787880; }
+QAbstractItemView:focus { border: 2px solid #a3a4ad; }
+/* Na edição manual, não esconder a rolagem horizontal nem seus controles. */
+QScrollBar:horizontal { height: 8px; background: transparent; }
+QScrollBar::handle:horizontal { background: #55565e; border-radius: 4px; min-width: 22px; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }

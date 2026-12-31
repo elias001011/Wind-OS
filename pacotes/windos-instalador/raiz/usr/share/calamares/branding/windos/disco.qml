@@ -15,6 +15,7 @@ Pagina {
     property real livre: 0
     // Swap no disco, em GB. Zero é o padrão: só a memória comprimida.
     property int swap: 0
+    property int swapManual: 0
     // O pedaço do disco escolhido em "Escolher onde instalar", e se quem está nele fica ou sai.
     property var lugar: null
     property bool divide: false
@@ -86,6 +87,7 @@ Pagina {
             e.swap = swap
             e = JSON.stringify(e)
         }
+        Global.insert("windos_swap_manual", modo === "manual" ? swapManual : 0)
         Global.insert("windos_disco", e)
         Global.insert("windos_manual", modo === "manual")
         Global.insert("windos_trava", modo === "manual" || e ? "" : "disco")
@@ -297,6 +299,36 @@ Pagina {
             titulo: p.t("Particionar à mão", "Partition by hand")
             texto: p.t("Para quem quer criar e definir cada partição.", "For people who want to create and set every partition.")
             onEscolher: p.escolher("manual")
+            Column {
+                width: parent.width
+                spacing: 8
+                Texto {
+                    width: parent.width
+                    text: p.t("Arquivo de swap (opcional)", "Swap file (optional)")
+                    forte: true
+                }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: [0, 2, 4, 8, 16, 32]
+                        Botao {
+                            required property int modelData
+                            implicitHeight: 34
+                            leftPadding: 12; rightPadding: 12
+                            text: modelData ? modelData + " GB" : p.t("Nenhum", "None")
+                            principal: p.swapManual === modelData
+                            onClicked: { p.swapManual = modelData; p.guardar() }
+                        }
+                    }
+                }
+                Texto {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 13
+                    color: Cores.apagado
+                    text: p.t("O arquivo só será criado se houver espaço suficiente na partição raiz escolhida a seguir.", "The file will only be created if the root partition chosen next has enough space.")
+                }
+            }
         }
         Cartao {
             visible: p.cabem.length > 0
