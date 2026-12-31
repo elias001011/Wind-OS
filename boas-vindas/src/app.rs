@@ -83,12 +83,13 @@ pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
     let head = ui::column(0);
     head.append(&title);
     head.append(&detail);
-    head.set_margin_top(px(34));
+    head.set_margin_top(px(18));
     head.set_margin_bottom(px(18));
     let body = ui::column(0);
     body.set_margin_bottom(px(8));
     let scroll = gtk::ScrolledWindow::builder()
         .child(&Clamp::new(&body, px(COLUMN)))
+        .overlay_scrolling(false)
         .hscrollbar_policy(gtk::PolicyType::Never)
         .vexpand(true)
         .build();
@@ -106,19 +107,12 @@ pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
     foot.set_margin_bottom(px(24));
 
     let root = ui::column(0);
-    root.append(&gtk::WindowHandle::builder().child(&Clamp::new(&head, px(COLUMN))).build());
+    root.append(&Clamp::new(&head, px(COLUMN)));
     root.append(&scroll);
     root.append(&Clamp::new(&foot, px(COLUMN)));
-    let over = gtk::Overlay::builder().child(&root).build();
-    let buttons = window::Buttons::new(&window);
-    // A janela tem um tamanho só.
-    let mut all = std::iter::successors(buttons.0.first_child(), |b| b.next_sibling());
-    if let Some(b) = all.find(|b| b.tooltip_text().is_some_and(|t| t == tr("Maximizar"))) {
-        buttons.0.remove(&b);
-    }
-    buttons.place(config::left_buttons());
-    over.add_overlay(&buttons.0);
-    window.set_child(Some(&over));
+    // A janela tem um tamanho só, sem maximizar.
+    window::Titlebar::new(&window, window::Controls::Fixed).follow();
+    window.set_child(Some(&root));
 
     let app = Rc::new(App {
         window,

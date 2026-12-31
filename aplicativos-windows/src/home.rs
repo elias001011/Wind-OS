@@ -36,7 +36,7 @@ pub fn show(app: &gtk::Application, page: Page) {
         return w.present();
     }
     let window = window::new(app, tr("Aplicativos de Windows"), (px(720), px(720)));
-    let title = ui::label("", "set-title");
+    let title = ui::label("", "set-page-title");
     title.set_hexpand(true);
     let back = ui::icon_button("back", px(20), tr("Voltar"), "set-window");
     back.set_margin_end(px(8));
@@ -45,7 +45,7 @@ pub fn show(app: &gtk::Application, page: Page) {
     line.append(&title);
     let body = ui::column();
     let all = ui::column();
-    all.append(&gtk::WindowHandle::builder().child(&Clamp::new(&line, px(window::COLUMN))).build());
+    all.append(&Clamp::new(&line, px(window::COLUMN)));
     all.append(&body);
     window.set_child(Some(&window::with_buttons(&window, &all)));
     let me = Rc::new(Home { window, title, back, body, page: RefCell::new(page) });

@@ -18,7 +18,8 @@ impl Sheet {
         window.set_resizable(false);
         let body = ui::column();
         body.add_css_class("open");
-        window.set_child(Some(&gtk::WindowHandle::builder().child(&body).build()));
+        wind_ui::window::Titlebar::new(&window, wind_ui::window::Controls::Close).follow();
+        window.set_child(Some(&body));
         let keys = gtk::EventControllerKey::new();
         let w = window.downgrade();
         keys.connect_key_pressed(move |_, key, _, _| {
