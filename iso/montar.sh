@@ -158,9 +158,9 @@ grep -q 'Copiando o sistema' "$u" || echo "Aviso: a frase da cópia mudou no Cal
 # Os dois não cabem no mesmo sistema: vão guardados, e o instalador põe o que serve ao computador.
 mkdir -p "$V/usr/share/windos/instalador/pacotes"
 dentro "$V" sh -c 'cd /tmp && apt-get -q download grub-efi-amd64 grub-pc && mv grub-*.deb /usr/share/windos/instalador/pacotes/'
-cp "$dist"/windos-partida_*.deb "$dist"/windos-kde_*.deb "$dist"/windos-cinnamon_*.deb "$V/usr/share/windos/instalador/pacotes/"
+cp "$dist"/windos-partida_*.deb "$dist"/windos-kde_*.deb "$dist"/windos-cinnamon_*.deb "$dist"/windos-xfce_*.deb "$dist"/windos-gnome_*.deb "$V/usr/share/windos/instalador/pacotes/"
 # Quanto cada ambiente baixa, para o instalador dizer antes.
-for a in kde cinnamon; do
+for a in kde cinnamon xfce gnome; do
     b=$(dentro "$V" sh -c "mkdir -p /tmp/vazia/partial; apt-get -o Dir::Cache::archives=/tmp/vazia --print-uris -q -y --no-install-recommends install /usr/share/windos/instalador/pacotes/windos-${a}_*.deb" | awk "/^'http/ {s += \$(NF-1)} END {print s + 0}")
     [ "$b" -gt 0 ] || { echo "O ambiente $a não instala" >&2; exit 1; }
     printf '"%s": %s\n' $a "$b"

@@ -22,7 +22,7 @@ O kernel, os drivers e quase todos os programas são os do Debian, sem recompila
 | `windos-copia` | Uma cópia do sistema antes de cada atualização, e a volta a ela pelo menu de ligar |
 | `windos-partida` | O GRUB assinado do Debian, para o Secure Boot continuar ligado |
 | `windos-windows` | Abre programas de Windows pelo Proton, e os `.deb`, AppImage e scripts baixados |
-| `windos-kde`, `windos-cinnamon` | Outros ambientes no lugar da Wind. O instalador os baixa quando a pessoa escolhe |
+| `windos-kde`, `windos-cinnamon`, `windos-xfce`, `windos-gnome` | Outros ambientes no lugar da Wind. O instalador os baixa quando a pessoa escolhe |
 | `windos-jogos` | Opcional: vídeo em 32 bits, MangoHud e gamescope |
 
 ## Montar a ISO

@@ -1,4 +1,5 @@
 """Idioma, teclado, fuso, redes e aplicativos do sistema recém-copiado."""
+import configparser
 import json
 import os
 import re
@@ -100,7 +101,8 @@ def do_pendrive(raiz, catalogo):
 # Com internet. Cada parte tenta sozinha, e primeiro baixa tudo para só depois instalar: se a conexão cair ou a pessoa
 # pular no meio, o sistema do pendrive continua inteiro.
 
-AMBIENTES = {"kde": ("KDE Plasma", "sddm"), "cinnamon": ("Cinnamon", "lightdm")}
+AMBIENTES = {"kde": ("KDE Plasma", "sddm"), "cinnamon": ("Cinnamon", "lightdm"),
+             "xfce": ("Xfce", "lightdm"), "gnome": ("GNOME", "gdm3")}
 APT = ["apt-get", "-q", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Acquire::Retries=2", "-o", "Acquire::http::Timeout=20", "-o", "Acquire::https::Timeout=20"]
 # Sem conexão por este tempo, em segundos, a instalação segue sem ela.
 CAIU = 40
@@ -328,8 +330,17 @@ def trocar_ambiente(raiz, qual):
     (raiz / "tmp" / achado.name).write_bytes(achado.read_bytes())
     # O do pendrive serve, mas se o repositório tiver o pacote, vem a versão de lá.
     la = subprocess.run(["chroot", str(raiz), "apt-cache", "show", f"windos-{qual}"], capture_output=True).returncode == 0
-    do_apt(raiz, (f"Baixando o {nome}", f"Downloading {nome}"), (f"Instalando o {nome}", f"Installing {nome}"), 0.6, 0.68,
-           "--no-install-recommends", "install", f"windos-{qual}" if la else f"/tmp/{achado.name}")
+    # Escolhe a tela de entrada antes que os pacotes de GNOME, KDE ou Xfce
+    # perguntem ao debconf. Não desliga a Wind antes de tudo entrar.
+    dentro("sh", "-c", 'printf "%s shared/default-x-display-manager select %s\\n" "$1" "$1" | debconf-set-selections', "-", entrada)
+    try:
+        do_apt(raiz, (f"Baixando o {nome}", f"Downloading {nome}"), (f"Instalando o {nome}", f"Installing {nome}"), 0.6, 0.68,
+               "--no-install-recommends", "install", f"windos-{qual}" if la else f"/tmp/{achado.name}")
+    except (SemRede, subprocess.CalledProcessError):
+        # Um pacote incompleto pode ter trocado o link da tela de entrada.
+        # Deixa a sessão que já funciona escolhida até a próxima tentativa.
+        dentro("systemctl", "enable", "--force", "greetd")
+        raise
     # A Wind pergunta antes de sair, para ninguém ficar sem ambiente. Aqui o outro já está no lugar.
     aviso = raiz / "etc/wind/sem-aviso"
     aviso.parent.mkdir(parents=True, exist_ok=True)
@@ -344,7 +355,7 @@ def trocar_ambiente(raiz, qual):
     finally:
         aviso.unlink(missing_ok=True)
     # Por último, porque o greetd leva embora ao sair a ligação que diz qual tela abrir.
-    dentro("systemctl", "enable", "--force", entrada)
+    dentro("systemctl", "enable", "--force", "gdm" if entrada == "gdm3" else entrada)
 
 
 def reservar_swap(raiz):
@@ -374,8 +385,21 @@ def entrar_direto(raiz, conta):
         gravar("etc/systemd/system/greetd.service.d/zz-entrar-direto.conf", "[Service]\nExecStart=\nExecStart=greetd --config /etc/windos/greetd.toml\n")
     elif (raiz / "usr/bin/sddm").exists():
         gravar("etc/sddm.conf.d/entrar-direto.conf", f"[Autologin]\nUser={conta}\nSession=plasma\n")
+    elif (raiz / "usr/sbin/gdm3").exists():
+        # O arquivo vem do próprio gdm3. Mantém as outras opções que ele põe lá.
+        caminho = raiz / "etc/gdm3/daemon.conf"
+        conf = configparser.ConfigParser(interpolation=None)
+        conf.optionxform = str
+        conf.read(caminho)
+        if not conf.has_section("daemon"):
+            conf.add_section("daemon")
+        conf.set("daemon", "AutomaticLoginEnable", "True")
+        conf.set("daemon", "AutomaticLogin", conta)
+        with caminho.open("w") as f:
+            conf.write(f)
     elif (raiz / "usr/sbin/lightdm").exists():
-        gravar("etc/lightdm/lightdm.conf.d/entrar-direto.conf", f"[Seat:*]\nautologin-user={conta}\nautologin-session=cinnamon\n")
+        sessao = "xfce" if gs.value("windos_ambiente") == "xfce" else "cinnamon"
+        gravar("etc/lightdm/lightdm.conf.d/entrar-direto.conf", f"[Seat:*]\nautologin-user={conta}\nautologin-session={sessao}\n")
 
 
 def sistema():

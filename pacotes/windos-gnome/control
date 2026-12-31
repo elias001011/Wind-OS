@@ -1,0 +1,8 @@
+Package: windos-gnome
+Architecture: amd64
+Section: metapackages
+Provides: windos-ambiente-grafico
+Depends: windos-sistema, gnome-core, gdm3, xwayland, gnome-keyring, libpam-gnome-keyring, xdg-desktop-portal-gnome,
+ pipewire-pulse, wireplumber, fonts-inter
+Description: o GNOME como ambiente do Wind OS
+ No lugar da Wind, ou junto com ela. Vem da internet, com o essencial do GNOME.

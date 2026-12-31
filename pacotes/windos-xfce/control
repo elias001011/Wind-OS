@@ -1,0 +1,9 @@
+Package: windos-xfce
+Architecture: amd64
+Section: metapackages
+Provides: windos-ambiente-grafico
+Depends: windos-sistema, xfce4, lightdm, lightdm-gtk-greeter, xserver-xorg, xserver-xorg-input-libinput, xfce4-terminal,
+ gvfs, gvfs-backends, gvfs-fuse, gnome-keyring, libpam-gnome-keyring, network-manager-applet, xdg-desktop-portal-gtk,
+ pipewire-pulse, wireplumber, xfce4-pulseaudio-plugin, xfce4-power-manager, fonts-inter, yaru-theme-icon, yaru-theme-gtk
+Description: o Xfce como ambiente do Wind OS
+ No lugar da Wind, ou junto com ela. Vem da internet, com o essencial do Xfce.

@@ -22,7 +22,7 @@ The kernel, drivers and almost every program come from Debian, not recompiled. W
 | `windos-copia` | A copy of the system before every update, and rolling back to it from the boot menu |
 | `windos-partida` | Debian's signed GRUB, so Secure Boot stays on |
 | `windos-windows` | Opens Windows programs through Proton, plus downloaded `.deb`, AppImage and scripts |
-| `windos-kde`, `windos-cinnamon` | Other desktops instead of Wind. The installer downloads them when chosen |
+| `windos-kde`, `windos-cinnamon`, `windos-xfce`, `windos-gnome` | Other desktops instead of Wind. The installer downloads them when chosen |
 | `windos-jogos` | Optional: 32-bit graphics, MangoHud and gamescope |
 
 ## Build the ISO

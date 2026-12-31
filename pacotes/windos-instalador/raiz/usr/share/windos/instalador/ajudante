@@ -79,7 +79,7 @@ def conectar(d):
     return {"certo": r.returncode == 0}
 
 
-AMBIENTES = {"kde": "KDE Plasma", "cinnamon": "Cinnamon"}
+AMBIENTES = {"kde": "KDE Plasma", "cinnamon": "Cinnamon", "xfce": "Xfce", "gnome": "GNOME"}
 
 
 def computador(_):

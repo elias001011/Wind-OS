@@ -48,7 +48,7 @@ Pagina {
         conta = Global.value("username") + "@" + (Global.value("hostname") || "windos")
         var n = (Global.value("windos_quantos") || "0 0").split(" ")
         quantos = t(n[0] + " básicos", n[0] + " basic") + (n[1] > 0 ? t(", " + n[1] + " a mais", ", " + n[1] + " more") : "") + (n[2] > 0 ? t(", " + n[2] + " da internet", ", " + n[2] + " from the internet") : "")
-        ambiente = ({ kde: "KDE Plasma", cinnamon: "Cinnamon" })[Global.value("windos_ambiente")] || "Wind"
+        ambiente = ({ kde: "KDE Plasma", cinnamon: "Cinnamon", xfce: "Xfce", gnome: "GNOME" })[Global.value("windos_ambiente")] || "Wind"
         rede = [Global.value("windos_atualizar") ? t("versões mais recentes", "latest versions") : "", Global.value("windos_nvidia") ? t("driver da NVIDIA", "NVIDIA driver") : ""].filter(function (x) { return x }).join(t(" e ", " and "))
     }
     component Dado: Item {
