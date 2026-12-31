@@ -12,12 +12,13 @@ Pagina {
     property int qual: 0
     property string modo: ""
     property real novo: 0
+    property real livre: 0
     // Swap no disco, em GB. Zero é o padrão: só a memória comprimida.
     property int swap: 0
     // O pedaço do disco escolhido em "Escolher onde instalar", e se quem está nele fica ou sai.
     property var lugar: null
     property bool divide: false
-    readonly property real espaco: !d ? 0 : modo === "apagar" ? d.tamanho : modo === "lugar" ? (lugar ? lugar.tamanho - (divide ? novo : 0) : 0) : modo !== "lado" ? 0 : lado.vazio ? lado.espaco : lado.espaco - novo
+    readonly property real espaco: !d ? 0 : modo === "apagar" ? d.tamanho : modo === "lugar" ? (lugar ? (lugar.dev ? lugar.tamanho - (divide ? novo : 0) : livre) : 0) : modo !== "lado" ? 0 : lado.vazio ? livre : lado.espaco - novo
     readonly property var cabem: [2, 4, 8, 16, 32].filter(function (n) { return n * 1073741824 + ocupa + Math.max(5e9, Math.min(20e9, espaco / 10)) <= espaco })
     // O sistema com tudo marcado e a Recuperação. O resto é a folga que a Wind exige no disco.
     readonly property real ocupa: 16e9
@@ -42,6 +43,8 @@ Pagina {
     function escolher(m) {
         modo = m
         // Começa repartindo meio a meio o que está livre.
+        if (m === "lado" && lado.pode && lado.vazio) livre = lado.espaco
+        if (m === "lugar" && lugar && !lugar.dev) livre = lugar.tamanho
         if (m === "lado" && lado.pode && !lado.vazio) novo = Math.round((lado.menor + lado.maior) / 2)
         if (m === "lugar" && lugar && lugar.encolhe) novo = Math.round((lugar.encolhe.menor + lugar.encolhe.maior) / 2)
         guardar()
@@ -62,11 +65,13 @@ Pagina {
             var mib = Math.floor(novo / 1048576) * 1048576
             if (modo === "lado") {
                 e.inicio = lado.inicio
-                e.fica = lado.espaco
+                e.fica = lado.vazio ? livre : lado.espaco
+                if (lado.vazio) { e.livre = livre; e.sobra = lado.espaco - livre }
                 if (!lado.vazio) { e.particao = lado.particao; e.novo = mib; e.antes = lado.espaco; e.fica = lado.espaco - mib; e.dono = lado.dono }
             } else if (modo === "lugar") {
                 e.inicio = lugar.inicio
-                e.fica = lugar.tamanho
+                e.fica = lugar.dev ? lugar.tamanho : livre
+                if (!lugar.dev) { e.livre = livre; e.sobra = lugar.tamanho - livre }
                 if (lugar.dev) { e.particao = lugar.dev; e.dono = chamar(lugar); e.antes = lugar.tamanho }
                 if (divide) { e.novo = mib; e.fica = lugar.tamanho - mib }
                 else if (lugar.dev) { e.efi = lugar.efi_sai; e.apaga = chamar(lugar) + ", " + gb(lugar.tamanho) + " (" + curto(lugar) + ")" }
@@ -134,6 +139,14 @@ Pagina {
                 width: parent.width
                 spacing: 14
                 Divisor { visible: !!p.lado.pode && !p.lado.vazio; width: parent.width; dono: p.lado.dono || ""; cor: p.pintar(p.lado.dono === "Windows" ? "windows" : "linux"); espaco: p.lado.espaco || 1; menor: p.lado.menor || 0; maior: p.lado.maior || 0; novo: p.novo; onMudou: function (n) { p.novo = n; p.guardar() } }
+                TamanhoLivre {
+                    visible: !!p.lado.pode && !!p.lado.vazio
+                    width: parent.width
+                    total: p.lado.espaco || 0
+                    valor: p.livre
+                    en: p.en
+                    onMudou: function (n) { p.livre = n; p.guardar() }
+                }
                 Row {
                     width: parent.width
                     spacing: 16
@@ -226,6 +239,14 @@ Pagina {
                                     Botao { implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: p.t("Apagar e usar tudo", "Erase it and use it all"); principal: !p.divide; onClicked: { p.divide = false; p.guardar() } }
                                 }
                                 Divisor { visible: p.divide && !!linha.modelData.encolhe; width: parent.width; dono: p.chamar(linha.modelData); cor: p.pintar(linha.modelData.tipo); espaco: linha.modelData.tamanho; menor: linha.modelData.encolhe ? linha.modelData.encolhe.menor : 0; maior: linha.modelData.encolhe ? linha.modelData.encolhe.maior : 0; novo: p.novo; onMudou: function (n) { p.novo = n; p.guardar() } }
+                                TamanhoLivre {
+                                    visible: !linha.modelData.dev
+                                    width: parent.width
+                                    total: linha.modelData.tamanho
+                                    valor: p.livre
+                                    en: p.en
+                                    onMudou: function (n) { p.livre = n; p.guardar() }
+                                }
                                 Row {
                                     width: parent.width
                                     spacing: 12

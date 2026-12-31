@@ -95,6 +95,7 @@ Pagina {
                     Dado { visible: p.perde || !!p.disco && !p.disco.novo; alerta: p.perde; icone: "trash-2"; rotulo: p.t("Será apagado", "Will be erased"); valor: !p.perde ? p.t("Nada", "Nothing") : p.disco && p.disco.apaga ? p.disco.apaga : p.disco && p.disco.windows ? p.t("O Windows e todos os arquivos deste disco", "Windows and every file on this disk") : p.t("Tudo o que está neste disco", "Everything on this disk") }
                     Dado { visible: !!p.disco && !!p.disco.novo; icone: "minimize-2"; rotulo: p.disco ? (p.disco.dono || "") + p.t(" fica menor", " gets smaller") : ""; valor: p.disco && p.disco.novo ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
                     Dado { visible: !!p.disco; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
+                    Dado { visible: !!p.disco && p.disco.sobra > 0; icone: "shield-check"; rotulo: p.t("Continua livre", "Remains unallocated"); valor: p.disco ? p.gb(p.disco.sobra) : "" }
                     Dado { visible: !!p.disco && p.disco.swap > 0; icone: "memory-stick"; rotulo: p.t("Swap no disco", "Swap on the disk"); valor: p.disco ? p.disco.swap + " GB" : "" }
                     Dado { visible: !!p.disco && !!p.disco.ficam; icone: "shield-check"; rotulo: p.t("Continua como está", "Stays as it is"); valor: p.disco ? p.disco.ficam || "" : "" }
                     Item {

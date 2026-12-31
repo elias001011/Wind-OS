@@ -361,6 +361,19 @@ def nova(disco, inicio, tamanho, tipo=RAIZ, nome="Wind OS"):
     return parte_em(disco, inicio)
 
 
+def tamanho_livre(t, escolha):
+    """Confere o tamanho confirmado antes de qualquer escrita, sem arredondar para fora do espaço."""
+    try:
+        inicio = escolha["inicio"]
+        total = next(n for a, n in t["vazios"] if a == inicio)
+        tamanho = escolha.get("livre", total)
+        if type(inicio) is not int or type(tamanho) is not int or tamanho % MIB or not MINIMO <= tamanho <= total:
+            raise ValueError(tamanho)
+    except (KeyError, TypeError, ValueError, StopIteration) as e:
+        raise Erro("O espaço livre escolhido não está mais disponível.", "The chosen free space is no longer available.", str(e)) from e
+    return inicio, tamanho
+
+
 def abrir_lugar(disco, escolha, avisar):
     """Deixa livre o pedaço escolhido, e só ele. Devolve onde começa e o tamanho."""
     t = tabela(disco)
@@ -378,8 +391,7 @@ def abrir_lugar(disco, escolha, avisar):
         conferir_tabela(disco, t, sem=p["dev"])
         rodar("partprobe", disco)
         return p["inicio"], p["tamanho"] // MIB * MIB
-    inicio = int(escolha["inicio"])
-    return inicio, next(n for a, n in tabela(disco)["vazios"] if a == inicio)
+    return tamanho_livre(t, escolha)
 
 
 def preparar(escolha, avisar=lambda passo: None):
@@ -387,6 +399,8 @@ def preparar(escolha, avisar=lambda passo: None):
     disco = escolha["disco"]
     avisar("conferir")
     conferir(disco, escolha["marca"])
+    if escolha["modo"] != "apagar" and not escolha.get("particao"):
+        tamanho_livre(tabela(disco), escolha)
     soltar(disco)
     # Guarda como o disco era, para quem precisar desfazer à mão.
     copia = rodar("sfdisk", "--dump", disco).stdout
