@@ -1,0 +1,113 @@
+#!/usr/bin/python3 -I
+"""Consulta o arquivo oficial do SDK e o instala como a pessoa, sem root."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+BASE = "https://storage.googleapis.com/flutter_infra_release/releases"
+LIMITE = 4 * 1024**3
+
+
+def versao():
+    with urllib.request.urlopen(f"{BASE}/releases_linux.json", timeout=30) as r:
+        lista = json.loads(r.read(4 * 1024**2))
+    if lista.get("base_url") != BASE:
+        raise ValueError("Unexpected Flutter archive host")
+    atual = lista["current_release"]["stable"]
+    release = next(a for a in lista["releases"] if a.get("hash") == atual and a.get("channel") == "stable" and
+                   a.get("dart_sdk_arch") == "x64")
+    nome, soma = release["archive"], release["sha256"]
+    if not re.fullmatch(r"stable/linux/flutter_linux_[0-9]+\.[0-9]+\.[0-9]+(?:\+\d+)?-stable\.tar\.xz", nome):
+        raise ValueError("Unexpected Flutter archive filename")
+    if not re.fullmatch(r"[0-9a-f]{64}", soma):
+        raise ValueError("Missing Flutter SHA-256")
+    url = f"{BASE}/{nome}"
+    with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=30) as r:
+        if r.geturl() != url:
+            raise ValueError("Unexpected Flutter archive redirect")
+        tamanho = int(r.headers["Content-Length"])
+    if not 0 < tamanho <= LIMITE:
+        raise ValueError("Unexpected Flutter archive size")
+    return url, soma, tamanho, release["version"]
+
+
+def baixar(url, esperado, tamanho, arquivo):
+    h, recebido = hashlib.sha256(), 0
+    with urllib.request.urlopen(url, timeout=30) as origem, arquivo.open("xb") as f:
+        if origem.geturl() != url:
+            raise ValueError("Unexpected Flutter archive redirect")
+        while pedaco := origem.read(1024 * 1024):
+            recebido += len(pedaco)
+            if recebido > tamanho:
+                raise ValueError("Flutter archive larger than advertised")
+            h.update(pedaco)
+            f.write(pedaco)
+    if recebido != tamanho or h.hexdigest() != esperado:
+        raise ValueError("Flutter archive does not match the official checksum")
+
+
+def filtrar(membro, destino):
+    # Só os arquivos do SDK, sem caminhos absolutos, dispositivos, permissões
+    # elevadas ou links que escapem da pasta temporária.
+    if not (membro.name == "flutter" or membro.name.startswith("flutter/")):
+        raise ValueError("Unexpected entry in Flutter archive")
+    return tarfile.data_filter(membro, destino)
+
+
+def instalar():
+    if os.geteuid() == 0:
+        raise ValueError("Install Flutter as the desktop user, never root")
+    casa = Path.home()
+    destino = casa / ".local/share/flutter"
+    binarios = casa / ".local/bin"
+    if destino.exists() or destino.is_symlink():
+        if not (destino / "bin/flutter").is_file():
+            raise ValueError("Flutter destination already exists")
+    else:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        url, soma, tamanho, _ = versao()
+        # A mudança só aparece no caminho final depois de baixar, conferir e
+        # extrair inteiramente. No caso de cancelamento a pasta é descartada.
+        with tempfile.TemporaryDirectory(prefix=".flutter-", dir=destino.parent) as t:
+            t = Path(t)
+            arquivo = t / "sdk.tar.xz"
+            baixar(url, soma, tamanho, arquivo)
+            with tarfile.open(arquivo, "r:xz") as tar:
+                tar.extractall(t, filter=filtrar)
+            if not (t / "flutter/bin/flutter").is_file():
+                raise ValueError("Incomplete Flutter SDK")
+            if destino.exists() or destino.is_symlink():
+                raise ValueError("Flutter destination already exists")
+            (t / "flutter").rename(destino)
+    binarios.mkdir(parents=True, exist_ok=True)
+    for comando in ("flutter", "dart"):
+        link = binarios / comando
+        try:
+            link.symlink_to(Path("../share/flutter/bin") / comando)
+        except FileExistsError:
+            pass
+
+
+def parar(*_):
+    raise InterruptedError("Flutter download cancelled")
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, parar)
+    try:
+        if sys.argv[1:] == ["metadados"]:
+            _, _, tamanho, numero = versao()
+            print(json.dumps({"versao": numero, "baixa": tamanho}))
+        elif sys.argv[1:] == ["instalar"]:
+            instalar()
+        else:
+            raise ValueError("Use metadados or instalar")
+    except (OSError, ValueError, KeyError, StopIteration, tarfile.TarError) as erro:
+        sys.exit(str(erro))

@@ -16,18 +16,21 @@ import argparse
 import hashlib
 import json
 import os
+import pwd
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
 import urllib.request
 from pathlib import Path
+from contextlib import contextmanager
 
 DADOS = Path(os.environ.get("WINDOS_DADOS", "/usr/share/windos"))
 GUARDADO = Path(os.environ.get("WINDOS_GUARDADO", "/var/lib/windos/catalogo.json"))
 FONTES = Path("/etc/apt/sources.list.d")
-GRUPOS = ["basico", "jogos", "internet", "trabalho", "midia", "sistema", "driver"]
+GRUPOS = ["basico", "jogos", "internet", "trabalho", "midia", "sistema", "programacao", "driver"]
 TEMA = Path("/usr/share/icons/Yaru/256x256")
 
 
@@ -41,8 +44,10 @@ def ler_catalogo():
     for nome, app in apps.items():
         if app.get("grupo") not in GRUPOS:
             raise Erro(f"{nome}: grupo desconhecido")
-        if not app.get("apt") and not app.get("flatpak"):
+        if not app.get("apt") and not app.get("flatpak") and app.get("sdk") != "flutter":
             raise Erro(f"{nome}: falta de onde instalar")
+        if app.get("sdk") and (app.get("sdk") != "flutter" or app.get("offline") or app.get("grupo") != "programacao"):
+            raise Erro(f"{nome}: SDK desconhecido ou fora do grupo opcional")
     return apps
 
 
@@ -170,18 +175,100 @@ def em_bytes(texto):
         return None
 
 
+def preferencia(r):
+    """Um fabricante opcional só pode oferecer os seus próprios pacotes."""
+    if not r.get("host") or not r.get("pacotes"):
+        return ""
+    return (f"Package: {' '.join(r['pacotes'])}\nPin: origin {r['host']}\nPin-Priority: 500\n\n"
+            f"Package: *\nPin: origin {r['host']}\nPin-Priority: -1\n")
+
+
+@contextmanager
+def fontes_conferencia(apt_pkg, catalogo):
+    """Confere fontes opcionais sem ligá-las no computador ou na ISO."""
+    extras = {}
+    for app in catalogo.values():
+        if "repositorio" not in app:
+            continue
+        nome = app["repositorio"]
+        r = ler_repositorio(nome)
+        if (app["grupo"] != "basico" and
+                not any((FONTES / f"{r['arquivo']}.{ext}").exists() for ext in ("sources", "list"))):
+            extras[nome] = r
+    if not extras:
+        yield
+        return
+
+    with tempfile.TemporaryDirectory(prefix="windos-fontes-") as t:
+        raiz = Path(t)
+        raiz.chmod(0o755)  # O usuário sem privilégios do apt precisa ler as fontes e as chaves.
+        fontes, novas, listas, preferencias = (raiz / n for n in ("fontes", "novas", "listas", "preferencias"))
+        for pasta in (fontes, novas, listas, preferencias):
+            pasta.mkdir()
+        (listas / "partial").mkdir()
+        config = apt_pkg.config
+
+        def copiar(origem, destino, sufixos=None):
+            for f in Path(origem).glob("*"):
+                if f.is_file() and (sufixos is None or f.suffix in sufixos):
+                    shutil.copy2(f, destino / f.name)
+
+        copiar(FONTES, fontes, (".list", ".sources"))
+        copiar(config.find_dir("Dir::State::lists"), listas)
+        copiar(config.find_dir("Dir::Etc::preferencesparts"), preferencias)
+        for nome, r in extras.items():
+            chave = DADOS / f"repositorios/{nome}.gpg"
+            conteudo = r["fonte"].lstrip().replace(r["chave"], str(chave))
+            (novas / f"{r['arquivo']}.sources").write_text(conteudo)
+            (fontes / f"{r['arquivo']}.sources").write_text(conteudo)
+            if pin := preferencia(r):
+                (preferencias / f"windos-{nome}").write_text(pin)
+
+        # Só pede os índices novos; mantém os que o sistema já tinha (Debian,
+        # Brave etc.) para o apt calcular as dependências no conjunto completo.
+        subprocess.run(["apt-get", "-q", "-o", "Dir::Etc::sourcelist=/dev/null", "-o", f"Dir::Etc::sourceparts={novas}",
+                        "-o", f"Dir::State::lists={listas}", "-o", "APT::Get::List-Cleanup=false", "-o", "Dir::Cache::pkgcache=", "-o", "Dir::Cache::srcpkgcache=",
+                        "-o", "Acquire::Languages=none", "-o", "Acquire::Retries=1",
+                        "-o", "Acquire::https::Timeout=20", "update"], check=False)
+        config.set("Dir::Etc::sourceparts", str(fontes))
+        config.set("Dir::Etc::preferencesparts", str(preferencias))
+        config.set("Dir::State::lists", str(listas))
+        config.set("Dir::Cache::pkgcache", "")
+        config.set("Dir::Cache::srcpkgcache", "")
+        yield
+        # O comando termina depois de conferir; nenhum destes caminhos faz
+        # parte da configuração gravada do apt.
+
+
+def do_sdk():
+    """A versão e o tamanho do arquivo oficial, sem baixar todo o SDK."""
+    selo = {"tipo": "site", "selo": "Site oficial", "site": "docs.flutter.dev", "projeto": True}
+    try:
+        r = subprocess.run(["/usr/lib/windos/flutter-sdk", "metadados"], capture_output=True, text=True, check=True, timeout=60)
+        return selo | json.loads(r.stdout) | {"disponivel": True, "pacotes": [], "ocupa": None}
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return selo | {"disponivel": False, "motivo": str(e)}
+
+
 def conferir():
     import apt
 
     apt.apt_pkg.init_config()
     apt.apt_pkg.config.set("APT::Install-Recommends", "false")
-    cache = apt.Cache()
+    catalogo = ler_catalogo()
+    with fontes_conferencia(apt.apt_pkg, catalogo):
+        return conferir_cache(apt.Cache(), catalogo)
+
+
+def conferir_cache(cache, catalogo):
     flathub = do_flathub()
     lista = {}
     problemas = []
-    for nome, app in ler_catalogo().items():
+    for nome, app in catalogo.items():
         origens = []
-        if "github" in app:
+        if app.get("sdk") == "flutter":
+            origens.append(do_sdk())
+        elif "github" in app:
             origens.append(do_projeto(app))
         elif "apt" in app:
             try:
@@ -263,6 +350,11 @@ def ligar_repositorio(nome):
     chave = Path(r["chave"])
     if not chave.exists():
         chave.write_bytes((DADOS / f"repositorios/{nome}.gpg").read_bytes())
+    if pin := preferencia(r):
+        prefer = Path("/etc/apt/preferences.d") / f"windos-{nome}"
+        prefer.parent.mkdir(parents=True, exist_ok=True)
+        if not prefer.exists():
+            prefer.write_text(pin)
     if destino.exists() and destino.read_text() == conteudo:
         return False
     destino.write_text(conteudo)
@@ -277,7 +369,7 @@ def escolher(pedidos, catalogo):
         if nome not in catalogo:
             raise Erro(f"Não existe \"{nome}\" no catálogo.")
         app = catalogo[nome]
-        tem = ([("site" if "repositorio" in app or "github" in app else "debian")] if "apt" in app else []) + (["flathub"] if "flatpak" in app else [])
+        tem = (["site"] if app.get("sdk") else [("site" if "repositorio" in app or "github" in app else "debian")] if "apt" in app else []) + (["flathub"] if "flatpak" in app else [])
         if app.get("preferida") == "flatpak":
             tem.reverse()
         if origem and origem not in tem:
@@ -298,7 +390,7 @@ def acertar(arquivo, linhas):
     arquivo.write_text(texto)
 
 
-def instalar(escolhas, catalogo, pendrive=None):
+def instalar(escolhas, catalogo, pendrive=None, usuario=None):
     apt = ["apt-get", "-q"]
     if pendrive:
         # Só para esta vez: a lista de fontes do sistema não muda.
@@ -309,14 +401,29 @@ def instalar(escolhas, catalogo, pendrive=None):
                 "-o", "Acquire::Check-Date=false"]
         Path("/run/windos-listas/partial").mkdir(parents=True, exist_ok=True)
     dpkg = lambda *a: subprocess.run(["dpkg", *a], capture_output=True, text=True).stdout.split()
-    do_apt = {n: catalogo[n] for n, o in escolhas.items() if o != "flathub"}
+    sdk = [catalogo[n] for n in escolhas if catalogo[n].get("sdk")]
+    if sdk and pendrive:
+        raise Erro("O Flutter precisa da internet.")
+    conta = None
+    if sdk:
+        try:
+            conta = pwd.getpwnam(usuario or os.environ.get("SUDO_USER", ""))
+            if conta.pw_uid < 1000 or not Path(conta.pw_dir).is_dir():
+                raise KeyError
+        except KeyError:
+            raise Erro("Para instalar Flutter, indique a conta da pessoa: --usuario NOME")
+    escolhidos_apt = {n: catalogo[n] for n, o in escolhas.items() if o != "flathub" and not catalogo[n].get("sdk")}
     mudou = False
-    for app in do_apt.values():
+    for app in escolhidos_apt.values():
         if "repositorio" in app:
             mudou |= ligar_repositorio(app["repositorio"])
         if app.get("i386") and "i386" not in dpkg("--print-foreign-architectures"):
             rodar("dpkg", "--add-architecture", "i386")
             mudou = True
+    if "vscode" in escolhidos_apt and subprocess.run(["dpkg-query", "-W", "-f", "${db:Status-Status}", "code"], capture_output=True, text=True).stdout != "installed":
+        # A fonte e a chave já estão verificadas pelo catálogo, sem uma
+        # segunda fonte nem pergunta do dpkg, na primeira instalação.
+        subprocess.run(["debconf-set-selections"], input="code code/add-microsoft-repo boolean false\ncode code/add-copilot-command boolean false\n", text=True, check=True)
     if mudou or pendrive:
         try:
             rodar(*apt, "update")
@@ -325,29 +432,59 @@ def instalar(escolhas, catalogo, pendrive=None):
             if pendrive:
                 raise
     if not pendrive:
+        externos = [a for a in escolhidos_apt.values() if "repositorio" in a and ler_repositorio(a["repositorio"]).get("host")]
+        if externos:
+            import apt as apt_module
+            cache = apt_module.Cache()
+            for a in externos:
+                if not do_apt(a, cache)["disponivel"]:
+                    raise Erro(f"{a['nome']}: fonte oficial indisponível")
         # Do projeto, sem repositório: o arquivo baixado e conferido entra pelo apt, com o que ele precisa.
-        for nome in [n for n, a in do_apt.items() if "github" in a]:
-            app = do_apt.pop(nome)
+        for nome in [n for n, a in escolhidos_apt.items() if "github" in a]:
+            app = escolhidos_apt.pop(nome)
             with tempfile.TemporaryDirectory() as t:
                 rodar(*apt, "-y", "--no-install-recommends", "install", str(baixar(app, t)))
-    # Só o que está escrito no catálogo, sem os recomendados: é o que deixa a lista curta.
-    for completo in (False, True):
-        pacotes = [p for a in do_apt.values() if a.get("completo", False) == completo for p in a["apt"]]
-        if pacotes:
-            extra = [] if completo else ["--no-install-recommends"]
-            rodar(*apt, "-y", *extra, "install", *pacotes)
-    dormir = [u for a in do_apt.values() for u in a.get("dormir", [])]
+    # Os serviços que o instalador do fabricante tentaria abrir, somente na
+    # primeira instalação. A escolha que a pessoa fez depois fica intacta.
+    inativos = [u for a in escolhidos_apt.values() if a.get("inativo") and subprocess.run(
+        ["dpkg-query", "-W", "-f", "${db:Status-Status}", a["apt"][0]], capture_output=True, text=True
+    ).stdout != "installed" for u in a.get("inativo", [])]
+    mascarados = []
+    for u in inativos:
+        if subprocess.run(["systemctl", "is-enabled", u], capture_output=True, text=True).stdout.strip() not in ("masked", "masked-runtime"):
+            if subprocess.run(["systemctl", "mask", "--quiet", u]).returncode:
+                for anterior in mascarados:
+                    subprocess.run(["systemctl", "unmask", "--quiet", anterior], check=False)
+                raise Erro(f"Não foi possível manter {u} desligado durante a instalação")
+            mascarados.append(u)
+    try:
+        # Só o que está escrito no catálogo, sem os recomendados: é o que deixa a lista curta.
+        for completo in (False, True):
+            pacotes = [p for a in escolhidos_apt.values() if a.get("completo", False) == completo for p in a["apt"]]
+            if pacotes:
+                extra = [] if completo else ["--no-install-recommends"]
+                rodar(*apt, "-y", *extra, "install", *pacotes)
+    finally:
+        for u in mascarados:
+            subprocess.run(["systemctl", "unmask", "--quiet", u], check=False)
+            subprocess.run(["systemctl", "disable", "--quiet", "--now", u], check=False)
+    dormir = [u for a in escolhidos_apt.values() for u in a.get("dormir", [])]
     if dormir:
         # Desligados do início. Quem abre cada um é o soquete dele, quando um programa chama.
         subprocess.run(["systemctl", "disable", "--quiet", *dormir], stderr=subprocess.DEVNULL)
-    acordar = [u for a in do_apt.values() for u in a.get("acordar", [])]
+    acordar = [u for a in escolhidos_apt.values() for u in a.get("acordar", [])]
     if acordar:
         subprocess.run(["systemctl", "enable", "--quiet", *acordar], stderr=subprocess.DEVNULL)
-    for arquivo, linhas in ((a, l) for app in do_apt.values() for a, l in app.get("acertar", {}).items()):
+    for arquivo, linhas in ((a, l) for app in escolhidos_apt.values() for a, l in app.get("acertar", {}).items()):
         acertar(Path(arquivo), linhas)
     ids = [catalogo[n]["flatpak"] for n, o in escolhas.items() if o == "flathub"]
     if ids:
         rodar("flatpak", "install", "--system", "--noninteractive", "-y", "flathub", *ids)
+    if sdk:
+        rodar(*apt, "-y", "--no-install-recommends", "install", *(p for a in sdk for p in a["requer"]))
+        # O SDK e seu cache de compilação pertencem à pessoa, nunca ao root.
+        rodar("runuser", "-u", conta.pw_name, "--", "env", "-i", f"HOME={conta.pw_dir}", "PATH=/usr/bin:/bin",
+              "/usr/lib/windos/flutter-sdk", "instalar")
 
 
 def main():
@@ -363,6 +500,7 @@ def main():
     i.add_argument("--basicos", action="store_true")
     i.add_argument("--sem", action="append", default=[])
     i.add_argument("--pendrive", metavar="PASTA")
+    i.add_argument("--usuario", metavar="NOME")
     s.add_parser("pacotes")
     s.add_parser("baixar").add_argument("pasta")
     a = p.parse_args()
@@ -398,7 +536,7 @@ def main():
     nomes = [n for n in nomes if n.partition(":")[0] not in a.sem]
     if not nomes:
         raise Erro("Nada para instalar.")
-    instalar(escolher(nomes, catalogo), catalogo, a.pendrive)
+    instalar(escolher(nomes, catalogo), catalogo, a.pendrive, a.usuario)
 
 
 if __name__ == "__main__":

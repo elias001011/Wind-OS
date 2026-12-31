@@ -16,17 +16,20 @@ Pagina {
     readonly property var basicos: apps.filter(function (a) { return !a.offline && !a.rede })
     readonly property var mais: apps.filter(function (a) { return a.offline })
     readonly property var daRede: comRede ? apps.filter(function (a) { return a.rede }) : []
+    readonly property var programacao: daRede.filter(function (a) { return a.grupo === "programacao" })
+    readonly property var outrosDaRede: daRede.filter(function (a) { return a.grupo !== "programacao" })
     readonly property var todos: basicos.concat(mais, daRede)
     // Quem vem da página do próprio projeto não passa pela página Atualizações.
     readonly property string sozinhos: {
-        var n = todos.filter(function (a) { return a.origem.projeto }).map(function (a) { return deIdioma(a.nome) })
+        var n = todos.filter(function (a) { return marcados[a.id] && a.origem.projeto }).map(function (a) { return deIdioma(a.nome) })
         return !n.length ? "" : n.length === 1 ? t(n[0] + " se atualiza por conta própria. Os outros, em Configurações, Atualizações.", n[0] + " updates itself. The others update in Settings, Updates.")
             : t(n.join(" e ") + " se atualizam por conta própria. Os outros, em Configurações, Atualizações.", n.join(" and ") + " update themselves. The others update in Settings, Updates.")
     }
+    readonly property bool tamanhoIncerto: todos.some(function (a) { return marcados[a.id] && a.origem.ocupa == null })
     readonly property string perfil: igual(false) ? "essencial" : igual(true) ? "completa" : ""
     function deIdioma(x) { return typeof x === "string" ? x : en ? x.en : x.pt }
     function tamanho(n) { return (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB").replace(".", en ? "." : ",") }
-    function soma(lista) { return lista.reduce(function (s, a) { return s + (marcados[a.id] ? a.origem.ocupa : 0) }, 0) }
+    function soma(lista) { return lista.reduce(function (s, a) { return s + (marcados[a.id] ? (a.origem.ocupa || 0) : 0) }, 0) }
     function quantos(lista) { return lista.filter(function (a) { return marcados[a.id] }).length }
     // Os da internet se marcam à parte: o ponto de partida não mexe neles.
     function noPerfil(a, completa) { return a.rede ? !!marcados[a.id] : !a.offline || (completa && a.completa) }
@@ -102,7 +105,7 @@ Pagina {
                 spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Cores.doSelo(a.modelData.origem.tipo); anchors.verticalCenter: parent.verticalCenter }
                 Texto { text: p.deIdioma(a.modelData.funcao); width: Math.min(implicitWidth, a.width - 196); color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Light }
-                Texto { text: p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Light }
+                Texto { text: a.modelData.origem.ocupa == null ? (a.modelData.origem.baixa ? p.tamanho(a.modelData.origem.baixa) + p.t(" (baixa)", " (download)") : "") : p.tamanho(a.modelData.origem.ocupa); color: Cores.apagado; opacity: 0.8; font.pixelSize: 12; font.weight: Font.Light }
             }
         }
         Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
@@ -142,8 +145,10 @@ Pagina {
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.basicos; Aplicativo {} } }
             Titulo { visible: p.mais.length > 0; texto: p.t("Mais programas, sem precisar de internet", "More apps, no internet needed") }
             Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.mais; Aplicativo {} } }
-            Titulo { visible: p.daRede.length > 0; texto: p.t("Da internet, baixados na instalação", "From the internet, downloaded while installing") }
-            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.daRede; Aplicativo {} } }
+            Titulo { visible: p.outrosDaRede.length > 0; texto: p.t("Da internet, baixados na instalação", "From the internet, downloaded while installing") }
+            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.outrosDaRede; Aplicativo {} } }
+            Titulo { visible: p.programacao.length > 0; texto: p.t("Programação", "Development") }
+            Grid { columns: 2; columnSpacing: 14; rowSpacing: 10; Repeater { model: p.programacao; Aplicativo {} } }
             Texto { visible: !!text; text: p.sozinhos; width: p.corpo.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; topPadding: 4; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light; lineHeight: 1.3 }
             Item { width: 1; height: 2 }
         }
@@ -152,7 +157,7 @@ Pagina {
         id: rodape
         anchors { bottom: parent.bottom; left: parent.left }
         spacing: 18
-        Texto { text: p.t(p.quantos(p.todos) + " de " + p.todos.length + " marcados, " + p.tamanho(p.soma(p.todos)), p.quantos(p.todos) + " of " + p.todos.length + " selected, " + p.tamanho(p.soma(p.todos))); font.pixelSize: 13 }
+        Texto { text: p.t(p.quantos(p.todos) + " de " + p.todos.length + " marcados, " + p.tamanho(p.soma(p.todos)), p.quantos(p.todos) + " of " + p.todos.length + " selected, " + p.tamanho(p.soma(p.todos))) + (p.tamanhoIncerto ? p.t(" + SDK", " + SDK") : ""); font.pixelSize: 13 }
         Repeater {
             model: [["debian", "Debian"], ["site", p.t("Site oficial", "Official site")]].concat(p.comRede ? [["flathub", "Flathub"]] : [])
             Row {

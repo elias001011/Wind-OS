@@ -1,0 +1,16 @@
+# https://code.visualstudio.com/docs/setup/linux
+# https://packages.microsoft.com/keys/microsoft.asc (BC528686B50D79E339D3721CEB3E94ADBE1229CF)
+site = "code.visualstudio.com"
+origem = "code stable"
+arquivo = "vscode"
+chave = "/usr/share/keyrings/microsoft.gpg"
+host = "packages.microsoft.com"
+pacotes = ["code"]
+fonte = """
+Types: deb
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/microsoft.gpg
+"""

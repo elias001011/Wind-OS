@@ -1,0 +1,16 @@
+# https://pkgs.tailscale.com/stable/
+# https://pkgs.tailscale.com/stable/debian/forky.noarmor.gpg (2596A99EAAB33821893C0A79458CA832957F5868)
+site = "tailscale.com"
+origem = "Tailscale"
+arquivo = "tailscale"
+chave = "/usr/share/keyrings/tailscale-archive-keyring.gpg"
+host = "pkgs.tailscale.com"
+pacotes = ["tailscale", "tailscale-archive-keyring"]
+fonte = """
+Types: deb
+URIs: https://pkgs.tailscale.com/stable/debian
+Suites: forky
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/tailscale-archive-keyring.gpg
+"""

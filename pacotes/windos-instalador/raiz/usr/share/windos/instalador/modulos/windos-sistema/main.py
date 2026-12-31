@@ -309,7 +309,7 @@ def conferir_mangohud(raiz, faltou):
 
 def aplicativo(raiz, titulo, nome, pedido, de):
     pt, ingles = (titulo, titulo) if isinstance(titulo, str) else (titulo["pt"], titulo["en"])
-    da_rede(raiz, f"Baixando e instalando {pt}", f"Downloading and installing {ingles}", de, de, "windos-aplicativos", "instalar", pedido)
+    da_rede(raiz, f"Baixando e instalando {pt}", f"Downloading and installing {ingles}", de, de, "windos-aplicativos", "instalar", "--usuario", gs.value("username"), pedido)
     if nome == "heroic" and (raiz / "usr/bin/windos-windows").exists():
         try:
             # Um Proton só no computador: o Heroic usa o mesmo do sistema.

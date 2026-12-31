@@ -319,6 +319,66 @@ funcao = { pt = "Editar imagens", en = "Image editor" }
 apt = ["gimp"]
 flatpak = "org.gimp.GIMP"
 
+# Programação: só pela internet e por escolha da pessoa. Nenhum entra na Completa.
+
+[vscode]
+grupo = "programacao"
+nome = "Visual Studio Code"
+funcao = { pt = "Editor de código", en = "Code editor" }
+apt = ["code"]
+repositorio = "vscode"
+icone = "code"
+marcado = false
+
+[android-studio]
+grupo = "programacao"
+nome = "Android Studio"
+funcao = { pt = "Android (pacote comunitário)", en = "Android (community package)" }
+flatpak = "com.google.AndroidStudio"
+icone = "com.google.AndroidStudio"
+marcado = false
+
+[flutter]
+grupo = "programacao"
+nome = "Flutter"
+funcao = { pt = "SDK para aplicativos", en = "App development SDK" }
+sdk = "flutter"
+requer = ["curl", "git", "unzip", "xz-utils", "zip", "libglu1-mesa"]
+icone = "flutter"
+marcado = false
+
+[git]
+grupo = "programacao"
+nome = "Git"
+funcao = { pt = "Controle de versões", en = "Version control" }
+apt = ["git"]
+marcado = false
+
+[github-desktop]
+grupo = "programacao"
+nome = "GitHub Desktop"
+funcao = { pt = "Versão comunitária para Linux", en = "Community Linux port" }
+flatpak = "io.github.shiftey.Desktop"
+icone = "io.github.shiftey.Desktop"
+marcado = false
+
+[github-cli]
+grupo = "programacao"
+nome = "GitHub CLI"
+funcao = { pt = "GitHub no terminal", en = "GitHub in your terminal" }
+apt = ["gh"]
+marcado = false
+
+[tailscale]
+grupo = "programacao"
+nome = "Tailscale"
+funcao = { pt = "Rede privada, ative quando precisar", en = "Private network, start when needed" }
+apt = ["tailscale"]
+repositorio = "tailscale"
+# Fica instalado sem iniciar nem conectar por conta própria.
+inativo = ["tailscaled.service"]
+marcado = false
+
 # Drivers: não aparecem em lista nenhuma. As boas-vindas oferecem só ao computador que tem a peça e ainda não a usa.
 
 [nvidia]
