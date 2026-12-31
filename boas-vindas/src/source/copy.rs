@@ -95,7 +95,7 @@ struct Work<'a> {
 }
 
 /// Nunca abre uma sobra ou um arquivo que já existia no destino.
-fn temporary(dir: &Path) -> std::io::Result<(PathBuf, File)> {
+pub(super) fn temporary(dir: &Path) -> std::io::Result<(PathBuf, File)> {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     loop {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -109,7 +109,7 @@ fn temporary(dir: &Path) -> std::io::Result<(PathBuf, File)> {
 }
 
 /// Não desce por links simbólicos que já estão no destino.
-fn directory(dir: &Path) -> std::io::Result<()> {
+pub(super) fn directory(dir: &Path) -> std::io::Result<()> {
     match fs::symlink_metadata(dir) {
         Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {
             if let Some(parent) = dir.parent().filter(|p| !p.as_os_str().is_empty()) { directory(parent)?; }
@@ -125,7 +125,7 @@ fn directory(dir: &Path) -> std::io::Result<()> {
 }
 
 /// O arquivo provisório e o final ficam no mesmo filesystem: um link novo nunca sobrescreve.
-fn publish(part: &Path, to: &Path) -> std::io::Result<()> { fs::hard_link(part, to) }
+pub(super) fn publish(part: &Path, to: &Path) -> std::io::Result<()> { fs::hard_link(part, to) }
 
 pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop: &AtomicBool, tell: &dyn Fn(Progress)) -> Report {
     let mut report = Report::default();
@@ -368,7 +368,7 @@ fn safe_name(name: &str) -> String {
 }
 
 /// "foto.jpg" vira "foto (do Windows).jpg", e depois "foto (do Windows 2).jpg".
-fn other_name(path: &Path, system: &str, i: u32) -> PathBuf {
+pub(super) fn other_name(path: &Path, system: &str, i: u32) -> PathBuf {
     let mark = tf!("do {}", safe_name(&system.chars().take(30).collect::<String>()));
     let mark = if i == 1 { format!(" ({mark})") } else { format!(" ({mark} {i})") };
     let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();

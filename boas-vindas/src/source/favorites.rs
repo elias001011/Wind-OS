@@ -144,7 +144,7 @@ fn marks_in(folder: &Value, depth: u32) -> Vec<Mark> {
 
 /// Endereços de páginas. Os internos do navegador ("edge://settings") não abrem no Brave.
 fn fine(url: &str) -> bool {
-    ["http://", "https://", "ftp://", "file://", "javascript:", "mailto:"].iter().any(|s| url.starts_with(s))
+    ["http://", "https://", "ftp://", "mailto:"].iter().any(|s| url.starts_with(s))
 }
 
 fn from_firefox(base: Vec<u8>, wal: Option<&[u8]>) -> Option<Marks> {
@@ -293,8 +293,9 @@ pub enum Refused {
 /// Guarda no Brave, somando ao que já houver.
 pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refused> {
     let Some((_, dir)) = HERE.iter().find(|(program, dir)| crate::system::has(program) || config.join(dir).is_dir()) else {
-        let file = documents.join(tr_file_name());
-        std::fs::create_dir_all(documents).and_then(|_| std::fs::write(&file, html(&marks))).map_err(|_| Refused::Write)?;
+        super::copy::directory(documents).map_err(|_| Refused::Write)?;
+        let name = documents.join(tr_file_name());
+        let file = keep_new(&name, html(&marks).as_bytes()).map_err(|_| Refused::Write)?;
         return Ok(Done::File(file));
     };
     let root = config.join(dir);
@@ -303,6 +304,7 @@ pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refus
         return Err(Refused::Open);
     }
     let file = root.join("Default/Bookmarks");
+    if file.is_symlink() { return Err(Refused::Write); }
     let old = std::fs::read(&file).ok();
     let mut now = match &old {
         Some(b) => serde_json::from_slice(b).map_err(|_| Refused::Write)?,
@@ -310,18 +312,44 @@ pub fn save(marks: Marks, config: &Path, documents: &Path) -> Result<Done, Refus
     };
     add(&mut now, marks);
     let write = || -> std::io::Result<()> {
-        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(file.parent().unwrap())?;
+        super::copy::directory(file.parent().unwrap())?;
         if let Some(old) = &old {
-            std::fs::write(file.with_extension("antes-de-trazer"), old)?;
+            keep_new(&file.with_extension("antes-de-trazer"), old)?;
         }
-        let new = file.with_extension("novo");
-        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&new)?;
-        std::io::Write::write_all(&mut f, serde_json::to_string_pretty(&now)?.as_bytes())?;
-        f.sync_all()?;
-        std::fs::rename(new, &file)
+        let (new, mut f) = super::copy::temporary(file.parent().unwrap())?;
+        let done = (|| {
+            std::io::Write::write_all(&mut f, serde_json::to_string_pretty(&now)?.as_bytes())?;
+            f.sync_all()?;
+            if (std::fs::symlink_metadata(root.join("SingletonLock")).is_ok() && running(&root))
+                || file.is_symlink() || std::fs::read(&file).ok() != old {
+                return Err(std::io::Error::other("os favoritos mudaram"));
+            }
+            std::fs::rename(&new, &file)
+        })();
+        let _ = std::fs::remove_file(new);
+        done
     };
     write().map(|_| Done::Brave).map_err(|_| Refused::Write)
+}
+
+/// Uma cópia/exportação não substitui outra que já estava guardada.
+fn keep_new(name: &Path, contents: &[u8]) -> std::io::Result<PathBuf> {
+    let (part, mut f) = super::copy::temporary(name.parent().ok_or_else(|| std::io::Error::other("pasta inválida"))?)?;
+    let done = (|| {
+        std::io::Write::write_all(&mut f, contents)?;
+        f.sync_all()?;
+        let mut to = name.to_path_buf();
+        for n in 1.. {
+            match super::copy::publish(&part, &to) {
+                Ok(()) => return Ok(to),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => to = super::copy::other_name(name, "favoritos", n),
+                Err(e) => return Err(e),
+            }
+        }
+        unreachable!()
+    })();
+    let _ = std::fs::remove_file(part);
+    done
 }
 
 fn tr_file_name() -> &'static str {
