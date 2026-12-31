@@ -30,7 +30,8 @@ mkdir "$t/antes"
 anterior=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[].tagName')
 velhos=()
 if [ -n "$anterior" ]; then
-    gh release download "$anterior" --pattern '*.deb' --dir "$t/antes"
+    gh release download "$anterior" --pattern '*.deb' --pattern 'InRelease' --pattern 'Packages.gz' --dir "$t/antes"
+    python3 publicar/verificar-repositorio.py "$t/antes" publicar/wind.asc
     declare -A maior arquivo repetido
     for d in "${novos[@]}"; do repetido[$(dpkg-deb -f "$d" Package)=$(dpkg-deb -f "$d" Version)]=sim; done
     for d in "$t"/antes/*.deb; do

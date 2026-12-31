@@ -35,11 +35,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          nome=$(gh api repos/elias001011/Wind-DE/releases/latest --jq '.assets[].name' \
-            | grep -E '^wind_[0-9].*_amd64\.deb$' | sort -V | tail -n 1)
-          [ -n "$nome" ] && [ "$nome" != null ] || { echo "A Wind-DE ainda não tem release com o pacote." >&2; exit 1; }
-          echo "Pacote da Wind: $nome"
-          gh release download -R elias001011/Wind-DE --pattern "$nome" --dir dist
+          tag=$(gh api repos/elias001011/Wind-DE/releases/latest --jq '.tag_name')
+          [ -n "$tag" ] && [ "$tag" != null ] || { echo "A Wind-DE ainda não tem release com o pacote." >&2; exit 1; }
+          pasta=$(mktemp -d)
+          trap 'rm -rf "$pasta"' EXIT
+          gh release download "$tag" -R elias001011/Wind-DE --pattern '*.deb' --pattern 'InRelease' --pattern 'Packages.gz' --dir "$pasta"
+          python3 publicar/verificar-repositorio.py "$pasta" publicar/wind.asc
+          nome= versao=
+          for pacote in "$pasta"/wind_*_amd64.deb; do
+            [ -f "$pacote" ] || continue
+            [ "$(dpkg-deb -f "$pacote" Package)" = wind ] && [ "$(dpkg-deb -f "$pacote" Architecture)" = amd64 ] || continue
+            v=$(dpkg-deb -f "$pacote" Version)
+            if [ -z "$versao" ] || dpkg --compare-versions "$v" gt "$versao"; then nome=$pacote; versao=$v; fi
+          done
+          [ -n "$nome" ] || { echo "O índice assinado não contém um pacote wind amd64." >&2; exit 1; }
+          echo "Pacote da Wind conferido: $tag, $versao"
+          cp "$nome" dist/
           ls dist/wind_*_amd64.deb
       - name: Instalar as ferramentas da ISO
         run: |
