@@ -516,14 +516,18 @@ def reinstalar_sistema(_):
         uuid, efi = aberto["uuid"], Path("/sys/firmware/efi/efivars").is_dir()
         fonte = Path("/run/windos-fonte")
         fora = []
+        criou = False
+        if (TOPO / "@novo").exists() or (TOPO / "@novo").is_symlink():
+            raise Erro("Existe uma troca pendente (@novo); nenhum sistema foi apagado.")
         def limpar_restos():
             subprocess.run(["umount", "--recursive", str(NOVO)], capture_output=True)
-            if (TOPO / "@novo").exists():
-                rodar("btrfs", "subvolume", "delete", TOPO / "@novo")
+            if criou and (TOPO / "@novo").exists():
+                rodar("btrfs", "subvolume", "delete", "--recursive", TOPO / "@novo")
         try:
             dizer("copiar")
             limpar_restos()
             rodar("btrfs", "subvolume", "create", TOPO / "@novo")
+            criou = True
             fonte.mkdir(exist_ok=True)
             rodar("mount", "-t", "overlay", "overlay", "-o", "ro,lowerdir=" + ":".join(str(c) for c in reinstalar.camadas()), fonte)
             copiar(fonte, TOPO / "@novo")

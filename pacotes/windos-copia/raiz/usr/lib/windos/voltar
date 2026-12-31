@@ -7,8 +7,17 @@ set -e
 topo="$1"; copia="$2"; agora="$3"
 de="$topo/@copias/$copia/sistema"
 [ -d "$de" ] && [ -d "$topo/@" ] || { echo "A cópia $copia não existe." >&2; exit 1; }
-# Restos de uma vez que não terminou.
-[ ! -d "$topo/@novo" ] || btrfs subvolume delete "$topo/@novo" >/dev/null
+# Uma troca interrompida pode ter deixado aqui o sistema original. Nunca o apague.
+[ ! -e "$topo/@novo" ] && [ ! -L "$topo/@novo" ] || { echo "Existe uma troca pendente (@novo)." >&2; exit 1; }
+[ ! -e "$topo/@copias/$agora" ] && [ ! -L "$topo/@copias/$agora" ] || { echo "A data da cópia já existe." >&2; exit 1; }
+raiz_antes=$(btrfs inspect-internal rootid "$topo/@")
+case "$raiz_antes" in ""|*[!0-9]*) exit 1;; esac
+mkdir "$topo/@copias/$agora"
+kernel=$(sed -n 's/^kernel=//p' "$topo/@copias/$copia/info")
+[ -e "$topo/@/boot/vmlinuz-$(uname -r)" ] && kernel=$(uname -r)
+printf 'tipo=voltar\ncomentario=Antes de voltar\nkernel=%s\nraiz_antes=%s\n' "$kernel" "$raiz_antes" > "$topo/@copias/$agora/info"
+echo "$copia" > "$topo/@copias/$agora/voltou"
+sync
 btrfs subvolume snapshot "$de" "$topo/@novo" >/dev/null
 # O GRUB que está no começo do disco é o de agora, e só lê os módulos da própria versão.
 for m in i386-pc x86_64-efi; do
@@ -16,11 +25,6 @@ for m in i386-pc x86_64-efi; do
     rm -rf "$topo/@novo/boot/grub/$m"
     cp -a "$topo/@/boot/grub/$m" "$topo/@novo/boot/grub/$m"
 done
-mkdir -p "$topo/@copias/$agora"
-kernel=$(sed -n 's/^kernel=//p' "$topo/@copias/$copia/info")
-[ -e "$topo/@/boot/vmlinuz-$(uname -r)" ] && kernel=$(uname -r)
-printf 'tipo=voltar\ncomentario=Antes de voltar\nkernel=%s\n' "$kernel" > "$topo/@copias/$agora/info"
-echo "$copia" > "$topo/@copias/$agora/voltou"
 sync
 mv --exchange --no-target-directory "$topo/@novo" "$topo/@"
 mv "$topo/@novo" "$topo/@copias/$agora/sistema"

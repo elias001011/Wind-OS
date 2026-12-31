@@ -71,7 +71,8 @@ def ler(pasta):
     try:
         for linha in (pasta / "info").read_text().splitlines():
             chave, _, valor = linha.partition("=")
-            d[chave] = valor
+            if chave in ("tipo", "comentario", "kernel", "raiz_antes"):
+                d[chave] = valor
     except FileNotFoundError:
         pass
     return d
@@ -153,12 +154,26 @@ def tirar_pela_metade():
     sobra = TOPO / "@novo"
     if not sobra.is_dir():
         return
-    # Desligou logo depois da troca: o que está ali é o sistema de antes, e a cópia dele já tinha o lugar pronto.
-    vaga = [p for p in COPIAS.glob("*/info") if "tipo=reinstalar" in p.read_text() and not (p.parent / "sistema").exists()] if COPIAS.is_dir() else []
-    if vaga and (sobra / "usr/bin/env").exists():
-        sobra.rename(vaga[0].parent / "sistema")
-    else:
+    # Só o ID do subvolume confirma se a troca aconteceu. O conteúdo de ambas as raízes
+    # pode parecer um sistema íntegro; adivinhar pode destruir o único sistema anterior.
+    vagas = [p.parent for p in COPIAS.glob("*/info") if NOME.fullmatch(p.parent.name)
+             and ler(p.parent)["tipo"] in ("voltar", "reinstalar")
+             and not (p.parent / "sistema").exists()] if COPIAS.is_dir() else []
+    if len(vagas) != 1:
+        print("Troca pendente (@novo) sem registro único; mantida para inspeção.", file=sys.stderr)
+        return
+    pasta = vagas[0]
+    antes = ler(pasta).get("raiz_antes", "")
+    atual = rodar("btrfs", "inspect-internal", "rootid", str(TOPO / "@")).strip()
+    outro = rodar("btrfs", "inspect-internal", "rootid", str(sobra)).strip()
+    if antes.isdecimal() and antes == outro and antes != atual:
+        sobra.rename(pasta / "sistema")
+    elif antes.isdecimal() and antes == atual and antes != outro:
         rodar("btrfs", "subvolume", "delete", "--recursive", str(sobra))
+        shutil.rmtree(pasta)
+    else:
+        # Registro de uma versão antiga ou inconsistente: preserve tudo, não invente uma cópia.
+        print("Troca pendente (@novo) sem ID de raiz verificável; mantida para inspeção.", file=sys.stderr)
 
 
 # Voltar.
@@ -174,6 +189,8 @@ def depois_de_voltar(uuid):
     """No primeiro início depois de voltar, acerta o que o menu de ligar não tinha como saber."""
     voltou = None
     for p in COPIAS.glob("*/voltou") if COPIAS.is_dir() else []:
+        if not (p.parent / "sistema").is_dir():
+            continue
         de = p.read_text().strip()
         pasta = p.parent
         p.unlink()

@@ -195,8 +195,11 @@ def acertar_menu(novo):
 def trocar(topo, rodar, kernel):
     agora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     pasta = topo / "@copias" / agora
+    antes = rodar("btrfs", "inspect-internal", "rootid", topo / "@").strip()
+    if not antes.isdecimal():
+        raise ValueError("ID do sistema inválido")
     pasta.mkdir(parents=True)
-    (pasta / "info").write_text(f"tipo=reinstalar\ncomentario=Antes de reinstalar o sistema\nkernel={kernel}\n")
+    (pasta / "info").write_text(f"tipo=reinstalar\ncomentario=Antes de reinstalar o sistema\nkernel={kernel}\nraiz_antes={antes}\n")
     os.sync()
     rodar("mv", "--exchange", "--no-target-directory", topo / "@novo", topo / "@")
     rodar("mv", topo / "@novo", pasta / "sistema")
