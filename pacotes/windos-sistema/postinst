@@ -19,6 +19,14 @@ fi
 if [ "$1" = configure ] && [ -f /etc/bluetooth/main.conf ] && [ ! -e /var/lib/windos/bluetooth-default ]; then
     if ! grep -Eq '^[[:space:]]*AutoEnable[[:space:]]*=' /etc/bluetooth/main.conf; then
         sed -i 's/^[[:space:]]*#[[:space:]]*AutoEnable[[:space:]]*=[[:space:]]*true[[:space:]]*$/AutoEnable=false/' /etc/bluetooth/main.conf
+        # Algumas versões do BlueZ não trazem o comentário padrão no arquivo.
+        if ! grep -Eq '^[[:space:]]*AutoEnable[[:space:]]*=' /etc/bluetooth/main.conf; then
+            if grep -Eq '^[[:space:]]*\[Policy\][[:space:]]*$' /etc/bluetooth/main.conf; then
+                sed -i '0,/^[[:space:]]*\[Policy\][[:space:]]*$/s//&\nAutoEnable=false/' /etc/bluetooth/main.conf
+            else
+                printf '\n[Policy]\nAutoEnable=false\n' >>/etc/bluetooth/main.conf
+            fi
+        fi
     fi
     install -d /var/lib/windos
     touch /var/lib/windos/bluetooth-default

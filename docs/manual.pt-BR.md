@@ -54,3 +54,5 @@ sudo ./instalar.sh
 ```
 
 `--sem calculadora` deixa um aplicativo de fora, `--com steam` ou `--com steam:flathub` soma um, `--jogos` instala o `windos-jogos`, e `--sem-aplicativos` instala só o sistema e a Wind.
+
+O brilho da tela e a luz do teclado usam o serviço `systemd-backlight@` do Debian, por aparelho, que recupera os valores na partida e os guarda no desligamento normal. O Wind OS não o desliga. Monitores externos DDC guardam seu brilho no próprio firmware, quando suportado. O Bluetooth começa desligado em uma instalação nova do Wind OS; o ambiente Wind lembra mudanças anteriores de cada adaptador sem um serviço de consultas periódicas. Bloqueios físicos do rádio e a política do BlueZ configurada de forma explícita continuam valendo.
