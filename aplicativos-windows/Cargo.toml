@@ -10,7 +10,7 @@ publish = false
 
 [dependencies]
 # As peças visuais da Wind: cores, letra, linhas, ícones e tradução.
-wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "e91392a4cc1f391dd3a24b80b2f2c5d2b0718863" }
+wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "34632b8778650f137e9038fd42eb2bba8c615eba" }
 gtk = { package = "gtk4", version = "0.11", features = ["v4_18"] }
 gio-unix = "0.22"
 async-channel = "2"
@@ -26,4 +26,4 @@ panic = "abort"
 strip = true
 
 [dev-dependencies]
-wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "e91392a4cc1f391dd3a24b80b2f2c5d2b0718863", features = ["testes"] }
+wind-ui = { git = "https://github.com/elias001011/Wind-DE", rev = "34632b8778650f137e9038fd42eb2bba8c615eba", features = ["testes"] }
