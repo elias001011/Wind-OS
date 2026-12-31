@@ -354,6 +354,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_matching_prefix_is_not_the_same_program() {
+        let dir = std::env::temp_dir().join(format!("windos-mark-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a");
+        let b = dir.join("b");
+        let mut one = vec![0; (1 << 20) + 2];
+        fs::write(&a, &one).unwrap();
+        one[1 << 20] = 1;
+        fs::write(&b, &one).unwrap();
+        assert_ne!(mark(&a).unwrap(), mark(&b).unwrap());
+        assert!(!valid_mark("../../source"));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn escapa_o_caminho() {
         assert_eq!(quoted("/a b/50% $x\"`\\.AppImage"), "\"/a b/50%% \\$x\\\"\\`\\\\.AppImage\"");
     }

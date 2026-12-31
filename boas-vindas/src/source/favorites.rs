@@ -463,6 +463,21 @@ mod tests {
     }
 
     #[test]
+    fn imported_bookmarks_cannot_overwrite_or_run_local_code() {
+        assert!(!fine("javascript:alert(1)") && !fine("file:///etc/passwd"));
+        assert!(fine("https://example.org"));
+        let dir = std::env::temp_dir().join(format!("wind-bookmarks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("bookmarks.html");
+        std::fs::write(&file, "existing").unwrap();
+        let saved = keep_new(&file, b"new").unwrap();
+        assert_ne!(saved, file);
+        assert_eq!(std::fs::read(&file).unwrap(), b"existing");
+        assert_eq!(std::fs::read(saved).unwrap(), b"new");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn reads_chromium() {
         let text = br#"{"checksum":"x","roots":{"bookmark_bar":{"children":[{"name":"A","type":"url","url":"https://a.example/"},
             {"name":"P","type":"folder","children":[{"name":"B","type":"url","url":"https://b.example/"}]},

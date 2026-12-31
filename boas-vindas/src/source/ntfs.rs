@@ -664,6 +664,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn short_nonresident_attribute_is_damaged_not_a_panic() {
+        let mut record = vec![0; 58];
+        record[20..22].copy_from_slice(&24u16.to_le_bytes());
+        let a = &mut record[24..];
+        a[..4].copy_from_slice(&DATA.to_le_bytes());
+        a[4..8].copy_from_slice(&34u32.to_le_bytes());
+        a[8] = 1;
+        a[16..24].copy_from_slice(&1u64.to_le_bytes());
+        a[32..34].copy_from_slice(&33u16.to_le_bytes());
+        assert!(matches!(pieces(&record), Err(Trouble::Damaged)));
+    }
+
+    #[test]
     fn unpacks_lznt1() {
         // Exemplo da documentação da Microsoft (MS-XCA, 3.1).
         let packed = [
