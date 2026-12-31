@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+"""Prepara os atalhos iniciais do Nemo sem alterar os que a pessoa já escolheu."""
+import os
+from pathlib import Path
+import subprocess
+
+# A sessão chama isto depois de xdg-user-dirs-update e na conta da pessoa.
+# Não há nada para fazer se a pessoa já tiver seus favoritos.
+if os.geteuid() == 0:
+    raise SystemExit(0)
+casa = Path.home()
+config = Path(os.environ.get("XDG_CONFIG_HOME") or casa / ".config")
+gtk = config / "gtk-3.0"
+destino = gtk / "bookmarks"
+if destino.exists() or destino.is_symlink() or (casa / ".gtk-bookmarks").exists():
+    raise SystemExit(0)
+atalhos = []
+for tipo in ("DOWNLOAD", "DOCUMENTS", "PICTURES", "MUSIC", "VIDEOS", "TEMPLATES", "PUBLICSHARE"):
+    try:
+        lugar = Path(subprocess.check_output(["xdg-user-dir", tipo], text=True).rstrip("\n"))
+    except (OSError, subprocess.CalledProcessError):
+        continue
+    if lugar.is_absolute() and lugar != casa and lugar.is_dir():
+        uri = lugar.as_uri()
+        if uri not in atalhos:
+            atalhos.append(uri)
+if atalhos:
+    gtk.mkdir(parents=True, exist_ok=True)
+    try:
+        # Cria uma vez, mesmo se o gerenciador de arquivos abrir junto.
+        with destino.open("x", encoding="utf-8") as f:
+            f.write("\n".join(atalhos) + "\n")
+    except FileExistsError:
+        pass
