@@ -6,3 +6,7 @@ exec-arg=''
 # Um script baixado passa pela janela que pede permissão, em vez de rodar ou abrir como texto.
 [org.nemo.preferences]
 executable-text-activation='display'
+
+# A ação padrão precisa do editor da Cinnamon inteira; não abre na Wind.
+[org.nemo.plugins]
+disabled-actions=['90_new-launcher.nemo_action']
