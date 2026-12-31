@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{Seek, SeekFrom, Write};
-use std::os::unix::fs::FileExt;
+use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
@@ -94,8 +94,38 @@ struct Work<'a> {
     report: Report,
 }
 
-/// Nome do arquivo enquanto ele ainda está chegando. Um por pasta, então uma cópia interrompida não deixa sobras.
-const PARTIAL: &str = ".trazendo.parcial";
+/// Nunca abre uma sobra ou um arquivo que já existia no destino.
+fn temporary(dir: &Path) -> std::io::Result<(PathBuf, File)> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    loop {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = dir.join(format!(".trazendo-{}-{n}.parcial", std::process::id()));
+        match fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path) {
+            Ok(file) => return Ok((path, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// Não desce por links simbólicos que já estão no destino.
+fn directory(dir: &Path) -> std::io::Result<()> {
+    match fs::symlink_metadata(dir) {
+        Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {
+            if let Some(parent) = dir.parent().filter(|p| !p.as_os_str().is_empty()) { directory(parent)?; }
+            Ok(())
+        }
+        Ok(_) => Err(std::io::Error::other("destino não é uma pasta")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if let Some(parent) = dir.parent().filter(|p| !p.as_os_str().is_empty()) { directory(parent)?; }
+            fs::create_dir(dir)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// O arquivo provisório e o final ficam no mesmo filesystem: um link novo nunca sobrescreve.
+fn publish(part: &Path, to: &Path) -> std::io::Result<()> { fs::hard_link(part, to) }
 
 pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop: &AtomicBool, tell: &dyn Fn(Progress)) -> Report {
     let mut report = Report::default();
@@ -144,13 +174,25 @@ fn wallpaper(v: &dyn Volume, file: &Id, pictures: &Path) -> Option<PathBuf> {
         [0x89, b'P', b'N', b'G'] => "png",
         _ => return None,
     };
-    let file = pictures.join(format!("{}.{end}", wind_ui::i18n::tr("Papel de parede do Windows")));
-    if fs::read(&file).is_ok_and(|old| old == b) {
-        return Some(file);
-    }
-    let file = if file.exists() { other_name(&file, "Windows", 1) } else { file };
-    fs::create_dir_all(pictures).and_then(|_| fs::write(&file, b)).ok()?;
-    Some(file)
+    directory(pictures).ok()?;
+    let name = pictures.join(format!("{}.{end}", wind_ui::i18n::tr("Papel de parede do Windows")));
+    let (part, mut out) = temporary(pictures).ok()?;
+    let result = (|| {
+        out.write_all(&b).ok()?;
+        let mut file = name.clone();
+        for i in 1.. {
+            if fs::symlink_metadata(&file).is_ok_and(|m| m.is_file() && m.len() == b.len() as u64)
+                && fs::read(&file).is_ok_and(|old| old == b) { return Some(file); }
+            match publish(&part, &file) {
+                Ok(()) => return Some(file),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => file = other_name(&name, "Windows", i),
+                Err(_) => return None,
+            }
+        }
+        None
+    })();
+    let _ = fs::remove_file(part);
+    result
 }
 
 impl Work<'_> {
@@ -173,7 +215,7 @@ impl Work<'_> {
         all.sort_by_key(|e| (e.is_dir(), e.name.to_lowercase()));
         // A pasta só nasce quando há o que pôr nela, ou se já era vazia lá.
         if (all.is_empty() || all.iter().any(|e| !e.is_dir() && !e.away && fate(self.volume, e) == Fate::Bring && !skip.contains(&e.id)))
-            && fs::create_dir_all(to).is_err()
+            && directory(to).is_err()
         {
             return self.miss(format!("{label}/"), Why::Write);
         }
@@ -211,6 +253,7 @@ impl Work<'_> {
         if size > 1 << 42 {
             return Err(Why::Read);
         }
+        directory(dir).map_err(|_| Why::Write)?;
         let name = dir.join(safe_name(&e.name));
         let mut to = name.clone();
         for i in 1.. {
@@ -222,22 +265,19 @@ impl Work<'_> {
             }
             to = other_name(&name, self.system, i);
         }
-        let part = dir.join(PARTIAL);
-        let done = self.write(&mut *content, &part, time, &e.name).and_then(|_| fs::rename(&part, &to).map_err(|_| Why::Write));
-        if done.is_err() {
-            let _ = fs::remove_file(&part);
-        }
+        let (part, out) = temporary(dir).map_err(|_| Why::Write)?;
+        let done = self.write(&mut *content, out, time, &e.name).and_then(|_| publish(&part, &to).map_err(|_| Why::Write));
+        let _ = fs::remove_file(&part);
         done.map(|_| self.report.files += 1)
     }
 
-    /// O que já está aqui é mesmo este arquivo? Nome, tamanho e data iguais quase sempre bastam, mas um arquivo diferente ficaria para
-    /// trás sem aviso. Confere os pequenos inteiros, e dos grandes o começo, o meio e o fim.
+    /// Tamanho e data iguais não provam conteúdo igual. Confere o arquivo inteiro, permitindo cancelar.
     fn equal(&mut self, content: &mut dyn Content, here: &Path, size: u64) -> Result<bool, Why> {
-        const PIECE: u64 = 128 * 1024;
         let Ok(old) = File::open(here) else { return Ok(false) };
-        let spans = if size <= 8 * PIECE { vec![(0, size)] } else { [0, size / 2, size - PIECE].map(|at| (at, at + PIECE)).to_vec() };
+        let spans = [(0, size)];
         for (mut at, end) in spans {
             while at < end {
+                if self.over() { return Err(Why::Read); }
                 let most = self.buffer.len().min((end - at) as usize);
                 let n = content.read(at, &mut self.buffer[..most])?;
                 let mut mine = vec![0; n];
@@ -250,9 +290,8 @@ impl Work<'_> {
         Ok(true)
     }
 
-    fn write(&mut self, content: &mut dyn Content, part: &Path, time: SystemTime, name: &str) -> Result<(), Why> {
+    fn write(&mut self, content: &mut dyn Content, mut out: File, time: SystemTime, name: &str) -> Result<(), Why> {
         let before = self.report.bytes;
-        let mut out = File::create(part).map_err(|_| Why::Write)?;
         let (mut at, size) = (0, content.size());
         while at < size {
             if self.over() {
@@ -333,6 +372,10 @@ fn other_name(path: &Path, system: &str, i: u32) -> PathBuf {
     let mark = if i == 1 { format!(" ({mark})") } else { format!(" ({mark} {i})") };
     let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     let end = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let mut end = &end[..];
+    while mark.len() + end.len() >= 255 {
+        end = &end[..end.char_indices().last().map_or(0, |(i, _)| i)];
+    }
     let mut stem = &stem[..];
     while stem.len() + mark.len() + end.len() > 255 {
         stem = &stem[..stem.char_indices().last().map_or(0, |(i, _)| i)];
@@ -397,6 +440,22 @@ mod tests {
         let other = other.file_name().unwrap().to_string_lossy();
         assert!(other.len() <= 255 && other.ends_with(" (do Windows).docx"), "{other}");
         assert_eq!(other_name(Path::new("/x/foto.jpg"), "Windows", 2), Path::new("/x/foto (do Windows 2).jpg"));
+    }
+
+    #[test]
+    fn copy_never_clobbers_existing_destination() {
+        let dir = std::env::temp_dir().join(format!("wind-copy-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let old = dir.join(".trazendo.parcial");
+        fs::write(&old, "existing").unwrap();
+        let (part, mut f) = temporary(&dir).unwrap();
+        f.write_all(b"new").unwrap();
+        assert!(publish(&part, &old).is_err());
+        assert_eq!(fs::read(&old).unwrap(), b"existing");
+        std::os::unix::fs::symlink(&dir, dir.join("link")).unwrap();
+        assert!(directory(&dir.join("link/subdir")).is_err());
+        assert!(other_name(Path::new(&format!("a.{}", "x".repeat(250))), "Windows", 1).file_name().unwrap().len() <= 255);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
