@@ -18,7 +18,8 @@
 .pill-button:disabled, .quiet:disabled { opacity: 0.45; }
 .quiet { min-height: 42px; margin-left: -14px; padding: 0 14px; border-radius: 99px; color: var(--w-dim); }
 .quiet:hover { background-color: var(--w-up); color: var(--w-fg); }
-button:focus-visible { outline-offset: 2px; }
+/* A borda externa do primeiro/último controle é cortada pelo scroll. */
+button:focus-visible { outline-offset: -2px; }
 popover button:focus-visible, popover row:focus-visible { outline-offset: -2px; }
 .set-theme:focus-visible { outline-offset: -5px; }
 
