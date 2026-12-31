@@ -6,6 +6,7 @@ que o disco continua igual ao que ela viu.
 import json
 import os
 import re
+import stat
 import subprocess
 import tempfile
 from pathlib import Path
@@ -64,6 +65,30 @@ def tabela(disco):
     return {"tipo": t["label"], "id": t.get("id", ""), "partes": partes, "vazios": [(a, b - a) for a, b in vazios if b - a >= MIB]}
 
 
+def ler_sondagem(raiz, caminho, limite=65536, prefixo=False):
+    """Leia só arquivos regulares do disco sondado, nunca atalhos ou FIFOs."""
+    partes = Path(caminho).parts
+    if not partes or any(p in ("/", "..", ".") for p in partes):
+        raise ValueError("caminho inválido")
+    diretorio = os.open(raiz, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for nome in partes[:-1]:
+            proximo = os.open(nome, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=diretorio)
+            os.close(diretorio)
+            diretorio = proximo
+        arquivo = os.open(partes[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=diretorio)
+        with os.fdopen(arquivo, "rb") as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or not prefixo and info.st_size > limite:
+                raise ValueError("arquivo inválido")
+            dados = f.read(limite if prefixo else limite + 1)
+            if len(dados) > limite:
+                raise ValueError("arquivo muito grande")
+            return dados
+    finally:
+        os.close(diretorio)
+
+
 def ver_ntfs(dev):
     """O que há em uma partição do Windows, sem escrever nada nela."""
     v = {"windows": False, "hibernado": False, "usado": None}
@@ -75,10 +100,12 @@ def ver_ntfs(dev):
         try:
             v["windows"] = any(Path(pasta, n, "System32").is_dir() for n in ("Windows", "windows", "WINDOWS"))
             try:
-                with open(Path(pasta, "hiberfil.sys"), "rb") as f:
-                    v["hibernado"] = f.read(4).lower() in (b"hibr", b"wake", b"rstr")
-            except OSError:
+                v["hibernado"] = ler_sondagem(pasta, "hiberfil.sys", 4, prefixo=True).lower() in (b"hibr", b"wake", b"rstr")
+            except FileNotFoundError:
                 pass
+            except (OSError, ValueError):
+                # Se o arquivo existe, mas não pôde ser examinado, não arrisque diminuir o NTFS.
+                v["hibernado"] = True
         finally:
             rodar("umount", pasta)
     # Quanto dá para diminuir quem sabe é o ntfsresize, que também recusa um disco com defeito ou em uso.
@@ -113,8 +140,8 @@ def ver_linux(dev, fs):
             for sub in (".", "@", "root", "@rootfs"):
                 for f in ("usr/lib/os-release", "etc/os-release"):
                     try:
-                        m = re.search(r'^PRETTY_NAME="?([^"\n]{1,60})', Path(pasta, sub, f).read_text(errors="replace"), re.M)
-                    except OSError:
+                        m = re.search(r'^PRETTY_NAME="?([^"\n]{1,60})', ler_sondagem(pasta, Path(sub, f)).decode(errors="replace"), re.M)
+                    except (OSError, ValueError):
                         continue
                     if m:
                         return v | {"sistema": m[1]}
@@ -165,8 +192,8 @@ def partidas(t):
                 dono = ""
                 if debian:
                     try:
-                        m = re.search(r"search\.fs_uuid ([0-9A-Fa-f-]+)", (debian / "grub.cfg").read_text(errors="replace"))
-                    except OSError:
+                        m = re.search(r"search\.fs_uuid ([0-9A-Fa-f-]+)", ler_sondagem(pasta, (debian / "grub.cfg").relative_to(pasta)).decode(errors="replace"))
+                    except (OSError, ValueError):
                         m = None
                     dono = m[1] if m else "?"
                 if uso.f_bavail * uso.f_frsize >= 40 * MIB:

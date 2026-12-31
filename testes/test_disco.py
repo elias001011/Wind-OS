@@ -1,5 +1,7 @@
 """Teste da escolha de tamanho, sem dispositivos de bloco nem permissões de administrador."""
 import sys
+import tempfile
+import os
 import json
 import subprocess
 import unittest
@@ -87,6 +89,26 @@ class DiscoProtegido(unittest.TestCase):
             with self.assertRaises(disco.Erro):
                 disco.soltar('/dev/teste')
             self.assertEqual(exigir.call_args.args[-2:], ('swapoff', '/dev/teste1'))
+
+
+class Sondagem(unittest.TestCase):
+    def test_nao_segue_links_ou_abre_fifo(self):
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            (raiz / "etc").symlink_to("/etc")
+            with self.assertRaises(OSError):
+                disco.ler_sondagem(raiz, "etc/os-release")
+            os.mkfifo(raiz / "fifo")
+            with self.assertRaises(ValueError):
+                disco.ler_sondagem(raiz, "fifo")
+
+    def test_limite_e_prefixo(self):
+        with tempfile.TemporaryDirectory() as d:
+            raiz = Path(d)
+            (raiz / "hiberfil.sys").write_bytes(b"hibr" + b"x" * 100)
+            with self.assertRaises(ValueError):
+                disco.ler_sondagem(raiz, "hiberfil.sys", 4)
+            self.assertEqual(disco.ler_sondagem(raiz, "hiberfil.sys", 4, prefixo=True), b"hibr")
 
 
 if __name__ == '__main__':
