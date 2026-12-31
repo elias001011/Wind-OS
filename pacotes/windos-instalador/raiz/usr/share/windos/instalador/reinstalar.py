@@ -24,7 +24,8 @@ PRECISA = 8_000_000_000
 # Do sistema antigo para o novo, como estão.
 LEVAR = """etc/hostname etc/hosts etc/machine-id etc/locale.conf etc/default/locale etc/default/keyboard etc/localtime etc/timezone
 etc/adjtime etc/fstab etc/crypttab etc/NetworkManager/system-connections etc/windos etc/cups/printers.conf etc/cups/ppd
-etc/systemd/system/greetd.service.d/zz-entrar-direto.conf var/lib/bluetooth var/lib/AccountsService var/lib/flatpak
+etc/bluetooth/main.conf etc/systemd/system/greetd.service.d/zz-entrar-direto.conf var/lib/bluetooth var/lib/systemd/backlight var/lib/systemd/rfkill
+var/lib/AccountsService var/lib/flatpak
 var/lib/windos/recuperacao""".split()
 
 

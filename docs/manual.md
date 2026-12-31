@@ -56,3 +56,5 @@ sudo ./instalar.sh
 `--sem calculadora` leaves an app out, `--com steam` or `--com steam:flathub` adds one, `--jogos` installs `windos-jogos`, and `--sem-aplicativos` installs only the system and Wind.
 
 Screen brightness and keyboard backlight use Debian's device-specific `systemd-backlight@` service, which restores saved values during boot and saves them at normal shutdown. Wind OS does not disable it. External DDC monitors retain their brightness in their own firmware where supported. Bluetooth starts off on a new Wind OS installation; the Wind desktop remembers prior adapter changes without a polling service. Physical radio blocks and explicitly configured BlueZ policy remain authoritative.
+
+A Wind OS reinstall that keeps the previous system settings also keeps the native backlight and rfkill state and the existing BlueZ configuration, rather than resetting the same machine to factory defaults.
