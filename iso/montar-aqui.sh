@@ -38,7 +38,11 @@ while kill -0 $quem 2>/dev/null; do
 done
 wait $quem || { echo "Parou no meio. O motivo está nas últimas linhas:" >&2; tail -n 15 montar.log >&2; exit 1; }
 trap - INT TERM HUP
-rm -rf --one-file-system "$trabalho"
+# A montagem terminou: só remover a pasta marcada pelo próprio montador.
+. iso/pasta.sh
+if [ -f "$trabalho/.windos-iso-workdir" ] && validar_pasta_iso "$trabalho" >/dev/null; then
+    rm -rf --one-file-system "$trabalho"
+fi
 iso=$(ls -t dist/wind-os-*-amd64.iso | head -n 1)
 mv "$iso" .
 iso=${iso#dist/}

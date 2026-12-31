@@ -22,10 +22,19 @@ versao=$(cat VERSAO) data=$(date -u +%Y.%m.%d)
 : "${COMPRESSAO:=zstd -Xcompression-level 19}" "${BASICOS_SEM:=}" "${EXTRA_KERNEL:=}"
 passo() { printf '\n== %s (%s s)\n' "$*" "$SECONDS"; }
 
+# Só limpa uma pasta que este script criou. Um caminho digitado por engano nunca apaga outro projeto.
+. "$iso/pasta.sh"
+t=$(validar_pasta_iso "$t")
+marca="$t/.windos-iso-workdir"
+mkdir -p -- "$t"
 soltar() { awk -v t="$t/" 'index($2, t) == 1 {print $2}' /proc/mounts | sort -r | xargs -r -n1 umount -l; }
 trap soltar EXIT
-soltar
-rm -rf --one-file-system "$t"
+if [ -f "$marca" ]; then
+    soltar
+    rm -rf --one-file-system "$t"
+    mkdir -p -- "$t"
+fi
+printf '%s\n' "Wind OS ISO workdir" > "$marca"
 mkdir -p "$t"/{wind,vivo}/{cima,obra,junto} "$t/iso"/{live,boot/grub,.disk,EFI/BOOT}
 
 # Liga e desliga uma raiz: o que os scripts dos pacotes esperam encontrar, e a internet de quem monta.
