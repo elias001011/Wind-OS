@@ -1,5 +1,7 @@
 """Teste da escolha de tamanho, sem dispositivos de bloco nem permissões de administrador."""
 import sys
+import json
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -32,10 +34,48 @@ class TamanhoLivre(unittest.TestCase):
 
     def test_recusa_antes_de_soltar(self):
         escolha = {'modo': 'lugar', 'disco': '/dev/teste', 'marca': '', 'inicio': self.inicio, 'livre': self.total + disco.MIB}
-        with patch.object(disco, 'conferir'), patch.object(disco, 'tabela', return_value=self.tabela), patch.object(disco, 'soltar') as soltar:
+        with patch.object(disco, 'validar_alvo'), patch.object(disco, 'conferir'), patch.object(disco, 'tabela', return_value=self.tabela), patch.object(disco, 'soltar') as soltar:
             with self.assertRaises(disco.Erro):
                 disco.preparar(escolha)
             soltar.assert_not_called()
+
+
+class DiscoProtegido(unittest.TestCase):
+    def bloco(self, tipo='disk', nome='/dev/teste', montado=None, filhos=None, ro=False):
+        return {'name': nome, 'type': tipo, 'ro': ro, 'mountpoints': [montado], 'children': filhos or []}
+
+    def verificar(self, b):
+        with patch.object(disco, 'rodar', return_value=subprocess.CompletedProcess([], 0, json.dumps({'blockdevices': [b]}), '')):
+            disco.validar_alvo('/dev/teste')
+
+    def test_recusa_pendrive_por_tras_de_mapeador(self):
+        mapa = self.bloco('crypt', '/dev/mapper/ventoy', '/run/live/medium')
+        particao = self.bloco('part', '/dev/teste1', filhos=[mapa])
+        b = self.bloco(filhos=[particao])
+        self.assertTrue(disco.monta_sistema(b))
+        with self.assertRaises(disco.Erro):
+            self.verificar(b)
+
+    def test_recusa_mapeador_ativo_e_somente_leitura(self):
+        with self.assertRaises(disco.Erro):
+            self.verificar(self.bloco(filhos=[self.bloco('lvm', '/dev/dm-0')]))
+        with self.assertRaises(disco.Erro):
+            self.verificar(self.bloco(ro=True))
+
+    def test_aceita_disco_com_particao_normal(self):
+        self.verificar(self.bloco(filhos=[self.bloco('part', '/dev/teste1')]))
+
+    def test_recusa_particao_como_disco(self):
+        with self.assertRaises(disco.Erro):
+            self.verificar(self.bloco('part'))
+
+    def test_swapoff_precisa_ter_sucesso(self):
+        b = self.bloco(filhos=[self.bloco('part', '/dev/teste1', '[SWAP]')])
+        with patch.object(disco, 'rodar', return_value=subprocess.CompletedProcess([], 0, json.dumps({'blockdevices': [b]}), '')), \
+             patch.object(disco, 'exigir', side_effect=disco.Erro('falhou', 'failed')) as exigir:
+            with self.assertRaises(disco.Erro):
+                disco.soltar('/dev/teste')
+            self.assertEqual(exigir.call_args.args[-2:], ('swapoff', '/dev/teste1'))
 
 
 if __name__ == '__main__':

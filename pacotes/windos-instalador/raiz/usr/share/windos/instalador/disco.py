@@ -233,14 +233,25 @@ def ao_lado(t, partes, onde):
     return {"pode": False, "motivo": "cheio" if any(p["fs"] in ("ntfs", "ext4") for p in partes) else "outro"}
 
 
+def arvore(dispositivo):
+    """Inclui mapeadores/partições aninhadas; o pendrive pode estar por trás do Ventoy."""
+    yield dispositivo
+    for filho in dispositivo.get("children", []):
+        yield from arvore(filho)
+
+
+def monta_sistema(dispositivo):
+    return any(m == "/" or m == "/run/live" or m.startswith("/run/live/") or m == "/run/initramfs" or m.startswith("/run/initramfs/")
+               for x in arvore(dispositivo) for m in x.get("mountpoints") or [] if m)
+
+
 def olhar():
     linhas = json.loads(rodar("lsblk", "--json", "--bytes", "--paths", "--output", "NAME,TYPE,SIZE,MODEL,RO,RM,TRAN,FSTYPE,LABEL,UUID,MOUNTPOINTS").stdout or '{"blockdevices": []}')
     discos = []
     for b in linhas["blockdevices"]:
         filhos = b.get("children", [])
-        montados = [m for x in [b, *filhos] for m in x.get("mountpoints") or [] if m]
         # Fora o pendrive de onde o sistema está rodando, os discos da memória e o que não dá para gravar.
-        if b["type"] != "disk" or b["ro"] or re.match(r"/dev/(zram|loop|ram|fd|sr)", b["name"]) or any(m.startswith("/run/live") or m == "/" for m in montados):
+        if b["type"] != "disk" or b["ro"] or re.match(r"/dev/(zram|loop|ram|fd|sr)", b["name"]) or monta_sistema(b):
             continue
         t = tabela(b["name"])
         fs = {x["name"]: x for x in filhos}
@@ -287,13 +298,29 @@ def exigir(pt, en, *comando, entrada=None, limite=600):
     return r.stdout
 
 
+def validar_alvo(disco):
+    """Não confiar apenas no disco desenhado na tela: verificar o destino atual antes de escrever."""
+    if not isinstance(disco, str) or not disco.startswith("/dev/") or ".." in Path(disco).parts:
+        raise Erro("Este não é um disco válido.", "This is not a valid disk.")
+    r = rodar("lsblk", "--json", "--paths", "--output", "NAME,TYPE,RO,MOUNTPOINTS", "--", disco)
+    try:
+        b, = json.loads(r.stdout)["blockdevices"]
+    except (ValueError, KeyError, TypeError):
+        raise Erro("Não encontrei o disco escolhido.", "Could not find the selected disk.", disco)
+    if r.returncode or b["name"] != disco or b["type"] != "disk" or b["ro"] or monta_sistema(b):
+        raise Erro("O disco escolhido está protegido ou em uso pelo sistema.", "The selected disk is protected or in use by the system.", disco)
+    # Mapeadores ativos não podem ser simplesmente apagados durante o uso.
+    if any(x["type"] != "part" for x in list(arvore(b))[1:]):
+        raise Erro("Há um volume aberto neste disco. Feche-o antes de instalar.", "There is an open volume on this disk. Close it before installing.", disco)
+
+
 def soltar(disco):
     linhas = json.loads(rodar("lsblk", "--json", "--paths", "--output", "NAME,MOUNTPOINTS", disco).stdout or '{"blockdevices": []}')
     for b in linhas["blockdevices"]:
-        for x in [b, *b.get("children", [])]:
+        for x in reversed(list(arvore(b))):
             for m in x.get("mountpoints") or []:
                 if m == "[SWAP]":
-                    rodar("swapoff", x["name"])
+                    exigir("A memória de troca ainda está em uso. Feche os programas e tente de novo.", "Swap is still in use. Close programs and try again.", "swapoff", x["name"])
                 elif m:
                     exigir("Um programa ainda usa este disco. Feche tudo e tente de novo.", "A program is still using this disk. Close everything and try again.", "umount", m)
 
@@ -401,6 +428,7 @@ def preparar(escolha, avisar=lambda passo: None):
     """Faz o que a pessoa escolheu e devolve as partições no formato que os próximos passos do Calamares leem."""
     disco = escolha["disco"]
     avisar("conferir")
+    validar_alvo(disco)
     conferir(disco, escolha["marca"])
     if escolha["modo"] != "apagar" and not escolha.get("particao"):
         tamanho_livre(tabela(disco), escolha)
@@ -414,8 +442,8 @@ def preparar(escolha, avisar=lambda passo: None):
     if escolha["modo"] == "apagar":
         avisar("apagar")
         for x in reversed((tabela(disco) or {"partes": []})["partes"]):
-            rodar("wipefs", "--all", "--quiet", x["dev"])
-        rodar("wipefs", "--all", "--quiet", disco)
+            exigir("Não consegui apagar o disco escolhido.", "Could not erase the selected disk.", "wipefs", "--all", "--quiet", x["dev"])
+        exigir("Não consegui apagar o disco escolhido.", "Could not erase the selected disk.", "wipefs", "--all", "--quiet", disco)
         receita = ("label: gpt\n" f'size=512MiB, type={ESP.upper()}, name="EFI"\n' f'type={RAIZ.upper()}, name="Wind OS"\n') if uefi() else "label: dos\ntype=83, bootable\n"
         exigir("Não consegui criar a tabela do disco.", "Could not create the partition table.", "sfdisk", "--wipe", "always", "--wipe-partitions", "always", disco, entrada=receita)
         rodar("partprobe", disco)
