@@ -124,8 +124,17 @@ pub(super) fn directory(dir: &Path) -> std::io::Result<()> {
     }
 }
 
-/// O arquivo provisório e o final ficam no mesmo filesystem: um link novo nunca sobrescreve.
-pub(super) fn publish(part: &Path, to: &Path) -> std::io::Result<()> { fs::hard_link(part, to) }
+/// A troca atômica não pode passar por cima de outro arquivo. O Linux também
+/// oferece esta operação em filesystems que não aceitam hard links, como FAT.
+pub(super) fn publish(part: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let from = std::ffi::CString::new(part.as_os_str().as_bytes())?;
+    let dest = std::ffi::CString::new(to.as_os_str().as_bytes())?;
+    let result = unsafe { libc::renameat2(libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, dest.as_ptr(), libc::RENAME_NOREPLACE) };
+    if result == 0 { return Ok(()); }
+    let error = std::io::Error::last_os_error();
+    if matches!(error.raw_os_error(), Some(libc::ENOSYS | libc::EINVAL | libc::EOPNOTSUPP)) { fs::hard_link(part, to) } else { Err(error) }
+}
 
 pub fn run(found: &Found, choices: &[Choice], to: &dyn Fn(Kind) -> PathBuf, stop: &AtomicBool, tell: &dyn Fn(Progress)) -> Report {
     let mut report = Report::default();
