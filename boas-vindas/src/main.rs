@@ -39,12 +39,11 @@ fn main() -> glib::ExitCode {
         example::image(to, files);
         return glib::ExitCode::SUCCESS;
     }
-    if args.iter().any(|a| a == FIRST) {
-        // Só uma vez, aconteça o que acontecer depois: o convite vem na pasta de cada conta nova e sai aqui.
-        let _ = std::fs::remove_file(glib::user_config_dir().join("autostart/windos-boas-vindas.desktop"));
-        if system::live() {
-            return glib::ExitCode::SUCCESS;
-        }
+    let first = args.iter().any(|a| a == FIRST);
+    if first && system::live() {
+        // No pendrive não há convite para a sessão instalada.
+        dismiss_invite();
+        return glib::ExitCode::SUCCESS;
     }
     wind_ui::start(include_str!("../idiomas/en.po"));
     let only_bring = args.iter().any(|a| a == "trazer");
@@ -54,11 +53,21 @@ fn main() -> glib::ExitCode {
     wind_ui::follow(&gtk_app);
     gtk_app.connect_activate(move |a| match a.active_window() {
         Some(w) => w.present(),
-        None => app::open(a, only_bring),
+        None => app::open(a, only_bring, first),
     });
     let end = gtk_app.run_with_args::<&str>(&[]);
     source::disk::close();
     end
+}
+
+/// O convite só foi entregue quando a janela apareceu, mesmo se a pessoa a fechar imediatamente.
+pub fn dismiss_invite() {
+    let file = glib::user_config_dir().join("autostart/windos-boas-vindas.desktop");
+    if let Err(e) = std::fs::remove_file(file)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        eprintln!("windos-boas-vindas: não consegui retirar o convite: {e}");
+    }
 }
 
 #[cfg(test)]

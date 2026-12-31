@@ -72,7 +72,7 @@ pub struct Work {
     pub seen: Cell<bool>,
 }
 
-pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
+pub fn open(gtk_app: &gtk::Application, only_bring: bool, first: bool) {
     ui::style();
     let name = if only_bring { tr("Trazer arquivos") } else { tr("Boas-vindas") };
     let window = window::new(gtk_app, name, (px(760), px(580)));
@@ -138,14 +138,32 @@ pub fn open(gtk_app: &gtk::Application, only_bring: bool) {
         tour: Cell::new(false),
     });
     app.connect();
+    // A janela aparece antes de consultar os discos. Um serviço que demora não parece uma falha do app.
+    app.title_only(tr("Preparando…"), tr("Procurando os discos e as opções deste computador."));
+    let spin = gtk::Spinner::builder().spinning(true).halign(gtk::Align::Center).valign(gtk::Align::Center).vexpand(true).build();
+    app.body.append(&spin);
+    app.no_back();
+    app.no_next();
+    app.on_skip(if only_bring { tr("Fechar") } else { tr("Pular as boas-vindas") }, |a| a.window.close());
+    if first {
+        let dismissed = Cell::new(false);
+        app.window.connect_map(move |_| {
+            if !dismissed.replace(true) {
+                crate::dismiss_invite();
+            }
+        });
+    }
+    app.window.present();
+
     let me = app.clone();
     glib::spawn_future_local(async move {
         let steps = steps::which(&me).await;
+        // Não reabra nem avance caso a pessoa tenha fechado enquanto os discos eram consultados.
+        if !me.window.get_visible() { return; }
         *me.steps.borrow_mut() = steps;
         me.show_dots();
         let first = steps::first(&me);
         me.go(first);
-        me.window.present();
     });
 }
 

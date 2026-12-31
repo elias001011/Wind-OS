@@ -94,6 +94,9 @@ fn page(app: &Rc<App>, failed: Option<&str>) {
         ));
     }
     root.append(&card.0);
+    if now.copies.is_some() {
+        root.append(&ui::text(tr("As cópias do sistema não incluem os seus arquivos pessoais. Guarde os arquivos importantes também em outro disco."), "set-note"));
+    }
     root.append(&ask);
     let detail = match now.copies {
         Some(Copies::Always) => tr("Só as cópias do sistema já vêm ligadas. O resto é você quem liga."),

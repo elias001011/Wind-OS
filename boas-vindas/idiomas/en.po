@@ -637,3 +637,15 @@ msgstr "Right"
 
 msgid "Não deu para mudar o swap. Veja em Configurações, Armazenamento."
 msgstr "Couldn't change the swap. See Settings, Storage."
+
+msgid "Preparando…"
+msgstr "Getting ready…"
+
+msgid "Procurando os discos e as opções deste computador."
+msgstr "Checking available drives and options on this computer."
+
+msgid "Pular as boas-vindas"
+msgstr "Skip the welcome setup"
+
+msgid "As cópias do sistema não incluem os seus arquivos pessoais. Guarde os arquivos importantes também em outro disco."
+msgstr "System snapshots do not include your personal files. Keep important files on another drive too."
