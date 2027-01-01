@@ -120,10 +120,25 @@ def ha_rede():
         return False
 
 
-def so_baixa(comando):
-    """Só interrompa comandos cuja própria finalidade garante que não executam dpkg."""
-    return bool(comando and comando[0] == "apt-get" and
-                ("--download-only" in comando or comando[-1] == "update"))
+def na_sessao(sessao):
+    """Nomes dos programas que rodam agora na sessão do comando."""
+    nomes = set()
+    for f in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            nome, _, resto = f.read_text().partition("(")[2].rpartition(")")
+        except OSError:
+            continue
+        if int(resto.split()[3]) == sessao:
+            nomes.add(nome)
+    return nomes
+
+
+def so_baixa(comando, nomes=frozenset()):
+    """O apt só para quando a própria finalidade garante que ele não instala. Os outros baixam sozinhos (Flatpak, SDK, Proton)
+    e podem parar enquanto não houver apt ou dpkg trabalhando por eles."""
+    if comando and comando[0] == "apt-get":
+        return "--download-only" in comando or comando[-1] == "update"
+    return bool(comando) and not nomes & {"apt-get", "dpkg"}
 
 
 def da_rede(raiz, pt, ingles, de, ate, *comando):
@@ -139,7 +154,6 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
     olho.register(p.stdout, selectors.EVENT_READ)
     saida, resto, total, ultimo = [], b"", "", ""
     andou = boa = sondou = time.monotonic()
-    pode_parar = so_baixa(comando)
     interrompido = False
     parar = False
     while True:
@@ -168,7 +182,7 @@ def da_rede(raiz, pt, ingles, de, ate, *comando):
                 if ha_rede():
                     boa = time.monotonic()
             parar = (PASTA / "pular").exists() or time.monotonic() - boa > CAIU
-        if parar and pode_parar:
+        if parar and so_baixa(comando, na_sessao(p.pid)):
             warning(f"windos: parei de baixar: {pt}")
             interrompido = True
             try:

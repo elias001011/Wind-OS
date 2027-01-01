@@ -49,7 +49,10 @@ class Rede(unittest.TestCase):
         self.assertTrue(sistema.so_baixa(["apt-get", "--download-only", "install", "foo"]))
         self.assertTrue(sistema.so_baixa(["apt-get", "update"]))
         self.assertFalse(sistema.so_baixa(["apt-get", "install", "foo"]))
-        self.assertFalse(sistema.so_baixa(["windos-aplicativos", "instalar", "foo"]))
+        app = ["windos-aplicativos", "instalar", "foo"]
+        self.assertTrue(sistema.so_baixa(app, {"python3", "flatpak"}))
+        self.assertFalse(sistema.so_baixa(app, {"python3", "apt-get", "https"}))
+        self.assertFalse(sistema.so_baixa(app, {"python3", "apt-get", "dpkg"}))
 
 
 if __name__ == '__main__':
