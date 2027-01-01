@@ -18,6 +18,12 @@ No Nemo, o botão direito de uma pasta tem **Abrir projeto no VS Code** e **Abri
 
 De fábrica, nada procura, baixa ou instala sozinho: os relógios do apt, do `fwupd`, do `man-db` e do `e2scrub` vêm parados, e a loja vem com as atualizações automáticas desligadas. `unattended-upgrades` e `snapd` não vêm. Continuam só a limpeza semanal do SSD (`fstrim`), a cópia diária da lista de pacotes e o acerto da hora.
 
+## Particionar à mão
+
+No instalador, **Particionar à mão** mostra o disco como ele está e como vai ficar. Cada partição abre e mostra o que dá para fazer com ela: manter, diminuir, apagar, usar como pasta pessoal (sem formatar, com os arquivos) ou como swap. Em um espaço livre você cria a do Wind OS, a da pasta pessoal e a de swap, com o tamanho em uma barra e Btrfs ou ext4. Em ext4 não há cópias do sistema. Nada é escrito antes do resumo, e o plano inteiro é conferido de novo antes da primeira mudança. A partição de partida que já existe é aproveitada; sem uma que sirva, o Wind OS separa 512 MB do lugar dele.
+
+LVM, RAID, outros formatos e computadores sem UEFI continuam no particionador completo, na mesma tela.
+
 ## Ajustes
 
 `windos-ajustes` mostra cada ajuste e como está. `sudo windos-ajustes desligar zram` e `ligar` mudam um por vez, o que serve também para medir se ele ajuda. `paginas` e `split-lock` vêm desligados porque o efeito muda de jogo para jogo.

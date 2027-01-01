@@ -18,6 +18,12 @@ In Nemo, right-click a folder for **Open project in VS Code** and **Open project
 
 Out of the box, nothing searches, downloads or installs on its own: the apt, `fwupd`, `man-db` and `e2scrub` timers ship stopped, and the store ships with automatic updates off. `unattended-upgrades` and `snapd` don't come at all. All that remains is the weekly SSD trim (`fstrim`), the daily package-list copy and clock sync.
 
+## Partitioning by hand
+
+In the installer, **Partition by hand** shows the disk as it is and as it will be. Each partition opens and shows what you can do with it: keep, make smaller, delete, use as the home folder (without formatting, with its files) or as swap. In free space you create the ones for Wind OS, the home folder and swap, with the size on a slider and Btrfs or ext4. On ext4 there are no system copies. Nothing is written before the summary, and the whole plan is checked again before the first change. The startup partition that already exists is reused; without one that fits, Wind OS sets aside 512 MB of its own room.
+
+LVM, RAID, other formats and computers without UEFI stay in the full partition tool, on the same screen.
+
 ## Tweaks
 
 `windos-ajustes` shows each tweak and its state. `sudo windos-ajustes desligar zram` and `ligar` flip one at a time, which also lets you measure whether it helps. `paginas` and `split-lock` ship off because the effect changes from game to game.

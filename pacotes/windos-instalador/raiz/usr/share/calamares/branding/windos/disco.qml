@@ -39,10 +39,15 @@ Pagina {
     function trocar(i) {
         qual = i
         lugar = null
+        montagem.limpar()
         escolher(d.lado.pode ? "lado" : "")
     }
     function escolher(m) {
+        // Sem UEFI, só o particionador completo sabe o que fazer.
+        if (m === "montar" && !(d && d.uefi)) m = "manual"
         modo = m
+        // Em um disco vazio não há o que aproveitar.
+        if (m === "montar" && d.vazio && !montagem.zerar) { montagem.zerar = true; montagem.aberto = montagem.mib }
         // Começa repartindo meio a meio o que está livre.
         if (m === "lado" && lado.pode && lado.vazio) livre = lado.espaco
         if (m === "lugar" && lugar && !lugar.dev) livre = lugar.tamanho
@@ -61,10 +66,11 @@ Pagina {
     function curto(x) { return x.dev.replace("/dev/", "") }
     function guardar() {
         var e = ""
-        if (d && modo && modo !== "manual" && (modo !== "lugar" || lugar)) {
+        if (d && modo && modo !== "manual" && (modo !== "lugar" || lugar) && (modo !== "montar" || montagem.pronto)) {
             e = { modo: modo, disco: d.dev, marca: d.marca, nome: nome(d), tamanho: d.tamanho, windows: d.windows, linux: d.linux, vazio: d.vazio, efi: d.efi }
             var mib = Math.floor(novo / 1048576) * 1048576
-            if (modo === "lado") {
+            if (modo === "montar") Object.assign(e, montagem.plano())
+            else if (modo === "lado") {
                 e.inicio = lado.inicio
                 e.fica = lado.vazio ? livre : lado.espaco
                 if (lado.vazio) { e.livre = livre; e.sobra = lado.espaco - livre }
@@ -78,13 +84,13 @@ Pagina {
                 else if (lugar.dev) { e.efi = lugar.efi_sai; e.apaga = chamar(lugar) + ", " + gb(lugar.tamanho) + " (" + curto(lugar) + ")" }
             }
             // O resumo diz pelo nome o que continua. As que só o computador usa ficam na conta.
-            if (modo !== "apagar") {
-                var fica = d.lugares.filter(function (x) { return x.tipo !== "vazio" && x.dev !== e.particao })
+            if (modo !== "apagar" && !e.zerar) {
+                var fica = d.lugares.filter(function (x) { return x.tipo !== "vazio" && x.dev !== e.particao && !(modo === "montar" && (montagem.saem[x.dev] || montagem.usos[x.dev] || montagem.menores[x.dev])) })
                 var com = fica.filter(function (x) { return ["windows", "linux", "arquivos", "trancada"].indexOf(x.tipo) >= 0 }).map(function (x) { return chamar(x) })
                 var n = fica.length - com.length
                 e.ficam = com.join(", ") + (n > 0 ? (com.length ? t(" e mais ", " and ") : "") + n + (n > 1 ? t(" pequenas", " small ones") : t(" pequena", " small one")) : "")
             }
-            e.swap = swap
+            e.swap = modo === "montar" ? 0 : swap
             e = JSON.stringify(e)
         }
         Global.insert("windos_swap_manual", modo === "manual" ? swapManual : 0)
@@ -105,12 +111,17 @@ Pagina {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { x: rolo.width + 16 }
         // Leva à vista o que acabou de abrir, sem esconder o começo.
-        function mostrar(item) {
-            Qt.callLater(function () {
+        function mostrar(item) { espera.item = item; espera.restart() }
+        Timer {
+            id: espera
+            property Item item
+            // Dá tempo de o que abriu ganhar a altura certa.
+            interval: 60
+            onTriggered: {
                 tudo.forceLayout()
-                var y = item.mapToItem(tudo, 0, 0).y, sobra = y + item.height + 14 - height
-                if (sobra > contentY) { desce.to = Math.min(sobra, y - 14, contentHeight - height); desce.start() }
-            })
+                var y = item.mapToItem(tudo, 0, 0).y, sobra = y + item.height + 14 - rolo.height
+                if (sobra > rolo.contentY) { desce.to = Math.min(sobra, y - 14, rolo.contentHeight - rolo.height); desce.start() }
+            }
         }
         NumberAnimation { id: desce; target: rolo; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
     Column {
@@ -171,34 +182,13 @@ Pagina {
             Column {
                 width: parent.width
                 spacing: 12
-                // O disco inteiro, na ordem e na proporção.
-                Row {
-                    id: mapa
+                Mapa {
                     width: parent.width
-                    height: 30
-                    spacing: 3
-                    readonly property var todos: p.d ? p.d.lugares : []
-                    readonly property real inteiro: todos.reduce(function (a, x) { return a + x.tamanho }, 0) || 1
-                    function mini(x) { return x.tamanho / inteiro < 0.02 }
-                    readonly property real total: todos.reduce(function (a, x) { return mini(x) ? a : a + x.tamanho }, 0) || 1
-                    // As pequenas têm uma largura mínima, e as outras repartem o que sobra.
-                    readonly property real minimas: todos.filter(mini).length
-                    Repeater {
-                        model: mapa.todos
-                        Rectangle {
-                            required property var modelData
-                            readonly property bool meu: !!p.lugar && p.lugar.inicio === modelData.inicio
-                            readonly property bool livre: modelData.tipo === "vazio"
-                            width: mapa.mini(modelData) ? 8 : Math.max(8, (mapa.width - mapa.spacing * (mapa.todos.length - 1) - 8 * mapa.minimas) * modelData.tamanho / mapa.total)
-                            height: parent.height
-                            radius: Math.min(8, width / 2)
-                            color: meu ? "#f1f1f4" : livre ? "transparent" : p.pintar(modelData.tipo)
-                            border.width: livre && !meu ? 1 : 0
-                            border.color: Cores.contorno
-                            Texto { x: 10; width: parent.width - 16; visible: parent.width > 60; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12; text: p.chamar(parent.modelData); color: parent.meu ? Cores.noClaro : parent.livre ? Cores.apagado : "#ffffff" }
-                            MouseArea { anchors.fill: parent; enabled: parent.modelData.pode; cursorShape: Qt.PointingHandCursor; onClicked: p.pegar(parent.modelData) }
-                        }
-                    }
+                    todos: p.d ? p.d.lugares : []
+                    nome: p.chamar
+                    cor: function (x) { return p.pintar(x.tipo) }
+                    escolhido: p.lugar ? p.lugar.inicio : -1
+                    onPegar: function (x) { p.pegar(x) }
                 }
                 Column {
                     width: parent.width
@@ -237,8 +227,8 @@ Pagina {
                                 Row {
                                     visible: !!linha.modelData.encolhe
                                     spacing: 8
-                                    Botao { implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: p.t("Dividir", "Share it"); principal: p.divide; onClicked: { p.divide = true; p.guardar() } }
-                                    Botao { implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: p.t("Apagar e usar tudo", "Erase it and use it all"); principal: !p.divide; onClicked: { p.divide = false; p.guardar() } }
+                                    Botao { fundo: Cores.botao; implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: p.t("Dividir", "Share it"); principal: p.divide; onClicked: { p.divide = true; p.guardar() } }
+                                    Botao { fundo: Cores.botao; implicitHeight: 34; leftPadding: 16; rightPadding: 16; text: p.t("Apagar e usar tudo", "Erase it and use it all"); principal: !p.divide; onClicked: { p.divide = false; p.guardar() } }
                                 }
                                 Divisor { visible: p.divide && !!linha.modelData.encolhe; width: parent.width; dono: p.chamar(linha.modelData); cor: p.pintar(linha.modelData.tipo); espaco: linha.modelData.tamanho; menor: linha.modelData.encolhe ? linha.modelData.encolhe.menor : 0; maior: linha.modelData.encolhe ? linha.modelData.encolhe.maior : 0; novo: p.novo; onMudou: function (n) { p.novo = n; p.guardar() } }
                                 TamanhoLivre {
@@ -293,40 +283,65 @@ Pagina {
             }
         }
         Opcao {
+            id: mao
             visible: !p.lendo
             icone: "sliders-horizontal"
-            escolhido: p.modo === "manual"
+            escolhido: p.modo === "montar" || p.modo === "manual"
             titulo: p.t("Particionar à mão", "Partition by hand")
             texto: p.t("Para quem quer criar e definir cada partição.", "For people who want to create and set every partition.")
-            onEscolher: p.escolher("manual")
+            onEscolher: if (!escolhido) { p.escolher("montar"); rolo.mostrar(mao) }
             Column {
                 width: parent.width
-                spacing: 8
-                Texto {
+                spacing: 14
+                Montagem {
+                    id: montagem
+                    visible: p.modo === "montar"
                     width: parent.width
-                    text: p.t("Arquivo de swap (opcional)", "Swap file (optional)")
-                    forte: true
+                    tela: p
+                    d: p.d
+                    en: p.en
+                    onMudou: p.guardar()
+                    onAbriu: function (item) { rolo.mostrar(item) }
                 }
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: [0, 2, 4, 8, 16, 32]
-                        Botao {
-                            required property int modelData
-                            implicitHeight: 34
-                            leftPadding: 12; rightPadding: 12
-                            text: modelData ? modelData + " GB" : p.t("Nenhum", "None")
-                            principal: p.swapManual === modelData
-                            onClicked: { p.swapManual = modelData; p.guardar() }
+                Linha {
+                    width: parent.width
+                    visible: !!p.d && p.d.uefi
+                    icone: "wrench"
+                    titulo: p.t("Usar o particionador completo", "Use the full partition tool")
+                    detalhe: p.t("Para LVM, RAID e outros formatos. Ele abre ao continuar.", "For LVM, RAID and other formats. It opens when you continue.")
+                    marcado: p.modo === "manual"
+                    onClicado: p.escolher(p.modo === "manual" ? "montar" : "manual")
+                }
+                Column {
+                    visible: p.modo === "manual"
+                    width: parent.width
+                    spacing: 8
+                    Texto {
+                        width: parent.width
+                        text: p.t("Arquivo de swap (opcional)", "Swap file (optional)")
+                        forte: true
+                    }
+                    Row {
+                        spacing: 6
+                        Repeater {
+                            model: [0, 2, 4, 8, 16, 32]
+                            Botao {
+                                required property int modelData
+                                implicitHeight: 34
+                                leftPadding: 12; rightPadding: 12
+                                text: modelData ? modelData + " GB" : p.t("Nenhum", "None")
+                                principal: p.swapManual === modelData
+                                onClicked: { p.swapManual = modelData; p.guardar() }
+                            }
                         }
                     }
-                }
-                Texto {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    font.pixelSize: 13
-                    color: Cores.apagado
-                    text: p.t("O arquivo só será criado se houver espaço suficiente na partição raiz escolhida a seguir.", "The file will only be created if the root partition chosen next has enough space.")
+                    Texto {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 13
+                        color: Cores.apagado
+                        text: p.t("O arquivo só será criado se houver espaço suficiente na partição raiz escolhida a seguir.", "The file will only be created if the root partition chosen next has enough space.")
+                    }
                 }
             }
         }

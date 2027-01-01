@@ -31,7 +31,7 @@ Pagina {
         disco = e ? JSON.parse(e) : null
         swapManual = !disco ? Number(Global.value("windos_swap_manual") || 0) : 0
         if (disco) {
-            tecnico = disco.modo === "apagar" ? t("Nova tabela em ", "New table on ") + disco.disco + t(", partição EFI de 512 MB e Btrfs no resto.", ", 512 MB EFI partition and Btrfs on the rest.")
+            tecnico = disco.modo === "montar" ? montada(disco) : disco.modo === "apagar" ? t("Nova tabela em ", "New table on ") + disco.disco + t(", partição EFI de 512 MB e Btrfs no resto.", ", 512 MB EFI partition and Btrfs on the rest.")
                 : (disco.novo ? disco.particao + t(" passa de ", " goes from ") + Math.round(disco.antes / 1048576) + t(" para ", " to ") + Math.round(disco.novo / 1048576) + " MiB. " : disco.particao ? disco.particao + t(" sai, e o lugar dela é usado. ", " is removed, and its place is used. ") : "")
                   + t("Nova partição Btrfs de ", "New Btrfs partition of ") + Math.round(disco.fica / 1048576 - (disco.efi ? 0 : 512)) + " MiB, "
                   + (disco.efi ? t("com a partida na partição EFI que já existe, ", "using the existing EFI partition, ") + disco.efi : t("com uma partição EFI própria de 512 MiB, sem mexer nas outras", "with its own 512 MiB EFI partition, leaving the others alone")) + "."
@@ -50,6 +50,15 @@ Pagina {
         quantos = t(n[0] + " básicos", n[0] + " basic") + (n[1] > 0 ? t(", " + n[1] + " a mais", ", " + n[1] + " more") : "") + (n[2] > 0 ? t(", " + n[2] + " da internet", ", " + n[2] + " from the internet") : "")
         ambiente = ({ kde: "KDE Plasma", cinnamon: "Cinnamon", xfce: "Xfce", gnome: "GNOME" })[Global.value("windos_ambiente")] || "Wind"
         rede = [Global.value("windos_atualizar") ? t("versões mais recentes", "latest versions") : "", Global.value("windos_nvidia") ? t("driver da NVIDIA", "NVIDIA driver") : ""].filter(function (x) { return x }).join(t(" e ", " and "))
+    }
+    function montada(e) {
+        var usos = { "/": "/", "/home": "/home", "swap": "swap" }
+        return (e.zerar ? t("Nova tabela em ", "New table on ") + e.disco + ". " : "")
+            + e.diminuir.map(function (x) { return x.dev + t(" passa para ", " goes to ") + Math.round(x.novo / 1048576) + " MiB. " }).join("")
+            + e.apagar.map(function (x) { return x + t(" sai. ", " is removed. ") }).join("")
+            + e.criar.map(function (x) { return t("Nova partição ", "New partition ") + usos[x.uso] + ": " + x.fs + ", " + Math.round(x.tamanho / 1048576 - (x.uso === "/" && !e.efi ? 512 : 0)) + " MiB. " }).join("")
+            + e.usar.map(function (x) { return x.dev + t(" vira ", " becomes ") + usos[x.uso] + t(", sem formatar. ", ", without formatting. ") }).join("")
+            + (e.efi ? t("Partida na partição EFI que já existe, ", "Startup on the existing EFI partition, ") + e.efi + "." : t("Partição EFI nova de 512 MiB.", "New 512 MiB EFI partition."))
     }
     component Dado: Item {
         property string icone
@@ -96,7 +105,11 @@ Pagina {
                     Dado { visible: !!p.disco; icone: "hard-drive"; rotulo: p.t("Disco", "Disk"); valor: p.disco ? p.disco.nome : "" }
                     Dado { visible: p.perde || !!p.disco && !p.disco.novo; alerta: p.perde; icone: "trash-2"; rotulo: p.t("Será apagado", "Will be erased"); valor: !p.perde ? p.t("Nada", "Nothing") : p.disco && p.disco.apaga ? p.disco.apaga : p.disco && p.disco.windows ? p.t("O Windows e todos os arquivos deste disco", "Windows and every file on this disk") : p.t("Tudo o que está neste disco", "Everything on this disk") }
                     Dado { visible: !!p.disco && !!p.disco.novo; icone: "minimize-2"; rotulo: p.disco ? (p.disco.dono || "") + p.t(" fica menor", " gets smaller") : ""; valor: p.disco && p.disco.novo ? p.t("De " + p.gb(p.disco.antes) + " para " + p.gb(p.disco.novo), "From " + p.gb(p.disco.antes) + " to " + p.gb(p.disco.novo)) : "" }
-                    Dado { visible: !!p.disco; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
+                    Repeater {
+                        model: p.disco && p.disco.linhas || []
+                        Dado { required property var modelData; icone: modelData.icone; rotulo: modelData.rotulo; valor: modelData.valor }
+                    }
+                    Dado { visible: !!p.disco && !p.disco.linhas; icone: "plus"; rotulo: p.t("Espaço do Wind OS", "Room for Wind OS"); valor: p.disco ? p.gb(p.disco.modo === "apagar" ? p.disco.tamanho : p.disco.fica) : "" }
                     Dado { visible: !!p.disco && p.disco.sobra > 0; icone: "shield-check"; rotulo: p.t("Continua livre", "Remains unallocated"); valor: p.disco ? p.gb(p.disco.sobra) : "" }
                     Dado { visible: p.swapManual > 0; icone: "memory-stick"; rotulo: p.t("Arquivo de swap", "Swap file"); valor: p.swapManual + " GB" }
                     Dado { visible: !!p.disco && p.disco.swap > 0; icone: "memory-stick"; rotulo: p.t("Swap no disco", "Swap on the disk"); valor: p.disco ? p.disco.swap + " GB" : "" }

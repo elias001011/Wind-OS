@@ -19,6 +19,8 @@ MINIMO = 25 * GB  # para o Wind OS
 FOLGA = 15 * GB  # o que sobra livre em quem é diminuído, no mínimo
 EFI = 512 * MIB  # a partição de partida, quando é preciso uma só do Wind OS
 ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+CASA = "933ac7e1-2eb4-4f13-b844-0e14e2aef915"  # "Linux home"
+TROCA = "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"  # "Linux swap"
 RAIZ = "4f68bce3-e8cd-4db1-96e7-fbcaf984b709"  # "Linux root (x86-64)"
 RESERVADA = "e3c9e316-0b5c-4db8-817d-f92df00215ae"  # a do Windows, sem arquivos
 CONSERTO = "de94bba4-06d1-4d40-a16a-bfd50179d6ac"  # a recuperação do Windows
@@ -298,7 +300,7 @@ def olhar():
             "windows": any(p.get("windows") or p["bitlocker"] for p in partes),
             "linux": any(p["fs"] in ("ext4", "btrfs", "xfs", "crypto_luks") for p in partes),
             "vazio": not partes and not filhos and not b.get("fstype"), "cabe": b["size"] >= MINIMO,
-            "lado": ao_lado(t, partes, onde), "lugares": onde, "impede": impede(t), "efi": onde[0]["efi"] if onde else "",
+            "lado": ao_lado(t, partes, onde), "lugares": onde, "impede": impede(t), "uefi": uefi(), "dormindo": any(x.get("hibernado") or x["fs"] == "swsuspend" for x in partes), "efi": onde[0]["efi"] if onde else "",
             "bitlocker": any(p["bitlocker"] for p in partes), "marca": marca(b["name"], b["size"], t),
         })
     # Primeiro os de dentro do computador, do maior para o menor.
@@ -460,23 +462,150 @@ def abrir_lugar(disco, escolha, avisar):
         if p["tipo"] in (ESP, RESERVADA, CONSERTO) or p["tamanho"] < MINIMO:
             raise Erro("Esta partição não pode ser usada.", "This partition cannot be used.", p["dev"])
         avisar("apagar")
-        exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "wipefs", "--all", "--quiet", p["dev"])
-        exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "sfdisk", "--no-reread", "--delete", disco, numero(p["dev"]))
-        conferir_tabela(disco, t, sem=p["dev"])
-        rodar("partprobe", disco)
+        apagar_particao(disco, p["dev"])
         return p["inicio"], p["tamanho"] // MIB * MIB
     return tamanho_livre(t, escolha)
+
+
+# O que "Montar as partições" sabe criar: tipo na tabela, nome, menor e maior tamanho, e os formatos.
+USOS = {"/": (RAIZ, "Wind OS", MINIMO, None, ("btrfs", "ext4")), "/home": (CASA, "Home", GB, None, ("btrfs", "ext4")), "swap": (TROCA, "Swap", GB, 128 * GB, ("swap",))}
+GUARDA = ("ext4", "ext3", "btrfs", "xfs", "f2fs")  # os formatos de uma pasta pessoal que já existe
+
+
+def planejar(t, escolha):
+    """Confere o plano inteiro antes de tocar no disco e devolve o que fazer, na ordem. Não lê nem escreve nada.
+
+    O plano: {"zerar", "diminuir": [{"dev", "novo"}], "apagar": [dev], "usar": [{"dev", "uso"}], "criar": [{"inicio", "tamanho", "uso", "fs"}]}."""
+    def nao(detalhe):
+        raise Erro("O plano das partições não fecha. Nada foi mudado: refaça na tela do disco.",
+                   "The partition plan does not add up. Nothing was changed: redo it on the disk screen.", detalhe)
+
+    def inteiro(n):
+        if type(n) is not int or n <= 0 or n % MIB:
+            nao(f"tamanho {n!r}")
+        return n
+
+    zerar = escolha.get("zerar") is True
+    listas = {k: escolha.get(k) or [] for k in ("diminuir", "apagar", "usar", "criar")}
+    partes = {} if zerar else {p["dev"]: p for p in t["partes"]}
+    if zerar and (listas["diminuir"] or listas["apagar"] or listas["usar"]):
+        nao("zerar com partições escolhidas")
+    mexidas = [x["dev"] for x in listas["diminuir"] + listas["usar"]] + listas["apagar"]
+    if len(mexidas) != len(set(mexidas)) or any(d not in partes for d in mexidas):
+        nao(f"partições {mexidas}")
+    if any(partes[d]["tipo"] in (ESP, RESERVADA, CONSERTO) for d in mexidas):
+        nao("partição de partida ou de recuperação")
+    for x in listas["diminuir"]:
+        if inteiro(x["novo"]) >= partes[x["dev"]]["tamanho"]:
+            nao(f"diminuir {x}")
+    for x in listas["usar"]:
+        if x["uso"] not in ("/home", "swap"):
+            nao(f"usar {x}")
+    # Os espaços livres depois de diminuir e apagar, juntando os que se encostam.
+    livres = [(a, a + n) for a, n in t["vazios"]]
+    livres += [(p["inicio"], p["inicio"] + p["tamanho"]) for d, p in partes.items() if d in listas["apagar"]]
+    livres += [(partes[x["dev"]]["inicio"] + x["novo"], partes[x["dev"]]["inicio"] + partes[x["dev"]]["tamanho"]) for x in listas["diminuir"]]
+    juntos = []
+    for a, b in sorted(livres):
+        # Entre duas partições pode haver restos de menos de 1 MiB.
+        if juntos and a - juntos[-1][1] < MIB:
+            juntos[-1][1] = max(b, juntos[-1][1])
+        else:
+            juntos.append([a, b])
+    criar, fim = sorted(listas["criar"], key=lambda x: inteiro(x["inicio"])), 0
+    for x in criar:
+        a, b = x["inicio"], x["inicio"] + inteiro(x["tamanho"])
+        if x["uso"] not in USOS:
+            nao(f"uso {x['uso']!r}")
+        _, _, menor, maior, formatos = USOS[x["uso"]]
+        if x["tamanho"] < menor or maior and x["tamanho"] > maior or x.get("fs", formatos[0]) not in formatos:
+            nao(f"criar {x}")
+        if a < fim or not any(i <= a and b <= f for i, f in juntos):
+            nao(f"{x} não cabe em {juntos}")
+        fim = b
+    usos = [x["uso"] for x in criar + listas["usar"]]
+    if [x["uso"] for x in criar].count("/") != 1 or len(usos) != len(set(usos)):
+        nao(f"usos {usos}")
+    return {"zerar": zerar, "criar": criar} | {k: listas[k] for k in ("diminuir", "apagar", "usar")}
+
+
+def espaco_zerado(disco):
+    """O disco como fica com uma tabela nova, antes de ela existir: o começo e o fim são os que o sfdisk deixa."""
+    total = int(rodar("blockdev", "--getsize64", disco).stdout or 0)
+    return {"tipo": "gpt", "id": "", "partes": [], "vazios": [(MIB, max(0, total // MIB - 2) * MIB)]}
+
+
+def formatar(dev, fs, nome):
+    comando = {"btrfs": ("mkfs.btrfs", "--force", "--quiet", "--label", nome), "ext4": ("mkfs.ext4", "-F", "-q", "-L", nome), "swap": ("mkswap", "--label", nome)}[fs]
+    exigir("Não consegui formatar uma das partições novas.", "Could not format one of the new partitions.", *comando, dev)
+
+
+def montar(disco, escolha, avisar, vista):
+    """As partições do jeito que a pessoa montou. Devolve [(partição, onde, formato, nossa)]."""
+    plano = planejar(vista, escolha)
+    if not uefi() or vista["tipo"] != "gpt":
+        raise Erro("Este disco precisa do particionador completo.", "This disk needs the full partition tool.", vista["tipo"])
+    for x in plano["usar"]:
+        fs = rodar("blkid", "--probe", "--match-tag", "TYPE", "--output", "value", x["dev"]).stdout.strip()
+        if fs not in (GUARDA if x["uso"] == "/home" else ("swap",)):
+            raise Erro("Uma das partições escolhidas mudou de formato.", "One of the chosen partitions changed its format.", f"{x}: {fs}")
+    donos = {rodar("blkid", "--probe", "--match-tag", "UUID", "--output", "value", d).stdout.strip() for d in plano["apagar"]} - {""}
+    efi = "" if plano["zerar"] else next((dev for dev, dono in partidas(vista) if not dono or dono in donos), "")
+    if plano["zerar"]:
+        avisar("apagar")
+        for x in reversed((tabela(disco) or {"partes": []})["partes"]):
+            exigir("Não consegui apagar o disco escolhido.", "Could not erase the selected disk.", "wipefs", "--all", "--quiet", x["dev"])
+        exigir("Não consegui apagar o disco escolhido.", "Could not erase the selected disk.", "wipefs", "--all", "--quiet", disco)
+        exigir("Não consegui criar a tabela do disco.", "Could not create the partition table.", "sfdisk", "--wipe", "always", disco, entrada="label: gpt\n")
+        rodar("partprobe", disco)
+    for x in plano["diminuir"]:
+        diminuir(disco, x["dev"], x["novo"], avisar)
+    if plano["apagar"]:
+        avisar("apagar")
+    for dev in plano["apagar"]:
+        apagar_particao(disco, dev)
+    avisar("criar")
+    esp, feitas = None, []
+    for x in plano["criar"]:
+        inicio, tamanho, (tipo, nome, _, _, formatos) = x["inicio"], x["tamanho"], USOS[x["uso"]]
+        if x["uso"] == "/" and not efi:
+            # Nenhuma partição de partida serve: o sistema cede o começo do lugar dele para uma.
+            esp = nova(disco, inicio, EFI, ESP, "EFI Wind OS")
+            exigir("Não consegui preparar a partida.", "Could not prepare the boot partition.", "mkfs.vfat", "-F", "32", "-n", "EFI", esp["dev"])
+            inicio, tamanho = inicio + EFI, tamanho - EFI
+        p, fs = nova(disco, inicio, tamanho, tipo, nome), x.get("fs", formatos[0])
+        formatar(p["dev"], fs, nome)
+        feitas.append((p, x["uso"], fs, True))
+    atual = {p["dev"]: p for p in tabela(disco)["partes"]}
+    for x in plano["usar"]:
+        fs = rodar("blkid", "--probe", "--match-tag", "TYPE", "--output", "value", x["dev"]).stdout.strip()
+        feitas.append((atual[x["dev"]], x["uso"], fs, x["uso"] == "swap"))
+    feitas.append((esp, "/boot/efi", "fat32", True) if esp else (atual[efi], "/boot/efi", "fat32", False))
+    # O sistema é montado antes de tudo o que fica dentro dele.
+    return sorted(feitas, key=lambda f: f[1] != "/")
+
+
+def apagar_particao(disco, dev):
+    antes = tabela(disco)
+    exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "wipefs", "--all", "--quiet", dev)
+    exigir("Não consegui apagar a partição escolhida.", "Could not erase the partition you chose.", "sfdisk", "--no-reread", "--delete", disco, numero(dev))
+    conferir_tabela(disco, antes, sem=dev)
+    rodar("partprobe", disco)
 
 
 def preparar(escolha, avisar=lambda passo: None):
     """Faz o que a pessoa escolheu e devolve as partições no formato que os próximos passos do Calamares leem."""
     disco = escolha["disco"]
-    if escolha["modo"] not in ("apagar", "lugar", "lado"):
+    if escolha["modo"] not in ("apagar", "lugar", "lado", "montar"):
         raise Erro("Modo de instalação inválido.", "Invalid installation mode.")
     avisar("conferir")
     validar_alvo(disco)
     conferir(disco, escolha["marca"])
-    if escolha["modo"] != "apagar" and not escolha.get("particao"):
+    vista = None
+    if escolha["modo"] == "montar":
+        vista = espaco_zerado(disco) if escolha.get("zerar") is True else tabela(disco)
+        planejar(vista or {"partes": [], "vazios": []}, escolha)
+    elif escolha["modo"] != "apagar" and not escolha.get("particao"):
         tamanho_livre(tabela(disco), escolha)
     soltar(disco)
     # Guarda como o disco era, para quem precisar desfazer à mão.
@@ -484,6 +613,17 @@ def preparar(escolha, avisar=lambda passo: None):
     if copia:
         Path("/run/windos-instalador").mkdir(exist_ok=True)
         Path("/run/windos-instalador/disco-antes.txt").write_text(copia)
+
+    def descrever(p, onde, fs, nossa):
+        uuid = rodar("blkid", "--probe", "--match-tag", "UUID", "--output", "value", p["dev"]).stdout.strip()
+        # O nome que o Calamares dá ao swap. Ele não tem lugar na árvore de pastas.
+        onde, fs = ("", "linuxswap") if onde == "swap" else (onde, fs)
+        return {"device": p["dev"], "partlabel": "", "partuuid": p["uuid"], "mountPoint": onde, "fsName": fs, "fs": fs, "parttype": p["tipo"], "partattrs": 0, "features": {}, "uuid": uuid, "claimed": nossa}
+
+    if vista:
+        feitas = montar(disco, escolha, avisar, vista)
+        rodar("udevadm", "settle", "--timeout=30")
+        return [descrever(*f) for f in feitas]
     esp, ja = None, ""
     if escolha["modo"] == "apagar":
         avisar("apagar")
@@ -512,9 +652,4 @@ def preparar(escolha, avisar=lambda passo: None):
         raiz = nova(disco, inicio, tamanho)
     exigir("Não consegui formatar o espaço do Wind OS.", "Could not format the space for Wind OS.", "mkfs.btrfs", "--force", "--quiet", "--label", "Wind OS", raiz["dev"])
     rodar("udevadm", "settle", "--timeout=30")
-
-    def descrever(p, onde, fs, nossa):
-        uuid = rodar("blkid", "--probe", "--match-tag", "UUID", "--output", "value", p["dev"]).stdout.strip()
-        return {"device": p["dev"], "partlabel": "", "partuuid": p["uuid"], "mountPoint": onde, "fsName": fs, "fs": fs, "parttype": p["tipo"], "partattrs": 0, "features": {}, "uuid": uuid, "claimed": nossa}
-
     return [descrever(raiz, "/", "btrfs", True), *([descrever(esp, "/boot/efi", "fat32", not ja)] if esp else [])]

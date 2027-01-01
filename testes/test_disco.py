@@ -42,6 +42,68 @@ class TamanhoLivre(unittest.TestCase):
             soltar.assert_not_called()
 
 
+class Plano(unittest.TestCase):
+    """"Montar as partições": o plano é conferido inteiro antes de qualquer escrita."""
+    G = 1024 * disco.MIB
+
+    def setUp(self):
+        g = self.G
+        def p(n, inicio, tamanho, tipo):
+            return {'dev': f'/dev/x{n}', 'inicio': inicio, 'tamanho': tamanho, 'tipo': tipo, 'uuid': str(n)}
+        self.t = {'tipo': 'gpt', 'id': '', 'partes': [p(1, disco.MIB, g, disco.ESP), p(2, disco.MIB + g, 100 * g, 'dados'), p(3, disco.MIB + 101 * g, 50 * g, 'linux')],
+                  'vazios': [(disco.MIB + 151 * g, 60 * g)]}
+        self.fim = disco.MIB + 151 * g
+
+    def raiz(self, inicio=None, tamanho=None, **mais):
+        return {'inicio': self.fim if inicio is None else inicio, 'tamanho': tamanho or 40 * self.G, 'uso': '/', 'fs': 'btrfs'} | mais
+
+    def nao(self, **plano):
+        with self.subTest(**plano), self.assertRaises(disco.Erro):
+            disco.planejar(self.t, plano)
+
+    def test_aceita_criar_usar_e_juntar_espacos(self):
+        g = self.G
+        casa = {'inicio': self.fim + 40 * g, 'tamanho': 20 * g, 'uso': '/home', 'fs': 'ext4'}
+        self.assertEqual([x['uso'] for x in disco.planejar(self.t, {'criar': [casa, self.raiz()]})['criar']], ['/', '/home'])
+        disco.planejar(self.t, {'criar': [self.raiz()], 'usar': [{'dev': '/dev/x3', 'uso': '/home'}]})
+        # A partição apagada e o vazio ao lado viram um espaço só.
+        disco.planejar(self.t, {'apagar': ['/dev/x3'], 'criar': [self.raiz(self.fim - 50 * g, 110 * g)]})
+        disco.planejar(self.t, {'diminuir': [{'dev': '/dev/x2', 'novo': 60 * g}], 'apagar': ['/dev/x3'], 'criar': [self.raiz(disco.MIB + 61 * g, 150 * g)]})
+
+    def test_recusa_o_que_nao_cabe_ou_se_sobrepoe(self):
+        g = self.G
+        self.nao(criar=[self.raiz(tamanho=61 * g)])
+        self.nao(criar=[self.raiz(self.fim - g)])
+        self.nao(criar=[self.raiz(), {'inicio': self.fim + 39 * g, 'tamanho': 10 * g, 'uso': '/home', 'fs': 'ext4'}])
+        self.nao(criar=[self.raiz(tamanho=40 * g + 1)])
+        self.nao(criar=[self.raiz(tamanho=10 * g)])
+        self.nao(criar=[self.raiz(fs='ntfs')])
+        self.nao(criar=[self.raiz(uso='/etc')])
+
+    def test_exige_um_sistema_e_usos_sem_repetir(self):
+        g = self.G
+        self.nao()
+        self.nao(criar=[{'inicio': self.fim, 'tamanho': 20 * g, 'uso': '/home', 'fs': 'ext4'}])
+        self.nao(criar=[self.raiz(tamanho=30 * g), self.raiz(self.fim + 30 * g, 30 * g)])
+        self.nao(criar=[self.raiz(tamanho=30 * g), {'inicio': self.fim + 30 * g, 'tamanho': g, 'uso': '/home', 'fs': 'ext4'}], usar=[{'dev': '/dev/x3', 'uso': '/home'}])
+
+    def test_protege_a_partida_e_o_que_nao_existe(self):
+        self.nao(apagar=['/dev/x1'], criar=[self.raiz()])
+        self.nao(usar=[{'dev': '/dev/x1', 'uso': '/home'}], criar=[self.raiz()])
+        self.nao(apagar=['/dev/y9'], criar=[self.raiz()])
+        self.nao(apagar=['/dev/x3'], usar=[{'dev': '/dev/x3', 'uso': '/home'}], criar=[self.raiz()])
+        self.nao(usar=[{'dev': '/dev/x3', 'uso': '/'}], criar=[self.raiz()])
+        self.nao(zerar=True, apagar=['/dev/x3'], criar=[self.raiz()])
+        self.nao(diminuir=[{'dev': '/dev/x2', 'novo': 101 * self.G}], criar=[self.raiz()])
+
+    def test_recusa_antes_de_soltar(self):
+        escolha = {'modo': 'montar', 'disco': '/dev/x', 'marca': '', 'criar': [self.raiz(tamanho=61 * self.G)]}
+        with patch.object(disco, 'validar_alvo'), patch.object(disco, 'conferir'), patch.object(disco, 'tabela', return_value=self.t), patch.object(disco, 'soltar') as soltar:
+            with self.assertRaises(disco.Erro):
+                disco.preparar(escolha)
+            soltar.assert_not_called()
+
+
 class DiscoProtegido(unittest.TestCase):
     def bloco(self, tipo='disk', nome='/dev/teste', montado=None, filhos=None, ro=False):
         return {'name': nome, 'type': tipo, 'ro': ro, 'mountpoints': [montado], 'children': filhos or []}

@@ -5,6 +5,7 @@ import "."
 Rectangle {
     id: b
     property string dono
+    property string outro: "Wind OS"
     property color cor: "#3f7be0"
     property real espaco: 1
     property real menor
@@ -24,7 +25,7 @@ Rectangle {
     border.color: Cores.apagado
     Rectangle { width: b.corte; height: parent.height; radius: 12; topRightRadius: 0; bottomRightRadius: 0; color: b.cor
         Texto { x: 16; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; text: b.dono + ", " + b.gb(b.novo); forte: true; font.pixelSize: 13; color: "#ffffff" } }
-    Texto { x: b.corte + 18; width: b.width - x - 8; anchors.verticalCenter: parent.verticalCenter; text: "Wind OS, " + b.gb(b.espaco - b.novo); forte: true; font.pixelSize: 13; color: Cores.noClaro }
+    Texto { x: b.corte + 18; width: b.width - x - 8; anchors.verticalCenter: parent.verticalCenter; text: b.outro + ", " + b.gb(b.espaco - b.novo); forte: true; font.pixelSize: 13; color: Cores.noClaro }
     Rectangle { x: b.corte - 3; y: -6; width: 6; height: 54; radius: 3; color: "#8f909a" }
     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.SplitHCursor; preventStealing: true; onPressed: function (m) { b.por(m.x - 6) } onPositionChanged: function (m) { b.por(m.x - 6) } }
 }

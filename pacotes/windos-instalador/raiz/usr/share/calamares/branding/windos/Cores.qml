@@ -6,6 +6,7 @@ QtObject {
     readonly property color fundo: "#000000"
     readonly property color cartao: "#0f0f11"
     readonly property color alto: "#1b1b1e"
+    readonly property color botao: "#2c2c31"  // em cima do "alto"
     readonly property color texto: "#f1f1f4"
     readonly property color apagado: "#a3a4ad"
     readonly property color claro: "#ffffff"
