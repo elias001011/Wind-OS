@@ -31,7 +31,7 @@ class Registro(unittest.TestCase):
         with patch.object(registro, 'privada', return_value=True):
             registro.comando('apt-get', 'update\n\x1b')
             texto = registro.ler()
-        self.assertTrue(texto.startswith('$ apt-get '))
+        self.assertRegex(texto, r'^\d\d:\d\d:\d\d \$ apt-get ')
         self.assertNotIn('\x1b', texto)
         self.assertEqual(texto.count('\n'), 1)
         self.assertEqual((self.path / registro.ARQUIVO).stat().st_mode & 0o777, 0o600)
@@ -50,20 +50,29 @@ class Registro(unittest.TestCase):
             registro.comando('apt-get', 'update')
         self.assertEqual(segredo.read_text(), 'secreto')
 
-    def test_native_command_headers_are_bounded_and_never_show_arguments(self):
-        log = """2026-12-31 - 03:48:34 [6]:     .. Running QList("rsync", "--secret", "private")
+    def test_native_commands_are_whole_bounded_and_never_show_secrets(self):
+        log = """2026-12-31 - 03:48:34 [6]:     .. Running QList("rsync", "--password-file", "private")
 2026-12-31 - 03:48:34 [6]:     .. Running QList("chpasswd", "fake-password")
-2026-12-31 - 03:48:35 [6]:     .. Running QList("mount", "private-path")
+2026-12-31 - 03:48:35 [6]:     .. Running QList("mount", "-t", "btrfs", "-o", "subvol=/@,noatime", "/dev/vda3", "/tmp/my root/") 
+2026-12-31 - 03:48:36 [6]:     .. Running QList("mount", "$y$j9T$abc", "private")
+2026-12-31 - 03:48:37 [6]:     .. Running QList("sync", "\\xff")
+2026-12-31 - 03:48:38 [6]:     .. Running "usermod" "-p" "$y$j9T$abc" "ana"
 raw log fake-password
 """
         visible = registro.comandos_nativos(log)
-        self.assertIn("Calamares: $ rsync", visible)
-        self.assertIn("Calamares: $ mount", visible)
-        self.assertNotIn("private", visible)
-        self.assertNotIn("fake-password", visible)
-        self.assertNotIn("chpasswd", visible)
+        self.assertIn("03:48:34 $ rsync …", visible)
+        self.assertIn("$ mount -t btrfs -o subvol=/@,noatime /dev/vda3 '/tmp/my root/'\n", visible)
+        self.assertIn("$ mount …", visible)
+        self.assertIn("$ sync …", visible)
+        for hidden in ("private", "fake-password", "chpasswd", "usermod", "j9T"):
+            self.assertNotIn(hidden, visible)
         many = "\n".join(f"2026-12-31 - 03:48:{i%60:02d} [6]:     .. Running QList(\"rsync\", \"arg\")" for i in range(200))
         self.assertLessEqual(len(registro.comandos_nativos(many).splitlines()), 100)
+
+    def test_both_sources_follow_the_clock_even_past_midnight(self):
+        with patch.object(registro, 'ler_nativos', return_value='23:59:58 $ mount a\n00:00:03 $ rsync b\n'), \
+             patch.object(registro, 'ler', return_value='23:59:50 $ sfdisk c\n00:00:01 $ sync\n'):
+            self.assertEqual([x.split()[2] for x in registro.ler_comandos().splitlines()], ['sfdisk', 'mount', 'sync', 'rsync'])
 
 
 if __name__ == '__main__':

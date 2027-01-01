@@ -2,22 +2,26 @@
 
 Não é o log inteiro do Calamares: esse pode conter dados da conta ou informações de outros módulos.
 """
+import json
 import os
 import re
 import shlex
 import stat
+import time
 from pathlib import Path
 
 PASTA = Path("/run/windos-instalador")
 ARQUIVO = "comandos.log"
 LIMITE = 24 * 1024
 CALAMARES = Path("/root/.cache/calamares/session.log")
-# Only these executable names are shown from native jobs. Never show their
-# arguments, command output, login data, or arbitrary diagnostic messages.
+# Only these native commands are shown: disks, mounts and file copies, which never carry
+# login data. Command output and arbitrary diagnostic messages are never shown.
 NATIVOS = frozenset(("mount", "umount", "rsync", "unsquashfs", "udevadm", "sync",
                      "parted", "sfdisk", "mkfs.btrfs", "mkfs.ext4", "mkfs.fat", "mkswap",
                      "swapon", "swapoff", "blkid", "wipefs", "partprobe"))
-LINHA_NATIVA = re.compile(r'^\d{4}-\d{2}-\d{2} - (\d{2}:\d{2}:\d{2}) \[\d+\]:\s+\.\. Running QList\("([a-z0-9.-]+)"(?:,|\))')
+LINHA_NATIVA = re.compile(r'^\d{4}-\d{2}-\d{2} - (\d{2}:\d{2}:\d{2}) \[\d+\]:\s+\.\. Running QList\(("([a-z0-9.-]+)".*)\)\s*$')
+# Even in an allowed command, anything that looks like a secret stays hidden, along with what follows it.
+SEGREDO = re.compile(r"pass|senha|secret|token|key|credential|\$(?:y|gy|5|6|7|2[abxy])\$", re.I)
 
 
 def privada():
@@ -36,7 +40,7 @@ def comando(*args):
         fd = os.open(PASTA / ARQUIVO, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "a", encoding="utf-8") as f:
             linha = "".join(c if c.isprintable() else " " for c in shlex.join(map(str, args)))
-            f.write("$ " + linha[:1800] + "\n")
+            f.write(time.strftime("%H:%M:%S $ ") + linha[:1800] + "\n")
     except OSError:
         pass  # A falha do registro não pode abortar a instalação.
 
@@ -54,14 +58,29 @@ def ler():
     except OSError:
         return ""
 
+def argumentos(lista):
+    """The arguments of an allowed command, or only its name when the line cannot be read."""
+    try:
+        todos = json.loads(f"[{lista}]")
+    except ValueError:
+        return json.loads(lista.split(",")[0]) + " …"
+    ficam = []
+    for a in todos:
+        if SEGREDO.search(a):
+            ficam.append("…")
+            break
+        ficam.append(shlex.quote(a))
+    return "".join(c if c.isprintable() else " " for c in " ".join(ficam))[:1800]
+
+
 def comandos_nativos(texto):
-    """Convert only known native command headers into non-sensitive summaries."""
+    """Convert only known native command headers into readable lines."""
     result = []
     for linha in texto.splitlines():
         m = LINHA_NATIVA.match(linha)
-        if not m or m[2] not in NATIVOS:
+        if not m or m[3] not in NATIVOS:
             continue
-        item = f"{m[1]}  Calamares: $ {m[2]} …"
+        item = f"{m[1]} $ {argumentos(m[2])}"
         if not result or result[-1] != item:
             result.append(item)
     return "\n".join(result[-100:]) + ("\n" if result else "")
@@ -84,5 +103,9 @@ def ler_nativos():
 
 
 def ler_comandos():
-    """The last native partition/copy commands plus safe Wind module commands."""
-    return (ler_nativos() + ler())[-LIMITE:]
+    """The last native partition/copy commands and the safe Wind module commands, in the order they ran."""
+    linhas = (ler_nativos() + ler()).splitlines()
+    # An installation that goes past midnight continues after 23:59.
+    virou = any(x.startswith("23:") for x in linhas)
+    linhas.sort(key=lambda x: (virou and x[:2] < "12", x[:8]))
+    return ("\n".join(linhas) + "\n" if linhas else "")[-LIMITE:]
