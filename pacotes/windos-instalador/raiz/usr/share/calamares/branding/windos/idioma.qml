@@ -25,6 +25,21 @@ Pagina {
         Global.insert("windos_idioma", qual)
         en = qual === "en"
     }
+    // O pendrive liga em inglês se ninguém escolher. Quem passa para o português leva junto o teclado e o fuso do Brasil,
+    // a não ser que já tenha mexido neles; voltando atrás, eles voltam. Quem já ligou em português só troca a língua.
+    property bool trouxe: false
+    function escolher(qual) {
+        if ((qual === "en") === en) return
+        var ingles = [2, "America/New_York"], brasil = [0, "America/Sao_Paulo"]
+        var de = qual === "pt" ? ingles : brasil, para = qual === "pt" ? brasil : ingles
+        if (qual === "pt" || trouxe) {
+            if (teclado === de[0]) teclado = para[0]
+            if (fuso === de[1]) { fuso = para[1]; caixa.currentIndex = fusos.indexOf(fuso) }
+            trouxe = qual === "pt"
+        }
+        idioma(qual)
+        guardar()
+    }
     function guardar() {
         Global.insert("windos_teclado", teclados[teclado][0] + " " + teclados[teclado][1])
         Global.insert("windos_teclado_qual", teclado)
@@ -71,8 +86,8 @@ Pagina {
                 id: l1
                 y: 4
                 width: parent.width
-                Linha { icone: "languages"; titulo: "English"; um: true; marcado: p.en; onClicado: p.idioma("en"); focus: true }
-                Linha { icone: "languages"; titulo: "Português (Brasil)"; um: true; marcado: !p.en; onClicado: p.idioma("pt") }
+                Linha { icone: "languages"; titulo: "English"; um: true; marcado: p.en; onClicado: p.escolher("en"); focus: true }
+                Linha { icone: "languages"; titulo: "Português (Brasil)"; um: true; marcado: !p.en; onClicado: p.escolher("pt") }
             }
         }
         Texto { text: p.t("Teclado", "Keyboard"); color: Cores.apagado; forte: true }
