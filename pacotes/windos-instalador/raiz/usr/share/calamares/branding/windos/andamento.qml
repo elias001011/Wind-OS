@@ -21,7 +21,7 @@ Rectangle {
     readonly property var todas: [
         ["Your space, your way", "Dock, menu and system controls in one place.", "Seu espaço, do seu jeito", "Dock, menu e controles do sistema em um só lugar.", "desktop.jpg", "panel.jpg"],
         ["Ready to play", "Choose the graphics card and features for each game.", "Pronto para jogar", "Escolha a placa de vídeo e os recursos de cada jogo.", "games-page.jpg", "games.jpg"],
-        ["You choose when to change", "Updates only when you ask, all in one list.", "Você escolhe quando mudar", "Atualizações só quando você pedir, tudo na mesma lista.", "updates.jpg", "desktop.jpg"]
+        ["You choose when to change", "Updates only when you ask, all in one list.", "Você escolhe quando mudar", "Atualizações só quando você pedir, tudo na mesma lista.", "updates.jpg", ""]
     ]
     readonly property var outras: [
         ["Your system, your choice", "Install the desktop and applications you choose.", "Seu sistema, sua escolha", "Instale o ambiente e os aplicativos que você escolher.", "", ""],
@@ -115,11 +115,11 @@ Rectangle {
             anchors { top: cabecalho.bottom; topMargin: 12; bottom: pontos.top; bottomMargin: 12; left: parent.left; right: parent.right }
             spacing: 12
             Repeater {
-                model: [p.atual[4], p.atual[5]]
+                model: p.atual[5] ? [p.atual[4], p.atual[5]] : [p.atual[4]]
                 Item {
                     required property string modelData
                     required property int index
-                    width: (fotos.width - fotos.spacing) * (index === 0 ? 0.65 : 0.35)
+                    width: p.atual[5] ? (fotos.width - fotos.spacing) * (index === 0 ? 0.65 : 0.35) : fotos.width
                     height: fotos.height
                     Image {
                         id: captura
@@ -132,11 +132,13 @@ Rectangle {
                         Accessible.role: Accessible.Graphic
                         Accessible.name: p.en ? "Wind OS screenshot" : "Captura do Wind OS"
                     }
+                    // Uma moldura da cor do fundo cobre as pontas da imagem, e a borda acompanha a curva.
                     Rectangle {
                         visible: captura.status === Image.Ready
                         anchors.centerIn: captura
-                        width: captura.paintedWidth; height: captura.paintedHeight
-                        color: "transparent"; radius: 7; border.color: Cores.contorno; border.width: 1
+                        width: captura.paintedWidth + 16; height: captura.paintedHeight + 16
+                        color: "transparent"; radius: 18; border.color: Cores.fundo; border.width: 8
+                        Rectangle { anchors.fill: parent; anchors.margins: 7; color: "transparent"; radius: 11; border.color: Cores.contorno; border.width: 1 }
                     }
                 }
             }
