@@ -80,10 +80,10 @@ fun normal() {
 }
 Plymouth.SetDisplayNormalFunction(normal);
 
-# Avisos do sistema, como a verificação de um disco.
+# Avisos do sistema, como a verificação de um disco ou o pedido para retirar o pendrive. Precisam ser lidos de longe.
 aviso.s = Sprite();
 fun avisar(texto) {
-    aviso.i = Image.Text(texto, 0.63, 0.63, 0.65, 1, letra(11));
+    aviso.i = Image.Text(texto, 0.92, 0.92, 0.93, 1, letra(15));
     aviso.s.SetImage(aviso.i);
     aviso.s.SetOpacity(1);
     centro(aviso.s, aviso.i, meio_y + 160 * escala * 4);

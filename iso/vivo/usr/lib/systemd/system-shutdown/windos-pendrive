@@ -7,6 +7,16 @@ case " $(cat /proc/cmdline) " in
     *" boot=live "*) ;;
     *) exit 0 ;;
 esac
+# O disco USB em que um dispositivo está, se estiver. Com o Ventoy a ISO é um mapeamento (dm) sobre o pendrive, e por
+# isso não basta olhar o próprio dispositivo: é preciso descer até o disco de verdade.
+usb() {
+    case "$(readlink -f "/sys/class/block/$1")" in
+        */usb[0-9]*/*) echo "$1"; return ;;
+    esac
+    for d in "/sys/class/block/$1/slaves/"*; do
+        [ -e "$d" ] && usb "${d##*/}"
+    done
+}
 # O systemd novo move a montagem antes de chamar os ganchos de desligamento.
 # Só aceitamos a ISO da Wind inscrita num dispositivo USB, nunca o disco fixo.
 for m in /run/live/medium /run/shutdown/mounts/*; do
@@ -15,20 +25,30 @@ for m in /run/live/medium /run/shutdown/mounts/*; do
     grep -qs '^Wind OS ' "$m/.disk/info" || continue
     dev=$(findmnt -rn -M "$m" -o SOURCE)
     [ -b "$dev" ] || continue
-    case "$(readlink -f "/sys/class/block/${dev##*/}")" in
-        */usb[0-9]*/*) midia=sim; break ;;
-    esac
+    disco=$(usb "$(basename "$(readlink -f "$dev")")" | head -n 1)
+    [ -z "$disco" ] || break
 done
-[ "${midia:-}" = sim ] || exit 0
+[ -n "${disco:-}" ] || exit 0
 case " $(cat /proc/cmdline) " in
     *" windos.idioma=en "*) aviso='Remove the USB drive, then press a key to restart.' ;;
     *) aviso='Retire o pendrive e pressione uma tecla para reiniciar.' ;;
 esac
-if command -v plymouth >/dev/null && plymouth --ping; then
+# A esta altura o Plymouth já saiu e deixou só a última imagem na tela: é preciso abri-lo de novo para escrever nela.
+# Quem segura essa imagem é um processo dele que fica dono da tela, e enquanto vive ninguém mais desenha.
+pkill -KILL -f plymouthd-fd-escrow
+tecla=/run/windos-tecla
+rm -f "$tecla"
+if command -v plymouthd >/dev/null && plymouthd --mode=reboot && plymouth show-splash && plymouth --ping; then
     plymouth display-message --text="$aviso"
-    # O Plymouth já está na tela de desligamento. Não abra outra janela.
-    plymouth watch-keystroke >/dev/null
+    { plymouth watch-keystroke && : > "$tecla"; } >/dev/null 2>&1 &
 else
     printf '\n\n%s\n' "$aviso" > /dev/console
-    read -r _ < /dev/console
+    { read -r _ < /dev/console && : > "$tecla"; } &
 fi
+# Tirar o pendrive já basta. Sem tecla e sem tirar, reinicia assim mesmo antes de o systemd desistir do gancho, em 90 s.
+n=0
+while [ ! -e "$tecla" ] && [ -e "/sys/class/block/$disco" ] && [ $n -lt 140 ]; do
+    sleep 0.5
+    n=$((n + 1))
+done
+exit 0
