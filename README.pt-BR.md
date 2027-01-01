@@ -133,7 +133,7 @@ Também instala sem internet, com o essencial ou com o conjunto completo, que in
 
 ## Em que pé está
 
-O Wind OS está na versão 0.3, e a gente prefere deixar isso claro.
+O Wind OS está na versão 0.4, e a gente prefere deixar isso claro.
 
 - **Testado em máquinas virtuais:** instalar no disco inteiro e ao lado de uma partição do Windows, com e sem Secure Boot, em português e inglês, atualizar, voltar a uma cópia e recuperar o sistema.
 - **Falta gente testando:** computadores e notebooks de verdade, placas de vídeo, Wi-Fi, suspender, jogos, programas grandes de Windows, impressoras, e trazer os arquivos de um Windows em uso.
