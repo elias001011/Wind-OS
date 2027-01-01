@@ -21,6 +21,7 @@
 button:focus-visible { outline-offset: -2px; }
 popover button:focus-visible, popover row:focus-visible { outline-offset: -2px; }
 .set-theme:focus-visible { outline-offset: -5px; }
+.pill-button.strong:focus-visible { outline-color: var(--w-on-accent); outline-offset: -5px; }
 
 /* Em que passo está */
 .step { min-width: 7px; min-height: 7px; border-radius: 99px; background-color: var(--w-track); transition: min-width 140ms ease-out; }

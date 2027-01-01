@@ -23,8 +23,11 @@ Item {
     Keys.onSpacePressed: if (enabled) clicado()
     Keys.onReturnPressed: if (enabled) clicado()
     Keys.onEnterPressed: if (enabled) clicado()
+    // As setas andam pela lista, como o Tab.
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
     Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 14; color: Cores.alto; opacity: area.containsMouse ? 0.6 : 0 }
-    Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 14; color: "transparent"; border.width: l.activeFocus ? 2 : 0; border.color: Cores.apagado }
+    Foco { id: foco }
     Icone { id: ic; nome: l.icone; visible: l.icone; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 20; cor: Cores.apagado }
     Column {
         x: l.icone ? 56 : 20
@@ -35,5 +38,5 @@ Item {
         Texto { text: l.detalhe; visible: text; width: parent.width; color: Cores.apagado; font.pixelSize: 13; font.weight: Font.Light }
     }
     Marca { visible: l.marcavel; um: l.um; marcado: l.marcado; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
-    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: l.clicado() }
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { foco.clicou(); l.clicado() } }
 }

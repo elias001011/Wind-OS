@@ -26,9 +26,11 @@ Cartao {
     Keys.onSpacePressed: if (pode) escolher()
     Keys.onReturnPressed: if (pode) escolher()
     Keys.onEnterPressed: if (pode) escolher()
-    border.width: escolhido || activeFocus ? 2 : 0
-    border.color: escolhido ? Cores.claro : Cores.apagado
-    MouseArea { anchors.fill: parent; enabled: o.pode; cursorShape: Qt.PointingHandCursor; onClicked: o.escolher() }
+    // As setas andam pela lista, como o Tab.
+    Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+    MouseArea { anchors.fill: parent; enabled: o.pode; cursorShape: Qt.PointingHandCursor; onClicked: { foco.clicou(); o.escolher() } }
+    Foco { id: foco }
     Icone { x: 20; y: 26; width: 20; nome: o.icone; cor: Cores.apagado }
     Column {
         x: 56

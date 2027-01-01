@@ -76,9 +76,9 @@ Pagina {
             Texto { text: f.nome; forte: true }
             Texto { text: f.explica; width: f.width - 70; color: Cores.apagado; font.pixelSize: 12; font.weight: Font.Light }
         }
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: f.activeFocus && !f.escolhido ? 2 : 0; border.color: Cores.apagado }
+        Foco { id: foco }
         Marca { um: true; marcado: f.escolhido; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.usar(f.completa) }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { foco.clicou(); p.usar(f.completa) } }
     }
     component Aplicativo: Cartao {
         id: a
@@ -91,8 +91,7 @@ Pagina {
         Keys.onReturnPressed: p.trocar(modelData.id)
         Keys.onEnterPressed: p.trocar(modelData.id)
         onActiveFocusChanged: if (activeFocus) rolo.mostrar(this)
-        border.width: activeFocus ? 2 : 0
-        border.color: Cores.apagado
+        Foco { id: marca }
         // O ícone de verdade, o mesmo do menu e da barra. Sem ícone, um neutro.
         Image { visible: !!a.modelData.icone; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; sourceSize: Qt.size(76, 76); smooth: true; mipmap: true; asynchronous: true; opacity: a.dentro ? 1 : 0.45; source: a.modelData.icone ? "file://" + a.modelData.icone : "" }
         Icone { visible: !a.modelData.icone; x: 22; anchors.verticalCenter: parent.verticalCenter; width: 26; nome: "package"; cor: Cores.apagado }
@@ -109,7 +108,7 @@ Pagina {
             }
         }
         Marca { marcado: a.dentro; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: p.trocar(a.modelData.id) }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { marca.clicou(); p.trocar(a.modelData.id) } }
     }
     component Titulo: Item {
         property string texto
