@@ -239,7 +239,12 @@ def acertar_menu(novo):
         raise ValueError("o menu de ligar novo não saiu como devia")
 
 
-def trocar(topo, rodar, kernel):
+def registrar(topo, rodar, kernel):
+    """Antes de criar "@novo": se a luz cair no meio da cópia, o windos-copia sabe que a sobra não é o sistema de ninguém."""
+    # Sem "@novo", um registro sem sistema é só o resto de outra tentativa; dois deles deixariam a próxima sobra sem dono.
+    for info in (topo / "@copias").glob("*/info"):
+        if "tipo=reinstalar" in info.read_text().splitlines() and not (info.parent / "sistema").exists():
+            shutil.rmtree(info.parent)
     agora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     pasta = topo / "@copias" / agora
     antes = rodar("btrfs", "inspect-internal", "rootid", topo / "@").strip()
@@ -247,6 +252,11 @@ def trocar(topo, rodar, kernel):
         raise ValueError("ID do sistema inválido")
     pasta.mkdir(parents=True)
     (pasta / "info").write_text(f"tipo=reinstalar\ncomentario=Antes de reinstalar o sistema\nkernel={kernel}\nraiz_antes={antes}\n")
+    os.sync()
+    return pasta
+
+
+def trocar(topo, rodar, pasta):
     os.sync()
     rodar("mv", "--exchange", "--no-target-directory", topo / "@novo", topo / "@")
     rodar("mv", topo / "@novo", pasta / "sistema")

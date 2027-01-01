@@ -550,15 +550,20 @@ def reinstalar_sistema(_):
         fonte = Path("/run/windos-fonte")
         fora = []
         criou = False
+        registro = None
+        kernel = next((v for v in reversed(ler("var/lib/windos/kernels-bons").split()) if v in kernels()), (kernels() or [""])[0])
         if (TOPO / "@novo").exists() or (TOPO / "@novo").is_symlink():
             raise Erro("Existe uma troca pendente (@novo); nenhum sistema foi apagado.")
         def limpar_restos():
             subprocess.run(["umount", "--recursive", str(NOVO)], capture_output=True)
             if criou and (TOPO / "@novo").exists():
                 rodar("btrfs", "subvolume", "delete", "--recursive", TOPO / "@novo")
+            if criou and registro:
+                shutil.rmtree(registro, ignore_errors=True)
         try:
             dizer("copiar")
             limpar_restos()
+            registro = reinstalar.registrar(TOPO, rodar, kernel)
             rodar("btrfs", "subvolume", "create", TOPO / "@novo")
             criou = True
             fonte.mkdir(exist_ok=True)
@@ -594,10 +599,9 @@ def reinstalar_sistema(_):
         subprocess.run(["umount", str(fonte)], capture_output=True)
         # Daqui para a frente o computador já liga com o novo, mesmo se algo falhar.
         dizer("trocar")
-        kernel = next((v for v in reversed(ler("var/lib/windos/kernels-bons").split()) if v in kernels()), (kernels() or [""])[0])
         subprocess.run(["umount", "--recursive", "--lazy", str(NOVO)], capture_output=True)
         subprocess.run(["umount", "--recursive", "--lazy", str(ALVO)], capture_output=True)
-        reinstalar.trocar(TOPO, rodar, kernel)
+        reinstalar.trocar(TOPO, rodar, registro)
         montar(uuid)
         dizer("menu")
         por_partida()
