@@ -17,6 +17,8 @@ O pacote `windos-base` instala o endereço (`windos.sources`) e a chave pública
 
 A ação "Publicar" compila no Debian Testing, roda os testes, assina e cria a release. Se algo falhar, nada fica público. Com "-" na versão, como `v0.3.0-beta.1`, sai um pré-lançamento, que não chega a quem só atualiza. Para só conferir se compila: Actions, Publicar, Run workflow.
 
+Para testar em um computador antes de lançar: Actions, ISO, Run workflow, escolha o ramo e deixe `teste`. A ISO fica na página da execução, para quem entrou no GitHub, e os pacotes dela saem como `~teste`: depois do lançamento, quem a instalou recebe a versão final pela página Atualizações. Essa ISO usa a Wind do ramo de mesmo nome ou, sem ele, da `main`.
+
 A ISO não precisa ser refeita: quem já instalou recebe tudo pela página Atualizações, e o instalador do pendrive se atualiza sozinho na tela da Internet, antes de mexer em qualquer disco.
 
 ## Detalhes

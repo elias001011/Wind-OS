@@ -3,6 +3,9 @@
 # dependências. O que precisa ser compilado traz um "compilar".
 #
 #   ./empacotar.sh [pacote]...
+#
+# SUFIXO="~teste" marca os pacotes de uma ISO de teste: para o apt, 0.4.0~teste vem antes da 0.4.0, e quem instalou o
+# teste recebe a versão lançada como qualquer atualização.
 set -e
 cd "$(dirname "$0")"
 t=$(mktemp -d)
@@ -11,7 +14,7 @@ mkdir -p dist
 [ $# -gt 0 ] || set -- $(ls pacotes)
 for p in "$@"; do
     # Quem quase nunca muda e é grande tem a própria versão, para não ser baixado de novo a cada release.
-    versao=$(cat "pacotes/$p/VERSAO" 2>/dev/null || cat VERSAO)
+    versao=$(cat "pacotes/$p/VERSAO" 2>/dev/null || echo "$(cat VERSAO)$SUFIXO")
     precisa="cargo libgtk-4-dev"
     [ $p != windos-janela ] || precisa="g++ qt6-base-dev"
     if [ -x "pacotes/$p/compilar" ] && ! { command -v "${precisa% *}" && pkg-config --exists "$([ $p = windos-janela ] && echo Qt6Widgets || echo gtk4)"; } >/dev/null 2>&1; then

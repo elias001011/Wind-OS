@@ -11,15 +11,15 @@
 # O instalador copia "sistema" e "wind", ou só "sistema" quando a pessoa escolhe outro ambiente.
 #
 # Opções por variável: COMPRESSAO (padrão "zstd -Xcompression-level 19"), BASICOS_SEM="nome nome" para deixar aplicativos
-# de fora, EXTRA_KERNEL, CACHE_APT=<pasta> para não baixar de novo, REDE_APT=<arquivo de opções do apt> e REDE_CA=<certificado>
+# de fora, EXTRA_KERNEL, SUFIXO="~teste" para o nome dizer que é de teste, CACHE_APT=<pasta> para não baixar de novo, REDE_APT=<arquivo de opções do apt> e REDE_CA=<certificado>
 # para montar atrás de um proxy. Nada das três últimas fica na ISO.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "Rode com sudo." >&2; exit 1; }
 dist=$PWD/dist iso=$PWD/iso
 t="${1:-/var/tmp/windos-iso}"
-versao=$(cat VERSAO) data=$(date -u +%Y.%m.%d)
-: "${COMPRESSAO:=zstd -Xcompression-level 19}" "${BASICOS_SEM:=}" "${EXTRA_KERNEL:=}"
+versao=$(cat VERSAO)${SUFIXO:+-${SUFIXO#\~}} data=$(date -u +%Y.%m.%d)
+: "${COMPRESSAO:=zstd -Xcompression-level 19}" "${SUFIXO:=}" "${BASICOS_SEM:=}" "${EXTRA_KERNEL:=}"
 passo() { printf '\n== %s (%s s)\n' "$*" "$SECONDS"; }
 
 # Só limpa uma pasta que este script criou. Um caminho digitado por engano nunca apaga outro projeto.

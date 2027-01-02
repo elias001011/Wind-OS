@@ -2,7 +2,7 @@
 # Compila e monta o pacote em ../dist. Precisa de cargo, libgtk-4-dev e libgtk4-layer-shell-dev.
 set -e
 cd "$(dirname "$0")"
-versao=$(cat ../VERSAO)
+versao=$(cat ../VERSAO)$SUFIXO
 alvo=${CARGO_TARGET_DIR:-target}
 cargo build --release --locked
 r=$(mktemp -d)
